@@ -253,8 +253,8 @@ figure:hover .g-dl, .g-dl:focus-visible { opacity: 1; }
 
 /* ── things in the world ── */
 .art-full { position: absolute; inset: 0; overflow: hidden; font-size: 1.25cqw; }
-.g-obj { box-shadow: 0 0.2em 0.5em rgb(0 0 0 / 0.1), 0 1.4em 2.8em rgb(0 0 0 / 0.16); border-radius: 0.15em; }
-.g-chrome { display: flex; align-items: center; gap: 0.5em; padding: 0.8em 1.1em; border-bottom: 1px solid var(--g-line); font-size: 0.85em; } .g-chrome i { width: 0.75em; height: 0.75em; border-radius: 50%; background: var(--g-line); } .g-chrome span { margin-left: 1.4em; color: var(--g-mute); }
+.g-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.g-shot-miss { position: absolute; inset: 0; display: grid; place-items: center; }
 
 /* ── motion ──
    Things on a page arrive once, in reading order, the first time it's seen.
@@ -265,7 +265,7 @@ figure:hover .g-dl, .g-dl:focus-visible { opacity: 1; }
 @keyframes g-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes g-drop { from { transform: scaleY(0); } }
 @keyframes g-spin { from { transform: rotate(-50deg) scale(0.86); opacity: 0; } }
-@keyframes g-swing { 0% { transform: rotate(9deg); } 30% { transform: rotate(-6deg); } 60% { transform: rotate(3deg); } 85% { transform: rotate(-1deg); } }
+@keyframes g-push { from { opacity: 0; transform: scale(1.07); } }
 @media screen and (prefers-reduced-motion: no-preference) {
   .is-waiting :is(.mv, .mv-wipe, .mv-grow, .mv-draw, .mv-drop, .mv-spin) { opacity: 0; }
   .is-in .mv { animation: g-rise .8s calc(var(--i, 0) * 70ms + 80ms) cubic-bezier(.16, .84, .3, 1) both; }
@@ -273,8 +273,8 @@ figure:hover .g-dl, .g-dl:focus-visible { opacity: 1; }
   .is-in .mv-grow { animation: g-grow .9s calc(var(--i, 0) * 80ms) cubic-bezier(.7, 0, .2, 1) both; }
   .is-in .mv-draw { animation: g-draw .7s calc(var(--i, 0) * 160ms + 300ms) cubic-bezier(.6, 0, .2, 1) both; }
   .is-in .mv-drop { transform-origin: top; animation: g-drop .7s calc(var(--i, 0) * 40ms + 100ms) cubic-bezier(.7, 0, .2, 1) both; }
+  .is-in .mv-push { animation: g-push 1.6s cubic-bezier(.16, .84, .3, 1) both; }
   .is-in .mv-spin { animation: g-spin 1.4s cubic-bezier(.16, .84, .3, 1) both; }
-  .is-in .mv-swing { transform-origin: 50% -1.2em; animation: g-swing 2.4s ease-in-out both; }
 }
 
 @media (prefers-reduced-motion: reduce) { .gp, .gp * { transition: none !important; } }

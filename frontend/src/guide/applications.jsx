@@ -1,205 +1,320 @@
-import { mix } from './color'
-import { Logo, Picture, useGuide } from './parts'
+import { useEffect, useState } from 'react'
+import { itemSrc, useGuide } from './parts'
+import { inspect } from './useLogo'
+import { picture, print } from './press'
 
-// The identity on real things. Everything here is drawn with CSS and SVG
-// from the guide's own logo, colours, type and pictures, so it changes the
-// moment they do. Sizes are in em on an 80 x 45 canvas.
-const at = (left, top, width, height, more) => ({ position: 'absolute', left: `${left}em`, top: `${top}em`, width: `${width}em`, height: height ? `${height}em` : undefined, ...more })
-// The biggest size at which a line fits its width without breaking a word,
-// in about the number of rows asked for.
-const fit = (text, width, max, rows = 3) => {
-  const longest = Math.max(...text.split(/\s+/).map((w) => w.length), 1)
-  return `${Math.min(max, (rows * width) / (text.length * 0.54), width / (longest * 0.58))}em`
+// The identity on real things. The things are photographs (public/mockups);
+// what is printed on them is drawn here from the guide's own logo, colours,
+// type and pictures, so it changes the moment they do.
+
+/** A sheet of artwork, with the few drawing tools these pages need. */
+function sheet(w, h, k, background) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const x = canvas.getContext('2d', { willReadFrequently: true })
+  const s = {
+    canvas,
+    w,
+    h,
+    fill(color, a = 0, b = 0, c = w, d = h) {
+      x.fillStyle = color
+      x.fillRect(a, b, c, d)
+      return s
+    },
+    round(color, a, b, c, d, r) {
+      x.fillStyle = color
+      x.beginPath()
+      x.roundRect(a, b, c, d, r)
+      x.fill()
+      return s
+    },
+    /** Trim the corners, the way a phone's glass is. */
+    corners(r) {
+      x.globalCompositeOperation = 'destination-in'
+      s.round('#000000', 0, 0, w, h, r)
+      x.globalCompositeOperation = 'source-over'
+      return s
+    },
+    /** A picture, cropped to fill. */
+    photo(img, a = 0, b = 0, c = w, d = h) {
+      if (!img) return s
+      const z = Math.max(c / img.naturalWidth, d / img.naturalHeight)
+      const [iw, ih] = [c / z, d / z]
+      x.drawImage(img, (img.naturalWidth - iw) / 2, (img.naturalHeight - ih) / 2, iw, ih, a, b, c, d)
+      return s
+    },
+    /** Words, wrapped. Returns the y where the next line would sit. */
+    text(value, a, b, { size, face = k.fonts.body, color = '#1b1b1b', width = w - a * 2, leading = 1.35, weight = 400, align = 'left', rows = 9, tight = 0 }) {
+      const words = String(value).split(/\s+/)
+      // A single word too long for its line (a web address, a surname) shrinks.
+      for (;; size *= 0.95) {
+        x.font = `${weight} ${size}px ${face}`
+        x.letterSpacing = `${tight * size}px`
+        if (size < 10 || words.every((t) => x.measureText(t).width <= width)) break
+      }
+      x.fillStyle = color
+      x.textAlign = align
+      x.textBaseline = 'alphabetic'
+      const lines = ['']
+      for (const word of words) {
+        const next = lines.at(-1) ? `${lines.at(-1)} ${word}` : word
+        if (lines.at(-1) && x.measureText(next).width > width) lines.push(word)
+        else lines[lines.length - 1] = next
+      }
+      const shown = lines.slice(0, rows)
+      if (lines.length > rows) shown[rows - 1] += '…'
+      shown.forEach((t, i) => x.fillText(t, a, b + size * 0.8 + i * size * leading))
+      return b + shown.length * size * leading
+    },
+    /** The biggest size at which words fill a box without breaking a word. */
+    headline(value, a, b, width, height, { color, max = 400, leading = 1, weight = 400, align = 'left', middle = false }) {
+      let [size, rows] = [max, 1]
+      for (; size > 12; size *= 0.94) {
+        x.font = `${weight} ${size}px ${k.fonts.display}`
+        x.letterSpacing = `${-0.015 * size}px`
+        const words = String(value).split(/\s+/)
+        if (words.some((t) => x.measureText(t).width > width)) continue
+        let line = ''
+        rows = 1
+        for (const t of words) {
+          if (line && x.measureText(`${line} ${t}`).width > width) [rows, line] = [rows + 1, t]
+          else line = line ? `${line} ${t}` : t
+        }
+        if (rows * size * leading <= height) break
+      }
+      return s.text(value, align === 'center' ? a + width / 2 : a, middle ? b + (height - (rows - 0.2) * size * leading) / 2 : b, { size, face: k.fonts.display, color, width: width + 1, leading, weight, align, tight: -0.015 })
+    },
+    /** The logo inside a box, in its own colours or in one ink. */
+    logo(logo, a, b, c, d, { ink, align = 'center' } = {}) {
+      if (!logo?.img) {
+        // No logo yet: the name stands in, or its initials where there's only room for a mark.
+        const initials = k.name.split(/\s+/).filter((t) => /^[\p{L}\p{N}]/u.test(t)).map((t) => [...t][0].toUpperCase()).slice(0, 3).join('')
+        s.headline(c / d < 1.7 ? initials || k.name : k.name, a, b, c, d, { color: ink || k.theme.lead, align, middle: true, max: d * 0.8, leading: 1.08 })
+        return s
+      }
+      const { img, info } = logo
+      const z = Math.min(c / info.aspect, d)
+      const [lw, lh] = [z * info.aspect, z]
+      const [px, py] = [align === 'center' ? a + (c - lw) / 2 : a, b + (d - lh) / 2]
+      const tile = document.createElement('canvas')
+      tile.width = Math.max(1, Math.round(lw))
+      tile.height = Math.max(1, Math.round(lh))
+      const t = tile.getContext('2d')
+      const [fw, fh] = [lw / info.box.w, lh / info.box.h]
+      t.imageSmoothingQuality = 'high'
+      t.drawImage(img, -info.box.x * fw, -info.box.y * fh, fw, fh)
+      if (ink && info.alpha) {
+        t.globalCompositeOperation = 'source-in'
+        t.fillStyle = ink
+        t.fillRect(0, 0, tile.width, tile.height)
+      }
+      x.drawImage(tile, px, py)
+      return s
+    },
+  }
+  if (background) s.fill(background)
+  return s
 }
 
-const useKit = () => {
+const SCENES = {
+  stationery: (k) => {
+    const { theme: t, logo, mark, person, role, url, name, body } = k
+    const letter = sheet(1100, 1556, k, '#ffffff').logo(logo, 110, 110, 400, 130, { align: 'left' })
+    const end = letter.text(`${person}`, 110, 430, { size: 25 })
+    let y = letter.text(body, 110, end + 34, { size: 25, leading: 1.6, rows: 12 })
+    y = letter.text('With thanks,', 110, y + 34, { size: 25 })
+    letter.text(name, 110, y + 12, { size: 25, weight: 600 })
+    letter.fill(t.accent, 110, 1400, 880, 5).text(`${name}, ${url}`, 110, 1428, { size: 22 })
+    const card = sheet(850, 550, k, t.lead).logo(logo, 170, 150, 510, 250, { ink: t.on(t.lead) })
+    const back = sheet(850, 550, k, t.paper).logo(mark, 640, 350, 150, 140, {})
+    const p = back.text(person, 60, 62, { size: 66, face: k.fonts.display, color: t.ink, leading: 1.1, width: 720, rows: 2 })
+    back.text(role, 60, p + 12, { size: 34, color: t.ink, width: 700, rows: 2 })
+    back.text(url, 60, 455, { size: 32, color: t.ink, width: 570 })
+    return {
+      scene: 'stationery',
+      paints: [t.soft, t.lead, t.accent],
+      art: [
+        { surface: 'letter', canvas: letter.canvas, on: 0 },
+        { surface: 'envelope', canvas: sheet(1100, 550, k, t.paper).logo(logo, 60, 54, 260, 90, { align: 'left' }).canvas, on: 0 },
+        { surface: 'card', canvas: card.canvas, on: 2 },
+        { surface: 'person', canvas: back.canvas, on: 0 },
+        { surface: 'seal', canvas: sheet(420, 420, k).logo(mark, 85, 85, 250, 250, { ink: t.on(t.accent) }).canvas, on: 3 },
+      ],
+    }
+  },
+
+  website: (k) => {
+    const { theme: t, logo, mark, line, body, pics, say } = k
+    const page = sheet(1440, 900, k, t.paper).logo(logo, 70, 44, 260, 78, { align: 'left' })
+    ;['About', 'Work', 'Find us'].forEach((n, i) => page.text(n, 1370 - (2 - i) * 130, 70, { size: 23, color: t.ink, align: 'right', width: 200 }))
+    const words = pics[0] ? 620 : 1200
+    const y = page.headline(line, 70, 215, words, 330, { color: t.ink, max: 150, leading: 1.02 })
+    const z = page.text(body, 70, y + 26, { size: 26, color: t.ink, width: words - 60, leading: 1.5, rows: 4 })
+    page.round(t.accent, 70, z + 32, 250, 70, 10).text(say, 195, z + 54, { size: 25, color: t.on(t.accent), align: 'center', width: 240, weight: 600, rows: 1 })
+    if (pics[0]) page.photo(pics[0], 770, 170, 670, 730)
+    const app = sheet(620, 1350, k, t.accent).logo(mark, 50, 130, 190, 130, { ink: t.on(t.accent), align: 'left' })
+    app.headline(line, 50, 330, 520, 330, { color: t.on(t.accent), max: 104, leading: 1.04 })
+    if (pics[1] || pics[0]) app.photo(pics[1] || pics[0], 0, 720, 620, 630)
+    else app.fill(t.second, 0, 720, 620, 630)
+    return { scene: 'screens', paints: [t.lead], art: [{ surface: 'laptop', canvas: page.canvas, mode: 'screen' }, { surface: 'phone', canvas: app.corners(74).canvas, mode: 'screen' }] }
+  },
+
+  social: (k) => {
+    const { theme: t, logo, mark, pics, quote, name } = k
+    const post = (draw) => {
+      const s = sheet(620, 1354, k, '#ffffff')
+      s.round('#ededed', 34, 96, 74, 74, 37).logo(mark, 48, 110, 46, 46, {})
+      s.text(name, 126, 122, { size: 26, weight: 600, width: 400, rows: 1 })
+      draw(s, 200, 775)
+      ;[34, 104, 174].forEach((a) => s.round('#1b1b1b', a, 1012, 40, 40, 20).round('#ffffff', a + 4, 1016, 32, 32, 16))
+      s.round('#e6e6e6', 34, 1090, 520, 20, 10).round('#e6e6e6', 34, 1128, 380, 20, 10)
+      return s.corners(84).canvas
+    }
+    return {
+      scene: 'feed',
+      paints: [t.paper],
+      art: [
+        { surface: 'a', mode: 'screen', canvas: post((s, y, d) => { s.fill(t.accent, 0, y, 620, d); s.headline(quote, 46, y + 50, 528, d - 100, { color: t.on(t.accent), max: 150, leading: 1.04 }) }) },
+        { surface: 'b', mode: 'screen', canvas: post((s, y, d) => { s.fill(t.second, 0, y, 620, d).photo(pics[2] || pics[0], 0, y, 620, d); if (!pics[0]) s.logo(logo, 90, y + 200, 440, 360, { ink: t.on(t.second) }) }) },
+        { surface: 'c', mode: 'screen', canvas: post((s, y, d) => s.fill(t.lead, 0, y, 620, d).logo(mark, 120, y + 180, 380, d - 360, { ink: t.on(t.lead) })) },
+      ],
+    }
+  },
+
+  poster: (k) => {
+    const { theme: t, logo, line, pics, url } = k
+    const words = sheet(1000, 1380, k, t.accent).logo(logo, 80, 1150, 420, 150, { ink: t.on(t.accent), align: 'left' })
+    words.headline(line, 80, 90, 850, 960, { color: t.on(t.accent), max: 330, leading: 0.98 })
+    const pic = sheet(1000, 1380, k, t.lead).fill(t.second, 0, 0, 1000, 1060).photo(pics[0], 0, 0, 1000, 1060).logo(logo, 80, 1140, 430, 160, { ink: t.on(t.lead), align: 'left' })
+    pic.text(url, 920, 1206, { size: 30, color: t.on(t.lead), align: 'right', width: 380 })
+    return {
+      scene: 'street',
+      paints: ['#ffffff'],
+      art: [{ surface: 'a', canvas: words.canvas, on: 1 }, { surface: 'b', canvas: pic.canvas, on: 1 }, { surface: 'c', canvas: words.canvas, on: 1 }],
+    }
+  },
+
+  packaging: (k) => {
+    const { theme: t, logo, mark, name, line, pattern } = k
+    const dark = t.ink
+    const bag = sheet(840, 1190, k).logo(mark, 170, 250, 500, 480, { ink: dark })
+    bag.text(name, 420, 800, { size: 52, face: k.fonts.display, color: dark, align: 'center', width: 760, rows: 2, leading: 1.1 })
+    const front = sheet(840, 1290, k, t.lead).logo(logo, 80, 100, 680, 270, { ink: t.on(t.lead) })
+    front.headline(line, 80, 470, 680, 280, { color: t.on(t.lead), max: 92, leading: 1.1 })
+    front.fill(t.accent, 0, 860, 840, 430)
+    if (pattern) front.photo(pattern, 0, 860, 840, 430)
+    const side = sheet(510, 1290, k, t.lead).fill(t.accent, 0, 860, 510, 430)
+    if (pattern) side.photo(pattern, 0, 860, 510, 430)
+    return {
+      scene: 'packaging',
+      paints: [t.second === t.lead ? t.soft : t.second, t.lead, t.accent],
+      art: [
+        { surface: 'bag', canvas: bag.canvas, on: 0, mode: 'ink' },
+        { surface: 'front', canvas: front.canvas, on: 2 },
+        { surface: 'side', canvas: side.canvas, on: 2 },
+        { surface: 'sleeve', canvas: sheet(1100, 640, k).logo(mark, 390, 130, 320, 380, { ink: t.on(t.accent) }).canvas, on: 3 },
+      ],
+    }
+  },
+
+  signage: (k) => {
+    const { theme: t, logo, mark, say } = k
+    return {
+      scene: 'shopfront',
+      paints: [t.lead, t.accent, t.paper],
+      art: [
+        { surface: 'fascia', canvas: sheet(2480, 200, k).logo(logo, 640, 22, 1200, 156, { ink: t.on(t.lead) }).canvas, on: 1 },
+        { surface: 'window', canvas: (() => { const s = sheet(1230, 300, k); s.headline(say, 40, 90, 1100, 120, { color: '#ffffff', max: 110, leading: 1.05 }); return s.canvas })(), on: 0, mode: 'screen' },
+        { surface: 'sign', canvas: sheet(420, 420, k).logo(mark, 80, 80, 260, 260, {}).canvas, on: 3 },
+      ],
+    }
+  },
+}
+
+// One picture at a time, so a long guide never freezes while it loads.
+let queue = Promise.resolve()
+const done = new Map()
+function take(key, job) {
+  if (!done.has(key)) {
+    const run = queue.then(() => new Promise((r) => setTimeout(r, 0))).then(job)
+    queue = run.catch(() => {})
+    run.catch(() => done.delete(key))
+    done.set(key, run)
+    // Keep the last few dozen; editing a guide makes a new set every change.
+    if (done.size > 36) {
+      const [old, url] = done.entries().next().value
+      done.delete(old)
+      url.then((u) => setTimeout(() => URL.revokeObjectURL(u), 4000)).catch(() => {})
+    }
+  }
+  return done.get(key)
+}
+
+const load = async (src) => {
+  if (!src) return null
+  const [img, info] = await Promise.all([picture(src), inspect(src)])
+  return img && info ? { img, info } : null
+}
+
+function Scene({ kind, alt }) {
   const g = useGuide()
-  const apps = g.kit.applications || {}
-  const pics = g.kit.imagery?.itemIds || []
-  const mark = g.kit.logos?.find((l) => /mark|icon|symbol/i.test(l.label || '')) || g.kit.logos?.[0]
-  return { ...g, apps, pics, mark, url: apps.url || `${g.name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '')}.com` }
-}
-
-function Stationery() {
-  const { theme: t, fonts, name, apps, url, body, mark } = useKit()
-  const person = apps.person || 'First Last'
-  const role = apps.role || 'What they do'
+  const { kit, theme, fonts, name, line, body, itemsById } = g
+  const apps = kit.applications || {}
+  const src = (id) => itemSrc(itemsById.get(id))
+  const marks = kit.logos || []
+  const input = {
+    name,
+    line,
+    body,
+    fonts,
+    person: apps.person || 'First Last',
+    role: apps.role || 'What they do',
+    url: apps.url || `${name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '')}.com`,
+    quote: kit.voice?.weSay?.[1] || kit.voice?.weSay?.[0] || kit.values?.[0]?.name || line,
+    say: kit.voice?.weSay?.[0]?.length < 24 ? kit.voice.weSay[0].replace(/\.$/, '') : 'Find us',
+    logo: src(marks[0]?.itemId),
+    mark: src((marks.find((l) => /mark|icon|symbol/i.test(l.label || '')) || marks[0])?.itemId),
+    pics: (kit.imagery?.itemIds || []).slice(0, 4).map(src).filter(Boolean),
+    pattern: src(kit.patterns?.itemIds?.[0]),
+    theme: { lead: theme.lead, accent: theme.accent, second: theme.second, paper: theme.paper, ink: theme.ink, soft: theme.soft },
+  }
+  const key = JSON.stringify([kind, input])
+  const [shot, setShot] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let live = true
+    // Wait for a pause, so typing a tagline doesn't print a page per letter.
+    const wait = setTimeout(() => {
+      take(key, async () => {
+        const k = { ...input, theme }
+        await Promise.all([document.fonts.load(`400 40px ${fonts.display}`), document.fonts.load(`400 40px ${fonts.body}`), document.fonts.load(`600 40px ${fonts.body}`)]).catch(() => {})
+        ;[k.logo, k.mark, k.pattern] = await Promise.all([load(input.logo), load(input.mark), picture(input.pattern)])
+        k.pics = (await Promise.all(input.pics.map(picture))).filter(Boolean)
+        const { scene, paints, art } = SCENES[kind](k)
+        return print(scene, paints, art)
+      }).then((url) => live && (setShot(url), setFailed(false)), () => live && setFailed(true))
+    }, shot ? 350 : 0)
+    return () => {
+      live = false
+      clearTimeout(wait)
+    }
+    // `key` holds everything that is drawn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
   return (
-    <div className="art-full" style={{ background: t.soft }}>
-      <div className="g-obj mv" style={at(7, 5, 26, 36.8, { background: '#fff', color: '#1b1b1b', padding: '2.6em 2.8em' })}>
-        <Logo w={11} h={3.6} />
-        <div style={{ marginTop: '5em', fontSize: '.82em', lineHeight: 1.65, fontFamily: fonts.body }}>
-          <p>{person}</p>
-          <p style={{ marginTop: '1.6em' }}>{body}</p>
-        </div>
-        <p style={{ position: 'absolute', bottom: '2.6em', left: '3.5em', right: '3.5em', fontSize: '.72em', borderTop: `.12em solid ${t.accent}`, paddingTop: '1em' }}>{[name, url].join(', ')}</p>
-      </div>
-      <div className="g-obj mv" style={at(40, 8, 22, 12.6, { background: t.lead, display: 'grid', placeItems: 'center', '--i': 1 })}>
-        <Logo w={13} h={6} ink={t.on(t.lead)} />
-      </div>
-      <div className="g-obj mv" style={at(47, 23.5, 22, 12.6, { background: t.paper, color: t.ink, padding: '1.7em 1.8em', '--i': 2 })}>
-        <p style={{ fontFamily: fonts.display, fontSize: '1.45em', lineHeight: 1.1 }}>{person}</p>
-        <p style={{ marginTop: '.3em' }}>{role}</p>
-        <p style={{ position: 'absolute', left: '1.8em', bottom: '1.7em' }}>{url}</p>
-        <span style={{ position: 'absolute', right: '1.6em', bottom: '1.6em' }}><Logo entry={mark} w={4} h={3} /></span>
-      </div>
-      <div className="g-obj mv" style={at(66, 5, 9, 9, { background: t.accent, borderRadius: '50%', display: 'grid', placeItems: 'center', '--i': 3 })}><Logo entry={mark} w={5} h={5} ink={t.on(t.accent)} /></div>
-    </div>
-  )
-}
-
-function Website() {
-  const { theme: t, fonts, line, body, pics, url, kit, mark } = useKit()
-  const nav = ['About', 'Work', 'Find us']
-  const say = kit.voice?.weSay?.[0] || 'Find out more'
-  return (
-    <div className="art-full" style={{ background: t.lead }}>
-      <div className="g-obj g-browser mv" style={at(5, 5.5, 54, 39.5, { background: t.paper, color: t.ink, borderRadius: '.9em .9em 0 0' })}>
-        <div className="g-chrome"><i /><i /><i /><span>{url}</span></div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.6em 2.6em' }}>
-          <Logo w={9} h={2.8} />
-          <span style={{ display: 'flex', gap: '2em' }}>{nav.map((n) => <span key={n}>{n}</span>)}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: pics[0] ? '1.1fr 1fr' : '1fr', gap: '2em', padding: '1.4em 2.6em' }}>
-          <div>
-            <p style={{ fontFamily: fonts.display, fontSize: fit(line, 24, 4.2, 3), lineHeight: 1.02, letterSpacing: '-.015em' }}>{line}</p>
-            <p style={{ marginTop: '1.4em', maxWidth: '24em' }} data-clip="3">{body}</p>
-            <span style={{ display: 'inline-block', marginTop: '1.5em', background: t.accent, color: t.on(t.accent), padding: '.7em 1.3em', borderRadius: '.3em', fontWeight: 600 }}>{say.length < 28 ? say.replace(/\.$/, '') : 'Find us'}</span>
-          </div>
-          {pics[0] && <Picture id={pics[0]} style={{ width: '100%', height: '26em' }} />}
-        </div>
-      </div>
-      <div className="g-obj mv" style={at(61.5, 9.5, 15.5, 31.5, { background: t.ink, borderRadius: '2.2em', padding: '.6em', '--i': 2 })}>
-        <div style={{ background: t.accent, color: t.on(t.accent), borderRadius: '1.7em', height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '2.4em 1.4em 1.2em' }}>
-            <Logo entry={mark} w={5} h={3} ink={t.on(t.accent)} />
-            <p style={{ fontFamily: fonts.display, fontSize: fit(line, 12, 2.4, 4), lineHeight: 1.08, marginTop: '1em' }}>{line}</p>
-          </div>
-          {pics[1] || pics[0] ? <Picture id={pics[1] || pics[0]} style={{ width: '100%', flex: 1, minHeight: 0 }} /> : <div style={{ flex: 1, background: t.second }} />}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function Social() {
-  const { theme: t, fonts, line, pics, kit, mark } = useKit()
-  const says = kit.voice?.weSay || []
-  const quote = says[1] || says[0] || kit.values?.[0]?.name || line
-  const square = (left, i, bg, children) => <div className="g-obj mv" style={at(left, 11, 22, 27.5, { background: bg, overflow: 'hidden', '--i': i })}>{children}</div>
-  return (
-    <div className="art-full" style={{ background: t.paper }}>
-      {square(5, 0, t.accent, (
-        <p style={{ position: 'absolute', inset: 0, padding: '.5em', color: t.on(t.accent), fontFamily: fonts.display, fontSize: fit(quote, 19, 6, 5), lineHeight: 1.05 }}>{quote}</p>
-      ))}
-      {square(29, 1, t.second, (
-        <>
-          {pics[2] || pics[0] ? <Picture id={pics[2] || pics[0]} style={{ width: '100%', height: '100%' }} /> : null}
-          <span style={{ position: 'absolute', left: '1.6em', bottom: '1.6em' }}><Logo w={9} h={3.6} ink="#ffffff" /></span>
-        </>
-      ))}
-      {square(53, 2, t.lead, (
-        <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><Logo entry={mark} w={13} h={13} ink={t.on(t.lead)} /></span>
-      ))}
-    </div>
-  )
-}
-
-function Poster() {
-  const { theme: t, fonts, line, pics, url } = useKit()
-  const wall = '#b9bab5'
-  return (
-    <div className="art-full" style={{ background: `linear-gradient(${wall} 0 82%, #8f918c 82%)` }}>
-      <div className="g-obj mv" style={at(10, 4, 25, 34, { background: t.accent, color: t.on(t.accent), padding: '2em' })}>
-        <p style={{ fontFamily: fonts.display, fontSize: fit(line, 21, 7, 6), lineHeight: 0.98, letterSpacing: '-.02em' }}>{line}</p>
-        <span style={{ position: 'absolute', left: '2em', bottom: '2em' }}><Logo w={10} h={4} ink={t.on(t.accent)} /></span>
-      </div>
-      <div className="g-obj mv" style={at(37, 4, 25, 34, { background: t.lead, color: t.on(t.lead), overflow: 'hidden', '--i': 1 })}>
-        {pics[0] ? <Picture id={pics[0]} style={{ width: '100%', height: '72%' }} /> : <div style={{ height: '72%', background: t.second }} />}
-        <div style={{ padding: '1.6em 2em', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><Logo w={11} h={4.6} ink={t.on(t.lead)} /><span style={{ fontSize: '.8em' }}>{url}</span></div>
-      </div>
-      <div className="g-obj mv" style={at(64, 4, 25, 34, { background: t.accent, '--i': 2, padding: '2em', color: t.on(t.accent) })}>
-        <p style={{ fontFamily: fonts.display, fontSize: fit(line, 21, 7, 6), lineHeight: 0.98, letterSpacing: '-.02em' }}>{line}</p>
-      </div>
-    </div>
-  )
-}
-
-function Packaging() {
-  const { theme: t, fonts, name, line, mark, kit } = useKit()
-  const kraft = '#c3a277'
-  const pattern = kit.patterns?.itemIds?.[0]
-  return (
-    <div className="art-full" style={{ background: mix(t.second, t.paper, 0.25) }}>
-      {/* a folded paper bag */}
-      <div className="mv" style={at(9, 6, 22, 34)}>
-        <svg viewBox="0 0 220 340" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', filter: 'drop-shadow(0 .8em 1em rgb(0 0 0 / .22))' }} aria-hidden="true">
-          <path d="M8 34 L212 34 L220 334 Q110 344 0 334 Z" fill={kraft} />
-          <path d="M8 34 L212 34 L206 2 L14 2 Z" fill={mix(kraft, '#000000', 0.16)} />
-          <path d="M14 34 L26 336 M206 34 L194 336" stroke="#000" strokeOpacity=".12" strokeWidth="2" fill="none" />
-        </svg>
-        <span style={{ position: 'absolute', left: 0, right: 0, top: '11em', display: 'grid', placeItems: 'center' }}><Logo entry={mark} w={11} h={11} ink={mix(t.ink, '#000000', 0.1)} /></span>
-        <p style={{ position: 'absolute', left: 0, right: 0, bottom: '3.4em', textAlign: 'center', color: t.ink, fontFamily: fonts.body, fontWeight: 600 }}>{name}</p>
-      </div>
-      {/* a box, seen from the corner */}
-      <div className="mv" style={at(36, 12, 23, 28, { '--i': 1 })}>
-        <svg viewBox="0 0 230 280" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', filter: 'drop-shadow(0 .8em 1em rgb(0 0 0 / .22))' }} aria-hidden="true">
-          <path d="M0 30 L150 30 L150 280 L0 280Z" fill={t.lead} />
-          <path d="M150 30 L230 8 L230 252 L150 280Z" fill={mix(t.lead, '#000000', 0.28)} />
-          <path d="M0 30 L82 8 L230 8 L150 30Z" fill={mix(t.lead, '#ffffff', 0.18)} />
-        </svg>
-        <div style={{ position: 'absolute', left: 0, top: '3em', width: '15em', height: '25em', overflow: 'hidden', color: t.on(t.lead) }}>
-          <span style={{ position: 'absolute', left: '1.4em', top: '1.4em' }}><Logo w={11} h={5} ink={t.on(t.lead)} /></span>
-          {pattern ? <Picture id={pattern} style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', height: '10em' }} /> : <div style={{ position: 'absolute', left: 0, bottom: 0, width: '100%', height: '10em', background: t.accent }} />}
-          <p style={{ position: 'absolute', left: '1.2em', right: '1em', top: '7.4em', fontFamily: fonts.display, fontSize: '1.15em', lineHeight: 1.15 }}>{line}</p>
-        </div>
-      </div>
-      {/* a cup */}
-      <div className="mv" style={at(62, 17, 13, 23, { '--i': 2 })}>
-        <svg viewBox="0 0 130 230" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', filter: 'drop-shadow(0 .8em 1em rgb(0 0 0 / .22))' }} aria-hidden="true">
-          <path d="M8 22 L122 22 L108 226 Q65 234 22 226Z" fill="#fbfaf6" />
-          <path d="M13 88 L117 88 L112 162 L18 162Z" fill={t.accent} />
-          <rect x="2" y="6" width="126" height="18" rx="7" fill="#e6e4de" />
-        </svg>
-        <span style={{ position: 'absolute', left: 0, right: 0, top: '9.8em', display: 'grid', placeItems: 'center' }}><Logo entry={mark} w={5.4} h={5.4} ink={t.on(t.accent)} /></span>
-      </div>
-    </div>
-  )
-}
-
-function Signage() {
-  const { theme: t, fonts, mark, kit, line } = useKit()
-  const small = kit.voice?.weSay?.[0] || line
-  const wall = mix(t.soft, '#8a857a', 0.3)
-  return (
-    <div className="art-full" style={{ background: wall }}>
-      <div style={at(0, 12.5, 80, 32.5, { background: mix(t.lead, '#000000', 0.12) })} />
-      {/* the fascia */}
-      <div className="g-obj mv" style={at(0, 5, 80, 8.5, { background: t.lead, display: 'flex', alignItems: 'center', paddingLeft: '8em', borderRadius: 0 })}>
-        <Logo w={30} h={5.4} ink={t.on(t.lead)} />
-      </div>
-      {/* window and door */}
-      <div style={at(8, 16, 36, 22, { background: `linear-gradient(115deg, ${mix('#ffd58a', t.paper, 0.35)}, ${mix('#e9b566', t.lead, 0.25)})`, boxShadow: `inset 0 0 0 .6em ${t.ink}` })}>
-        <span style={{ position: 'absolute', left: '1.2em', bottom: '1em', fontFamily: fonts.display, fontSize: fit(small, 32, 3.6, 2), color: t.ink, maxWidth: '10em', lineHeight: 1.1 }}>{small}</span>
-      </div>
-      {[14, 24, 34].map((x) => <span key={x} style={at(x, 16.6, 0.12, 5, { background: t.ink })}><i style={{ position: 'absolute', left: '-1.3em', top: '5em', width: '2.8em', height: '1.4em', borderRadius: '1.4em 1.4em 0 0', background: t.ink }} /></span>)}
-      <div style={at(48, 16, 12, 29, { background: t.accent, boxShadow: `inset 0 0 0 .6em ${t.ink}` })}>
-        <div style={{ position: 'absolute', left: '2em', right: '2em', top: '2em', height: '13em', background: mix('#ffd58a', t.paper, 0.4) }} />
-        <span style={{ position: 'absolute', right: '1.5em', top: '17.5em', width: '.7em', height: '2.6em', borderRadius: '1em', background: t.paper }} />
-      </div>
-      {/* a hanging sign */}
-      <div style={at(63.5, 15.4, 8, 0.35, { background: '#1c1c1c' })} />
-      <div className="g-obj mv-swing" style={at(63.6, 16.6, 10.5, 10.5, { borderRadius: '50%', background: t.paper, display: 'grid', placeItems: 'center' })}><Logo entry={mark} w={7} h={7} /></div>
-      <div style={at(0, 41.5, 80, 3.5, { background: '#77756f' })} />
+    <div className="art-full" style={{ background: theme.soft }} data-press={shot ? 'done' : failed ? 'failed' : 'busy'}>
+      {shot && <img key={shot} className="g-shot mv-push" src={shot} alt={alt} />}
+      {failed && !shot && <p className="g-shot-miss">This picture didn’t load. Reopen the guide to try again.</p>}
     </div>
   )
 }
 
 export const ART = {
-  stationery: { title: 'On paper', label: 'Letterhead and cards', render: () => <Stationery /> },
-  website: { title: 'On screen', label: 'Website and phone', render: () => <Website /> },
-  social: { title: 'In the feed', label: 'Social posts', render: () => <Social /> },
-  poster: { title: 'On the street', label: 'Posters', render: () => <Poster /> },
-  packaging: { title: 'On the shelf', label: 'Packaging', render: () => <Packaging /> },
-  signage: { title: 'Above the door', label: 'Shopfront and sign', render: () => <Signage /> },
+  stationery: { title: 'On paper', label: 'Letterhead and cards', render: () => <Scene kind="stationery" alt="Letterhead, envelope, cards and a seal" /> },
+  website: { title: 'On screen', label: 'Website and phone', render: () => <Scene kind="website" alt="The website on a laptop and a phone" /> },
+  social: { title: 'In the feed', label: 'Social posts', render: () => <Scene kind="social" alt="Three social posts on phones" /> },
+  poster: { title: 'On the street', label: 'Posters', render: () => <Scene kind="poster" alt="Three posters on a concrete wall" /> },
+  packaging: { title: 'On the shelf', label: 'Packaging', render: () => <Scene kind="packaging" alt="A bag, a box and a cup" /> },
+  signage: { title: 'Above the door', label: 'Shopfront and sign', render: () => <Scene kind="signage" alt="A shopfront with a hanging sign" /> },
 }

@@ -91,6 +91,17 @@ export default function Guide({ kit, itemsById, fallbackName, rail = true, tools
     return () => io.disconnect()
   }, [rail, pages.length])
 
+  // The photographs are printed in the browser; a PDF has to wait for the last.
+  const [saving, setSaving] = useState(false)
+  async function save() {
+    setSaving(true)
+    const until = Date.now() + 30000
+    while (root.current?.querySelector('[data-press="busy"]') && Date.now() < until) await new Promise((r) => setTimeout(r, 150))
+    await Promise.all([...(root.current?.querySelectorAll('.g-shot') || [])].map((img) => img.decode().catch(() => {})))
+    setSaving(false)
+    window.print()
+  }
+
   const current = sections.reduce((acc, s, i) => (here >= s.at ? i : acc), -1)
   return (
     <div className="guide" ref={root}>
@@ -98,7 +109,7 @@ export default function Guide({ kit, itemsById, fallbackName, rail = true, tools
         <div className="g-tools no-print">
           <span>{count}</span>
           <button className="btn btn-plain btn-sm" onClick={() => setPresenting(here)}><Maximize2 size={14} /> Present</button>
-          <button className="btn btn-plain btn-sm" onClick={() => window.print()} title="Choose “Save as PDF” in the print window"><Printer size={14} /> Save as PDF</button>
+          <button className="btn btn-plain btn-sm" onClick={save} disabled={saving} title="Choose “Save as PDF” in the print window"><Printer size={14} /> {saving ? 'Getting ready' : 'Save as PDF'}</button>
         </div>
       )}
       <div className={rail ? 'g-with-rail' : ''}>

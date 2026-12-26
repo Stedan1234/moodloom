@@ -30,7 +30,7 @@ const board = async (a, name) => {
 async function drop(a, files) {
   await a.page.evaluate(async (list) => {
     const dt = new DataTransfer();
-    for (const f of list) dt.items.add(new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: 'image/png' }));
+    for (const f of list) dt.items.add(new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: 'image/jpeg' }));
     window.__dt = dt;
     const el = document.elementFromPoint(500, 400);
     for (const type of ['dragenter', 'dragover']) el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
@@ -64,17 +64,17 @@ const films = {
       await a.look();
       await a.say('Files can be dropped anywhere on the board, as many as you like.');
       await a.move([520, 430]);
-      await drop(a, pictures(['sea-horizon.png', 'harbour-poster.png', 'cup-overhead.png', 'wave-pattern.png', 'awning.png', 'tote.png']));
+      await drop(a, pictures(['sea-horizon.jpg', 'harbour-poster.jpg', 'cup-overhead.jpg', 'wave-pattern.jpg', 'awning.jpg', 'tote.jpg']));
       await a.page.waitForFunction(() => document.querySelectorAll('[data-card]').length >= 6);
       await a.wait(2.6);
       await a.say('A screenshot you’ve copied pastes straight in with Ctrl or Cmd and V.');
       await a.wait(0.8);
       await a.page.evaluate(([f]) => {
         const dt = new DataTransfer();
-        dt.items.add(new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: 'image/png' }));
+        dt.items.add(new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: 'image/jpeg' }));
         document.activeElement?.blur();
         window.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, clipboardData: dt }));
-      }, pictures(['menu-board.png']));
+      }, pictures(['menu-board.jpg']));
       await a.wait(3);
       await a.say('Words count too. Add a line from an email or a call as a passage.');
       await a.click(button(a, 'Passage'));

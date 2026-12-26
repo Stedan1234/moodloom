@@ -6,8 +6,8 @@
 //   DEMO_OFFLINE=1 npm run demo:seed        (skip references that need the internet)
 //
 // It creates (or logs in to) demo@moodloom.test / moodloom-demo and adds a
-// project called "Tide & Timber". Every picture was drawn for this demo
-// (see demo/art.js), so none of it belongs to anyone else.
+// project called "Tide & Timber". Every picture was made for this demo
+// (see studio/), so none of it belongs to anyone else.
 import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
@@ -107,8 +107,8 @@ async function main() {
 
   const ids = {};
   for (const art of ART) {
-    const png = picture(art);
-    const item = await upload(pid, png, art.file, 'image/png', { title: art.title, note: art.note, categoryId: art.cat === null ? undefined : cats[art.cat].id });
+    const jpg = picture(art);
+    const item = await upload(pid, jpg, art.file, 'image/jpeg', { title: art.title, note: art.note, categoryId: art.cat === null ? undefined : cats[art.cat].id });
     if (art.tags) await call('PATCH', `/projects/${pid}/items/${item.id}`, { tags: art.tags });
     ids[art.file] = item.id;
     process.stdout.write('.');
@@ -182,8 +182,8 @@ async function main() {
       typeScale: { base: 16, ratio: 1.33 },
       layout: { columns: 12, margin: 6, gutter: 2, note: 'Hang things from the left. Leave the right edge open, the way the harbour is.' },
       applications: { show: ['stationery', 'website', 'social', 'poster', 'packaging', 'signage'], line: 'The harbour, before anyone’s awake.', url: 'tideandtimber.example', person: 'Ama Quist', role: 'Roasts, mostly' },
-      imagery: { description: 'Still, wide, early. Natural light. Hands and objects more than faces.', itemIds: [ids['sea-horizon.png'], ids['cup-overhead.png'], ids['night-window.png']], avoid: 'Latte art close-ups. Anything with a filter on it.' },
-      patterns: { description: 'A single hand-drawn wave line, repeated. Runs at one size only.', itemIds: [ids['wave-pattern.png'], ids['kelp-illustration.png']] },
+      imagery: { description: 'Still, wide, early. Natural light. Hands and objects more than faces.', itemIds: [ids['sea-horizon.jpg'], ids['cup-overhead.jpg'], ids['night-window.jpg']], avoid: 'Latte art close-ups. Anything with a filter on it.' },
+      patterns: { description: 'A single hand-drawn wave line, repeated. Runs at one size only.', itemIds: [ids['wave-pattern.jpg'], ids['kelp-illustration.jpg']] },
       rules: [
         { kind: 'do', text: 'Leave kraft showing. The material is part of the brand.' },
         { kind: 'do', text: 'Use deep water where you would reach for black.' },
@@ -196,7 +196,7 @@ async function main() {
   // A second, smaller project so the home screen isn't a single card.
   const second = await call('POST', '/projects', { name: 'Stedan. site rebrand' });
   for (const art of [ART[4], ART[10], ART[7]]) {
-    await upload(second.id, await sharp(picture(art)).modulate({ hue: 200 }).png().toBuffer(), art.file, 'image/png', { title: art.title });
+    await upload(second.id, await sharp(picture(art)).modulate({ hue: 200 }).jpeg().toBuffer(), art.file, 'image/jpeg', { title: art.title });
   }
 
   console.log(`\nDone. Log in as ${EMAIL} / ${PASSWORD}`);

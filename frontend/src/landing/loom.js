@@ -3,7 +3,7 @@
 // them. Every thread is an instance of one tube, bent in the vertex shader,
 // so the whole cloth is a single draw call.
 import {
-  BufferAttribute, CanvasTexture, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial,
+  BufferAttribute, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh,
   PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, SRGBColorSpace, TextureLoader, Vector2, WebGLRenderer,
 } from 'three'
 
@@ -12,8 +12,8 @@ const WARP = 34
 const GAP = 0.27
 const DYES = ['#f0b90b', '#c4472e', '#2f5fa8', '#5e8b3a', '#b5578a', '#17332d', '#d9793a', '#6a5aa0']
 // The cloth ends up in the colours the references share.
-const [DEEP, RUST, SUN, SAIL] = ['#12303a', '#b5532f', '#e9a23b', '#f6efe1']
-const STRIPE = [DEEP, DEEP, DEEP, SAIL, DEEP, DEEP, RUST, RUST, SAIL, SUN, SAIL, RUST, RUST, DEEP, DEEP]
+const [DEEP, RUST, BARK, SAIL] = ['#344b58', '#ca5b2e', '#735233', '#cdc3af']
+const STRIPE = [DEEP, DEEP, DEEP, SAIL, DEEP, DEEP, RUST, RUST, SAIL, BARK, SAIL, RUST, RUST, DEEP, DEEP]
 
 // name, aspect, where it floats before anyone sorts it: x, y, z, turn
 const CARDS = [
@@ -122,19 +122,88 @@ varying vec3 vNormal, vColor;
 varying vec2 vYarn;
 varying vec4 vScreen;
 varying float vShade;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 s = vScreen.xy / vScreen.w;
   // Threads thin out behind the words.
   float seen = mix(1.0, smoothstep(uFade.x, uFade.y, dot(s, uFade.zw)), step(0.001, abs(uFade.y - uFade.x)));
   seen *= 1.0 - uTop * smoothstep(0.8, 0.94, s.y);
   if (seen < 0.01) discard;
-  float light = dot(normalize(vNormal), normalize(vec3(-0.35, 0.65, 0.75)));
-  float twist = sin(vYarn.x * 26.0 + vYarn.y * 2.0);
-  float fibre = sin(vYarn.x * 190.0 + vYarn.y * 7.0);
-  float v = 0.84 + 0.32 * light + 0.07 * twist + 0.025 * fibre;
-  vec3 c = vColor * v * mix(0.62, 1.0, vShade);
-  c += 0.05 * pow(max(light, 0.0), 10.0);
+  // Three plies twisted together: each is round, with a dark groove between.
+  float ply = fract((vYarn.x * 13.0 + vYarn.y * 0.477) + 0.012 * sin(vYarn.x * 71.0));
+  float across = ply * 2.0 - 1.0;
+  float groove = smoothstep(1.0, 0.72, abs(across));
+  vec3 n = normalize(normalize(vNormal) + vec3(0.55, 0.25, 0.0) * across * 0.7);
+  float light = dot(n, normalize(vec3(-0.35, 0.65, 0.75)));
+  float fibre = hash(floor(vec2(vYarn.x * 150.0 + across * 9.0, vYarn.y * 9.0))) - 0.5;
+  float v = 0.72 + 0.42 * light + 0.13 * fibre;
+  vec3 c = vColor * v * mix(0.72, 1.0, groove) * mix(0.55, 1.0, vShade);
+  // Wool scatters a little light round its edge.
+  c += vColor * 0.16 * pow(1.0 - max(normalize(vNormal).z, 0.0), 2.0);
   gl_FragColor = vec4(c, seen);
+}`
+
+// A photographic print: it never lies quite flat, so the light slides over it.
+const PRINT_VERT = /* glsl */ `
+uniform vec2 uSize;
+uniform float uCurl, uTime, uSeed;
+varying vec2 vAt;
+varying vec3 vN, vEye;
+float bend(vec2 q) {
+  float lean = uSeed > 0.5 ? 1.0 : -1.0;
+  return uCurl * (0.13 * q.x * q.x + 0.09 * q.x * q.y * lean + 0.07 * q.y * q.y * q.y * lean + 0.02 * sin(q.x * 2.6 + uTime * 0.7 + uSeed * 20.0));
+}
+void main() {
+  vec2 q = position.xy * 2.0;
+  vAt = position.xy * uSize;
+  float z = bend(q), e = 0.02;
+  vec3 n = vec3(-(bend(q + vec2(e, 0.0)) - z) / (e * 0.5 * uSize.x), -(bend(q + vec2(0.0, e)) - z) / (e * 0.5 * uSize.y), 1.0);
+  vN = normalize(normalMatrix * n);
+  vec4 mv = modelViewMatrix * vec4(vAt, z, 1.0);
+  vEye = -mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`
+const PRINT_FRAG = /* glsl */ `
+uniform sampler2D uMap;
+uniform vec2 uSize;
+uniform float uSeen;
+varying vec2 vAt;
+varying vec3 vN, vEye;
+void main() {
+  vec2 inner = uSize - 0.13;
+  vec2 d = abs(vAt) - inner * 0.5;
+  float edge = max(d.x, d.y), w = fwidth(edge);
+  vec3 c = mix(texture2D(uMap, clamp(vAt / inner + 0.5, 0.0, 1.0)).rgb, vec3(0.93, 0.925, 0.9), smoothstep(-w, w, edge));
+  vec3 n = normalize(vN), eye = normalize(vEye), lamp = normalize(vec3(-0.45, 0.62, 0.8));
+  c *= 0.62 + 0.48 * max(dot(n, lamp), 0.0);
+  float sheen = pow(max(dot(n, normalize(lamp + eye)), 0.0), 26.0);
+  c += vec3(1.0, 0.97, 0.92) * sheen * 0.1;
+  // the cut edge of the card
+  vec2 o = uSize * 0.5 - abs(vAt);
+  c *= mix(0.8, 1.0, smoothstep(0.0, 0.014, min(o.x, o.y)));
+  gl_FragColor = vec4(c, uSeen);
+  #include <colorspace_fragment>
+}`
+// Its shadow: tight and dark against the wall, wide and faint in the air.
+const SHADE_VERT = /* glsl */ `
+varying vec2 vAt;
+uniform vec2 uSize;
+void main() {
+  vAt = position.xy * (uSize + 2.4);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(vAt, 0.0, 1.0);
+}`
+const SHADE_FRAG = /* glsl */ `
+varying vec2 vAt;
+uniform vec2 uSize;
+uniform float uLift, uSeen;
+float soft(vec2 at, float b) {
+  vec2 e = smoothstep(-b, b, uSize * 0.5 - abs(at));
+  return e.x * e.y;
+}
+void main() {
+  vec2 away = vec2(0.1, -0.15) * (0.35 + uLift);
+  float a = 0.34 * soft(vAt - away, 0.1 + 0.34 * uLift) + 0.3 * (1.0 - uLift * 0.7) * soft(vAt - away * 0.35, 0.055);
+  gl_FragColor = vec4(0.05, 0.07, 0.065, a * uSeen);
 }`
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -179,17 +248,6 @@ function threads() {
   return geo
 }
 
-function softShadow() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const x = c.getContext('2d')
-  x.shadowColor = 'rgba(12,20,17,.55)'
-  x.shadowBlur = 22
-  x.shadowOffsetX = 200
-  x.fillRect(-200 + 26, 26, 76, 76)
-  return new CanvasTexture(c)
-}
-
 export default function createLoom(canvas, { onReady } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   const scene = new Scene()
@@ -211,8 +269,8 @@ export default function createLoom(canvas, { onReady } = {}) {
   world.add(cloth)
 
   const loader = new TextureLoader()
-  const plane = new PlaneGeometry(1, 1)
-  const shadowMap = softShadow()
+  const plane = new PlaneGeometry(1, 1, 18, 18)
+  const flat = new PlaneGeometry(1, 1)
   const wall = new Group()
   world.add(wall)
   let waiting = CARDS.length
@@ -222,14 +280,15 @@ export default function createLoom(canvas, { onReady } = {}) {
     const texture = loader.load(`/landing/${name}.webp`, done, undefined, done)
     texture.colorSpace = SRGBColorSpace
     texture.anisotropy = 4
-    const face = new Mesh(plane, new MeshBasicMaterial({ map: texture, transparent: true }))
-    const paper = new Mesh(plane, new MeshBasicMaterial({ color: '#fcfcfa', transparent: true }))
-    const shade = new Mesh(plane, new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }))
-    face.position.z = 0.012
-    shade.position.set(0.05, -0.1, -0.05)
-    g.add(shade, paper, face)
+    const seed = (i * 0.618) % 1
+    const u = { uMap: { value: texture }, uSize: { value: new Vector2(1, 1) }, uCurl: { value: 1 }, uTime: uniforms.uTime, uSeed: { value: seed }, uSeen: { value: 0 }, uLift: { value: 1 } }
+    const face = new Mesh(plane, new ShaderMaterial({ uniforms: u, vertexShader: PRINT_VERT, fragmentShader: PRINT_FRAG, transparent: true }))
+    const shade = new Mesh(flat, new ShaderMaterial({ uniforms: u, vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG, transparent: true, depthWrite: false }))
+    face.frustumCulled = shade.frustumCulled = false
+    shade.position.z = -0.06
+    g.add(shade, face)
     wall.add(g)
-    return { g, face, paper, shade, aspect, loose, pinned: wallPlaces[i], seed: (i * 0.618) % 1 }
+    return { g, face, shade, u, aspect, loose, pinned: wallPlaces[i], seed }
   })
 
   const state = { chapter: 0, shown: 0, w: 1, h: 1, phone: false }
@@ -306,16 +365,15 @@ export default function createLoom(canvas, { onReady } = {}) {
         lerp((phone ? ly * 0.42 + 2.1 : ly) + bob * Math.cos(time * 0.42 + k.seed * 12) + drift, wy, p),
         lerp(lz + 0.8, 0.42, p) - gone * 0.6
       )
-      k.g.rotation.set(0, (1 - p) * 0.22 * Math.sin(k.seed * 20 + time * 0.2), lerp(lr * (1 + (1 - arrive) * 4), 0, p) + gone * 0.2)
+      k.g.rotation.set((1 - p) * (0.16 * Math.cos(k.seed * 31 + time * 0.17) - 0.1 * pointer.ty), (1 - p) * (0.3 * Math.sin(k.seed * 20 + time * 0.2) + 0.12 * pointer.tx), lerp(lr * (1 + (1 - arrive) * 4), 0, p) + gone * 0.2)
       const w = lerp((k.aspect > 1.2 ? 2.7 : 2.0) * (phone ? 0.8 : 1), ww, p) * (1 - gone * 0.55)
       const h = w / k.aspect
-      k.face.scale.set(w, h, 1)
-      k.paper.scale.set(w + 0.12, h + 0.12, 1)
-      k.shade.scale.set((w + 0.12) * 1.72, (h + 0.12) * 1.72, 1)
+      k.u.uSize.value.set(w + 0.13, h + 0.13)
+      k.u.uCurl.value = lerp(1.5, 0.55, p)
+      k.u.uLift.value = 1 - p * 0.85
       const seen = (1 - gone) * (arrive > 0.001 ? 1 : 0)
       k.g.visible = seen > 0.004
-      k.face.material.opacity = k.paper.material.opacity = seen
-      k.shade.material.opacity = seen * lerp(0.42, 0.3, p)
+      k.u.uSeen.value = seen
     })
     renderer.render(scene, camera)
   }
@@ -360,8 +418,8 @@ export default function createLoom(canvas, { onReady } = {}) {
       geo.dispose()
       material.dispose()
       plane.dispose()
-      shadowMap.dispose()
-      cards.forEach((k) => { k.face.material.map.dispose(); [k.face, k.paper, k.shade].forEach((m) => m.material.dispose()) })
+      flat.dispose()
+      cards.forEach((k) => { k.u.uMap.value.dispose(); k.face.material.dispose(); k.shade.material.dispose() })
       renderer.dispose()
     },
   }

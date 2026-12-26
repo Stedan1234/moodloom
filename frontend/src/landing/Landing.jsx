@@ -92,7 +92,7 @@ function Story({ hero }) {
       <h2>Then see what it has in common.</h2>
       <p>These references came from everywhere. Moodloom reads the colours in every one, and shows you the few that keep coming back.</p>
       <ul className="l-shades">
-        {[['#132831', 'navy'], ['#a74d2b', 'red'], ['#d19848', 'amber'], ['#e1ddcf', 'off-white']].map(([hex, name]) => <li key={hex}><i style={{ background: hex }} />{name}</li>)}
+        {[['#cdc3af', 'beige'], ['#344b58', 'muted blue'], ['#735233', 'brown'], ['#ca5b2e', 'orange']].map(([hex, name]) => <li key={hex}><i style={{ background: hex }} />{name}</li>)}
       </ul>
     </div>,
   ]

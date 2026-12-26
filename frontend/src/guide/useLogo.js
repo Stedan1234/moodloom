@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 // the drawing, not from whatever empty margin the file was exported with.
 const cache = new Map()
 
-function inspect(src) {
+export function inspect(src) {
   if (cache.has(src)) return cache.get(src)
   const job = new Promise((resolve) => {
     const img = new Image()

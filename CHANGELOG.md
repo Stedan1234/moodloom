@@ -6,11 +6,12 @@ From a place that holds references to one that carries them through to a finishe
 
 **New**
 - **Brand guide.** The brand kit is now a designed document: cover, contents, story, voice, logo, colour, type, layout, imagery, the brand in use, and a quick reference, in three styles. It fills itself from the board and the brief, checks its own colour contrast, presents full screen, prints to PDF and can be shared. With an AI key it can draft the words.
+- **The brand on real things.** Letterhead, cards, a laptop and phones, posters on a street, a bag, a box and a cup, a shopfront: photographed blanks that your own logo, colours, type and pictures are printed onto, folds and shadows included.
 - **The table.** Lay references out freely, or by thread, colour or shape. Yarn joins what shares a thread. Hold several side by side, in grey or out of focus.
 - **3D and motion files.** GLB models turn, in clay or wireframe; Lottie files play and scrub. TikTok and Instagram play beside YouTube and Vimeo, and a film can start at the second that matters.
 - **What the words keep returning to**, in Direction: the words your passages share.
 - **Photos** straight from a phone's camera to the board.
-- **A front page** that follows one project from loose threads to a guide.
+- **A front page** that follows one project from loose threads to a guide, with its references as prints that bend and catch the light.
 - **Eight short films** at `/learn`, recorded in the app itself, with captions and steps.
 - **Movement.** Cards open into the viewer, travel to new arrangements, and stay still for anyone who asked for less motion.
 - Link previews when Moodloom is shared; client links stay out of search engines.
