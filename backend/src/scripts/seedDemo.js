@@ -193,11 +193,15 @@ async function main() {
   await call('POST', `/projects/${pid}/items/quote`, { text: 'We want the place to feel like the harbour at six in the morning: quiet, a bit salty, warm when you step inside.', fromItemId: pdf.id, page: 1, tags: ['brief'] });
   await call('POST', `/projects/${pid}/items/quote`, { text: 'Anything that needs four inks is out.', fromItemId: pdf.id, page: 2, categoryId: cats[1].id, tags: ['constraint'] });
 
-  // A font file, if the web app's dependencies are installed alongside.
-  const fontDir = path.resolve(__dirname, '../../../frontend/node_modules/@fontsource-variable/bricolage-grotesque/files');
-  const fontFile = fs.existsSync(fontDir) && fs.readdirSync(fontDir).find((f) => /latin-wght-normal\.woff2$/.test(f));
-  let fontId = null;
-  if (fontFile) fontId = (await upload(pid, fs.readFileSync(path.join(fontDir, fontFile)), 'BricolageGrotesque-Variable.woff2', 'font/woff2', { title: 'Bricolage Grotesque (for signage)', categoryId: cats[0].id })).id;
+  // The brand's own files: two open-licensed typefaces and a logo drawn for
+  // this demo (outlined, transparent background).
+  const DEMO = path.join(__dirname, 'demo');
+  const file = async (name, type, fields) => (await upload(pid, fs.readFileSync(path.join(DEMO, name)), name, type, fields)).id;
+  const displayFont = await file('YoungSerif-Regular.woff2', 'font/woff2', { title: 'Young Serif', categoryId: cats[3].id });
+  const textFont = await file('HankenGrotesk-Variable.woff2', 'font/woff2', { title: 'Hanken Grotesk', categoryId: cats[3].id });
+  const wordmark = await file('wordmark.svg', 'image/svg+xml', { title: 'Wordmark on the waterline', categoryId: cats[3].id });
+  const mark = await file('mark.svg', 'image/svg+xml', { title: 'The mark, one ink', categoryId: cats[3].id });
+  const logo = await file('logo.svg', 'image/svg+xml', { title: 'Primary logo', categoryId: cats[3].id });
 
   if (!OFFLINE) {
     await call('POST', `/projects/${pid}/items`, { sourceUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', title: 'Pacing reference: slow, wide, no cuts', categoryId: cats[2].id, tags: ['film', 'pacing'] }).catch(() => {});
@@ -223,24 +227,31 @@ async function main() {
       voice: {
         summary: 'Speaks like someone who has been up since five and is glad you came in.',
         traits: [{ name: 'Short', description: 'Few words. No exclamation marks.' }, { name: 'Warm', description: 'Dry humour is fine. Cleverness is not the point.' }],
-        weSay: ['Open from six.', 'Ask what’s on filter.'],
+        weSay: ['Open from six.', 'Ask what’s on filter.', 'Rain’s in. So are we.'],
         weDontSay: ['Artisanal', 'Elevate your morning ritual'],
       },
+      style: 'gridded',
+      version: '1.0',
+      contact: 'hello@tideandtimber.example',
       logos: [
-        { itemId: ids['badge-marks.png'], label: 'Round marks, working', usage: 'Three candidates. The middle one stamps best.', background: '#f6efe1' },
-        { itemId: ids['tote.png'], label: 'Large mark', usage: 'Only when it can be at least a hand wide.' },
+        { itemId: logo, label: 'Primary', usage: 'Signs, labels, the top of a page.', background: '#f6efe1' },
+        { itemId: mark, label: 'Mark', usage: 'Stamps, cups, anywhere small or square.', background: '#e9a23b' },
+        { itemId: wordmark, label: 'Wordmark', usage: 'Long, narrow places. The wave stays rust.', background: '#f6efe1' },
       ],
-      logoRules: { clearSpace: 'The width of the T on every side.', minSize: '14mm stamped, 28px on screen.', donts: ['Outline it', 'Set it on a photograph', 'Use more than one colour'] },
+      logoRules: { clearRatio: 0.5, minPx: 28, minMm: 14, donts: ['Use more than one colour in the mark'] },
       colors: [
-        { hex: '#12303a', name: 'Deep water', role: 'primary', meaning: 'The harbour before sunrise.', usage: 'Type, the mark, large fields. Used instead of black.' },
-        { hex: '#b5532f', name: 'Hull rust', role: 'accent', meaning: 'Paint on the working boats.', usage: 'One thing per layout: a label band, a price, a button.' },
-        { hex: '#f6efe1', name: 'Sailcloth', role: 'neutral', meaning: 'Warm and unbleached.', usage: 'Backgrounds and labels.' },
-        { hex: '#e9a23b', name: 'First light', role: 'secondary', usage: 'Sparingly, and never next to the rust.' },
+        { hex: '#12303a', name: 'Deep water', role: 'primary', share: 34, meaning: 'The harbour before sunrise.', usage: 'Type, the mark, large fields. Used instead of black.' },
+        { hex: '#b5532f', name: 'Hull rust', role: 'accent', share: 12, meaning: 'Paint on the working boats.', usage: 'One thing per layout: a label band, a price, a button.' },
+        { hex: '#e9a23b', name: 'First light', role: 'secondary', share: 10, meaning: 'The window that’s lit before anyone else’s.', usage: 'Sparingly, and never next to the rust.' },
+        { hex: '#f6efe1', name: 'Sailcloth', role: 'neutral', share: 44, meaning: 'Warm and unbleached.', usage: 'Backgrounds and labels.' },
       ],
       typography: [
-        { role: 'display', family: 'A soft-terminal serif', weights: 'Bold', usage: 'The mark and headlines. Set large, tracked tight.', sample: 'Open from six' },
-        ...(fontId ? [{ role: 'accent', family: 'Bricolage Grotesque', itemId: fontId, weights: 'Variable', usage: 'Signage and prices only.', sample: 'Filter 3 / Flat white 3.6' }] : []),
+        { role: 'display', family: 'Young Serif', itemId: displayFont, weights: 'Regular only', usage: 'The mark, headlines, anything read from across the road. Set large and tight.', sample: 'Open from six' },
+        { role: 'body', family: 'Hanken Grotesk', itemId: textFont, weights: 'Regular, Semibold', usage: 'Labels, prices, everything small. Never in capitals.', sample: 'Filter 3, flat white 3.6, toast with salted butter 2.8' },
       ],
+      typeScale: { base: 16, ratio: 1.33 },
+      layout: { columns: 12, margin: 6, gutter: 2, note: 'Hang things from the left. Leave the right edge open, the way the harbour is.' },
+      applications: { show: ['stationery', 'website', 'social', 'poster', 'packaging', 'signage'], line: 'The harbour, before anyone’s awake.', url: 'tideandtimber.example', person: 'Ama Quist', role: 'Roasts, mostly' },
       imagery: { description: 'Still, wide, early. Natural light. Hands and objects more than faces.', itemIds: [ids['sea-horizon.png'], ids['cup-overhead.png'], ids['night-window.png']], avoid: 'Latte art close-ups. Anything with a filter on it.' },
       patterns: { description: 'A single hand-drawn wave line, repeated. Runs at one size only.', itemIds: [ids['wave-pattern.png'], ids['kelp-illustration.png']] },
       rules: [
@@ -259,7 +270,7 @@ async function main() {
   }
 
   console.log(`\nDone. Log in as ${EMAIL} / ${PASSWORD}`);
-  console.log(JSON.stringify({ projectId: pid, secondProjectId: second.id, pdfId: pdf.id, fontId, ids }));
+  console.log(JSON.stringify({ projectId: pid, secondProjectId: second.id, pdfId: pdf.id, ids }));
 }
 
 main().catch((err) => {

@@ -47,7 +47,7 @@ export default function ShareDialog({ project, onClose }) {
                   </div>
                   <div className="flex flex-wrap gap-x-5 gap-y-2 mt-3">
                     <Toggle checked={link.includeBoard} onChange={(v) => set({ includeBoard: v })} label="Board" />
-                    <Toggle checked={link.includeBrand} onChange={(v) => set({ includeBrand: v })} label="Brand kit" />
+                    <Toggle checked={link.includeBrand} onChange={(v) => set({ includeBrand: v })} label="Brand guide" />
                     <Toggle checked={link.includeBrief} onChange={(v) => set({ includeBrief: v })} label="Brief" />
                     <Toggle checked={link.includeNotes} onChange={(v) => set({ includeNotes: v })} label="Your notes" />
                   </div>

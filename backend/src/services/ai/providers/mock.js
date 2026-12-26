@@ -9,6 +9,7 @@ export const mockProvider = {
   lastRequest: null,
   async complete(request) {
     mockProvider.lastRequest = request;
+    if (request.task === 'brand') return { text: JSON.stringify(mockBrand(request.prompt)), usage: null, model: 'mock' };
     const ids = [...request.prompt.matchAll(/<reference id="(\d+)"/g)].map((m) => Number(m[1]));
     const colors = [...new Set([...request.prompt.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0].toLowerCase()))];
     const half = Math.max(1, Math.ceil(ids.length / 2));
@@ -31,3 +32,24 @@ export const mockProvider = {
     return { text: '```json\n' + JSON.stringify(direction, null, 2) + '\n```', usage: { input_tokens: 0, output_tokens: 0 }, model: 'mock' };
   },
 };
+
+function mockBrand(prompt) {
+  const colors = [...new Set([...prompt.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0].toLowerCase()))];
+  return {
+    tagline: 'MOCK OUTPUT tagline',
+    story: 'MOCK OUTPUT. Where the brand comes from and what it is for, in the plainest words, using only what the brief says.',
+    values: [
+      { name: 'Unhurried', description: 'Mock value. Nothing is rushed, including the customer.' },
+      { name: 'Plain', description: 'Mock value. Say what it is.' },
+    ],
+    voice: {
+      summary: 'Mock voice. Short sentences and dry humour.',
+      traits: [{ name: 'Short', description: 'Few words.' }],
+      weSay: ['Open from six.'],
+      weDontSay: ['Elevate your morning ritual'],
+    },
+    colors: [...colors.map((hex, i) => ({ hex, name: `Mock colour ${i + 1}`, meaning: 'Mock meaning.', usage: 'Mock usage.' })), { hex: '#123abc', name: 'Invented' }],
+    imagery: { description: 'Mock imagery. Natural light, hands and objects.', avoid: 'Mock: filters.' },
+    rules: [{ kind: 'do', text: 'Mock: leave the material showing.' }, { kind: 'dont', text: 'Mock: use two accents at once.' }],
+  };
+}

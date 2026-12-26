@@ -21,7 +21,7 @@ const STEPS = [
   { target: 'add', title: 'Everything starts here', body: 'Paste a link and press Add. Or drop files anywhere on the board, or paste a screenshot with Ctrl/Cmd + V. Import brings in a whole list of links at once.' },
   { target: 'threads', title: 'Threads keep a wall readable', body: 'Each thread is a grouping with its own colour. Select one and whatever you add lands on it. Double-click a name to change it.' },
   { target: 'notes', title: 'Your thinking sits beside it', body: 'Notes stay next to the references they are about. The arrows above the board tuck either side away when you want room.' },
-  { target: 'sections', title: 'From a wall to a direction', body: 'Brief is what was asked for. Direction reads the board: shared colours, groupings, a drafted note. Sketch is a pad for thumbnails. Brand kit writes the decisions down.' },
+  { target: 'sections', title: 'From a wall to a direction', body: 'Brief is what was asked for. Direction reads the board: shared colours, groupings, a drafted note. Sketch is a pad for thumbnails. Guide turns the decisions into a brand guide you can present.' },
 ]
 
 // A short walk round the board the first time someone opens one. It points

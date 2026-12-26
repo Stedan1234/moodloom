@@ -11,7 +11,7 @@ import { assertCanRunDirection, recordUsage } from '../services/plans.js';
 import { loadProjectVectors } from '../services/ai/store.js';
 import { suggestGroups, suggestCategory, cosine } from '../services/ai/similarity.js';
 import { buildDigest } from '../services/ai/digest.js';
-import { generateDirection, getLlmProvider } from '../services/ai/direction.js';
+import { generateDirection, getLlmProvider, assertAiAllowed } from '../services/ai/direction.js';
 import { getEmbedder, embedderStatus } from '../services/ai/embedders/index.js';
 
 // mergeParams: mounted at /projects/:projectId/ai
@@ -149,16 +149,7 @@ aiRouter.post('/direction', projectAccess('editor'), aiLimiter, async (req, res)
     z.object({ categoryId: z.union([z.number(), z.string(), z.null()]).optional(), focus: text(300).optional() }),
     req.body
   );
-  if (!getLlmProvider()) {
-    throw new HttpError(503, 'Direction notes need an AI key on the server (ANTHROPIC_API_KEY).', 'AI_NOT_CONFIGURED');
-  }
-  if (!req.project.ai_enabled) {
-    throw new HttpError(
-      403,
-      'AI is off for this project. The owner can turn it on; doing so allows the chosen references to be sent to the AI provider.',
-      'AI_CONSENT_REQUIRED'
-    );
-  }
+  assertAiAllowed(req.project);
   const categoryId = await resolveCategory(req.project.id, body.categoryId);
   await assertCanRunDirection(req.project.user_id);
   const note = await generateDirection({ project: req.project, categoryId, focus: body.focus || '', userId: req.userId });

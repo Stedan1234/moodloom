@@ -4,9 +4,10 @@ import { linkProps } from '../router'
 import { Spinner, useAsync, Wordmark } from '../ui'
 import { threadFor } from '../lib/util'
 import ItemCard from '../project/ItemCard'
-import BrandKitView, { isKitEmpty } from '../project/BrandKitView'
+import { isKitEmpty } from '../lib/kit'
 
 const ItemViewer = lazy(() => import('../project/ItemViewer'))
+const Guide = lazy(() => import('../guide/Guide'))
 const NotesView = lazy(() => import('../project/Notes').then((m) => ({ default: m.NotesView })))
 
 const BRIEF_LABELS = [
@@ -46,7 +47,7 @@ export default function Shared({ token }) {
 
   const tabs = [
     data.includes.board && ['board', 'Board'],
-    data.includes.brand && !isKitEmpty(data.brand) && ['brand', 'Brand kit'],
+    data.includes.brand && !isKitEmpty(data.brand) && ['brand', 'Brand guide'],
     data.includes.brief && ['brief', 'Brief'],
     data.includes.notes && data.notes && ['notes', 'Notes'],
   ].filter(Boolean)
@@ -58,7 +59,7 @@ export default function Shared({ token }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="px-5 sm:px-10 pt-8 pb-4 max-w-[1400px] w-full mx-auto">
+      <header className="no-print px-5 sm:px-10 pt-8 pb-4 max-w-[1400px] w-full mx-auto">
         <p className="text-sm text-mute mb-2">Shared with you, view only</p>
         <h1 className="text-[clamp(2rem,5vw,3.4rem)]">{data.project.name}</h1>
         {tabs.length > 1 && (
@@ -72,7 +73,7 @@ export default function Shared({ token }) {
         )}
       </header>
 
-      <main className="flex-1 px-5 sm:px-10 pb-16 max-w-[1400px] w-full mx-auto">
+      <main className="print-bare flex-1 px-5 sm:px-10 pb-16 max-w-[1400px] w-full mx-auto">
         {tabs.length === 0 && <p className="text-mute">There’s nothing in this link to show yet.</p>}
 
         {current === 'board' && (
@@ -100,7 +101,7 @@ export default function Shared({ token }) {
           </>
         )}
 
-        {current === 'brand' && <div className="sheet p-6 sm:p-12 max-w-5xl"><BrandKitView kit={data.brand} itemsById={itemsById} fallbackName={data.project.name} /></div>}
+        {current === 'brand' && <Suspense fallback={<Spinner />}><Guide kit={data.brand} itemsById={itemsById} fallbackName={data.project.name} /></Suspense>}
 
         {current === 'brief' && (
           <div className="sheet p-6 sm:p-10 max-w-3xl space-y-6">
@@ -122,7 +123,7 @@ export default function Shared({ token }) {
         )}
       </main>
 
-      <footer className="px-5 sm:px-10 py-6 flex items-center justify-between text-sm text-mute border-t border-line">
+      <footer className="no-print px-5 sm:px-10 py-6 flex items-center justify-between text-sm text-mute border-t border-line">
         <a {...linkProps('/')} className="no-underline"><Wordmark size={20} /></a>
         <a {...linkProps('/')} className="underline">Make a board of your own</a>
       </footer>

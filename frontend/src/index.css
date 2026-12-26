@@ -94,6 +94,12 @@ a { color: inherit; }
 .field:hover { border-color: #aab0a9; }
 .field:focus { outline: none; border-color: var(--color-spruce); box-shadow: 0 0 0 3px rgb(23 51 45 / 0.12); }
 textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
+/* Sliders: a thread with a bead on it. */
+.ml-range { appearance: none; width: 100%; height: 20px; background: linear-gradient(var(--color-line), var(--color-line)) 0 50% / 100% 2px no-repeat; cursor: grab; }
+.ml-range:active { cursor: grabbing; }
+.ml-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--color-weld); border: 2.5px solid var(--color-spruce); transition: transform .2s cubic-bezier(.2, 1.5, .4, 1); }
+.ml-range::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.ml-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--color-weld); border: 2.5px solid var(--color-spruce); }
 .label { display: block; font-weight: 600; font-size: 0.86rem; margin-bottom: 0.3rem; }
 .hint { color: var(--color-mute); font-size: 0.84rem; }
 
@@ -173,7 +179,8 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 @media print {
   html, body, #root, .h-dvh, .h-full, .min-h-screen { height: auto !important; min-height: 0 !important; }
   .overflow-y-auto, .overflow-hidden { overflow: visible !important; }
-  .kit-section { break-inside: avoid; }
+  .print-flow { display: block !important; overflow: visible !important; height: auto !important; }
+  .print-bare { padding: 0 !important; margin: 0 !important; max-width: none !important; }
 }
 
 }

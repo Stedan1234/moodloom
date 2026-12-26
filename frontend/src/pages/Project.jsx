@@ -16,7 +16,7 @@ const TABS = [
   { id: 'brief', label: 'Brief', icon: FileText },
   { id: 'direction', label: 'Direction', icon: Compass },
   { id: 'sketch', label: 'Sketch', icon: PenLine },
-  { id: 'brand', label: 'Brand kit', icon: Palette },
+  { id: 'brand', label: 'Guide', icon: Palette },
 ]
 const STAGES = [
   ['brief', 'Brief'],
@@ -258,7 +258,7 @@ function DeleteDialog({ project, onClose }) {
     <Modal title="Delete this project?" onClose={onClose}>
       <div className="space-y-4">
         <p>
-          This removes <strong>{project.name}</strong>, every reference on its board, its notes, sketch and brand kit, for everyone it’s shared with. It can’t be undone.
+          This removes <strong>{project.name}</strong>, every reference on its board, its notes, sketch and brand guide, for everyone it’s shared with. It can’t be undone.
         </p>
         <p className="hint">Download it as a ZIP first if you might want it later.</p>
         <label className="block">

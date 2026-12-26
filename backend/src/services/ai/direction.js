@@ -39,6 +39,21 @@ export function getLlmProvider() {
   return null;
 }
 
+// Two locks on anything that sends project content to a provider: the server
+// has a key, and the project's owner has switched AI on for this project.
+export function assertAiAllowed(project) {
+  if (!getLlmProvider()) {
+    throw new HttpError(503, 'This needs an AI key on the server (ANTHROPIC_API_KEY).', 'AI_NOT_CONFIGURED');
+  }
+  if (!project.ai_enabled) {
+    throw new HttpError(
+      403,
+      'AI is off for this project. The owner can turn it on; doing so allows the chosen references to be sent to the AI provider.',
+      'AI_CONSENT_REQUIRED'
+    );
+  }
+}
+
 const SYSTEM_PROMPT = `You are an experienced art director helping a designer turn a board of collected references into a clear creative direction.
 
 You will be shown numbered references (images, each with an id) and a block of context. Work only from what you are shown.
@@ -119,13 +134,13 @@ export function validateDirection(text, { allowedIds, allowedColors }) {
   return direction;
 }
 
-function escapeForPrompt(value, max) {
+export function escapeForPrompt(value, max) {
   return String(value || '')
     .slice(0, max)
     .replace(/[<>]/g, (ch) => (ch === '<' ? '‹' : '›')); // can't close or open our tags
 }
 
-function briefBlock(brief) {
+export function briefBlock(brief) {
   const fields = ['client', 'summary', 'audience', 'goals', 'deliverables', 'constraints', 'tone'];
   const lines = fields.filter((f) => brief?.[f]).map((f) => `${f}: ${escapeForPrompt(brief[f], 800)}`);
   if (brief?.keywords?.length) lines.push(`keywords: ${escapeForPrompt(brief.keywords.join(', '), 400)}`);

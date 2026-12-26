@@ -178,6 +178,8 @@ publicSharingRouter.get('/share/:token', publicLimiter, async (req, res) => {
   if (link.include_brand) {
     const kit = await pool.query('SELECT data FROM brand_kits WHERE project_id = $1', [link.id]);
     brand = kit.rows[0]?.data || {};
+    // Which words a model drafted is the team's business, not the client's.
+    delete brand.drafts;
     payload.brand = brand;
   }
   if (link.include_brief) payload.brief = link.brief || {};
@@ -201,6 +203,7 @@ publicSharingRouter.get('/share/:token', publicLimiter, async (req, res) => {
     // Brand kit only: send just the board items the kit points at (logos,
     // fonts, example images), not the whole board.
     const ids = [
+      brand.coverItemId,
       ...(brand.logos || []).map((l) => l.itemId),
       ...(brand.typography || []).map((t) => t.itemId),
       ...(brand.imagery?.itemIds || []),

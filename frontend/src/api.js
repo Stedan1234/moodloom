@@ -198,6 +198,7 @@ export const api = {
   sketch: (pid) => get(`/projects/${pid}/canvas`),
   saveSketch: (pid, scene) => put(`/projects/${pid}/canvas`, { scene }),
   brand: (pid) => get(`/projects/${pid}/brand`),
+  draftBrand: (pid, ai) => post(`/projects/${pid}/brand/draft`, { ai: Boolean(ai) }),
   saveBrand: (pid, data) => put(`/projects/${pid}/brand`, { data }),
 
   // direction

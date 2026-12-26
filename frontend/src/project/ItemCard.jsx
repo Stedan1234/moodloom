@@ -10,7 +10,7 @@ export function useFontFace(item) {
     if (item.media_type !== 'font' || !item.source_url || typeof FontFace === 'undefined') return
     const name = `ml-font-${item.id}`
     let live = true
-    const face = new FontFace(name, `url(${JSON.stringify(item.source_url)})`)
+    const face = new FontFace(name, `url(${JSON.stringify(item.source_url)})`, { weight: '1 999' })
     face
       .load()
       .then((loaded) => {
