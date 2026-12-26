@@ -130,6 +130,14 @@ export const api = {
   claim: (email, password) => post('/auth/claim', { email, password }),
   login: async (email, password) => {
     await request('/auth/login', { method: 'POST', body: { email, password }, auth: false })
+    // A guest token left over from Moodloom 3 would be traded in on the next
+    // call and put this browser back on the old guest account.
+    store.set(LEGACY_TOKEN_KEY, null)
+    // Make sure the browser kept the session, or logging in would seem to do nothing.
+    await request('/account', { auth: false }).catch((err) => {
+      if (err.status !== 401) throw err
+      throw new ApiError('Your password is right, but the browser didn’t keep you logged in. Allow cookies for this site, then open Moodloom at the address it runs on.', 401, 'NO_COOKIE')
+    })
     markSignedIn(true)
   },
   forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
