@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Bric; src: url(/fonts/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2); font-weight: 200 800; font-stretch: 75% 100%; }
+@font-face { font-family: Inst; src: url(/fonts/@fontsource-variable/instrument-sans/files/instrument-sans-latin-standard-normal.woff2); font-weight: 400 700; }
+:root { --wall: #e7e9e5; --paper: #fcfcfa; --ink: #16201d; --spruce: #17332d; --weld: #f0b90b; --mute: #5c6762; --line: #c9cec7; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #888; color: var(--ink); font: 500 40px/1.35 Inst; }
+section { position: relative; width: 1080px; height: 1350px; overflow: hidden; margin-bottom: 20px; isolation: isolate; }
+section > * { position: absolute; }
+h2 { font: 690 124px/.96 Bric; letter-spacing: -.035em; font-stretch: 90%; text-wrap: balance; }
+h2.m { font-size: 96px; } h2.s { font-size: 72px; line-height: 1.02; letter-spacing: -.03em; }
+p { text-wrap: pretty; }
+.print { background: #fcfcfa; padding: 16px; box-shadow: 0 2px 3px #0003, 0 34px 54px -20px #0009; } .print img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.app { border-radius: 30px; overflow: hidden; background: var(--paper); box-shadow: 0 2px 4px #0003, 0 36px 60px -20px #0009; } .app img { position: absolute; }
+.page { border-radius: 14px; overflow: hidden; box-shadow: 0 2px 4px #0003, 0 36px 60px -20px #000a; } .page img { width: 100%; display: block; }
+.slip { background: var(--paper); color: var(--ink); border-radius: 14px; padding: 18px 28px; box-shadow: 0 1px 2px #0003, 0 18px 30px -14px #0009; white-space: nowrap; font: 600 36px/1.2 Inst; }
+.note { background: var(--paper); color: var(--ink); border-radius: 20px; padding: 44px 50px; box-shadow: 0 2px 4px #0002, 0 34px 54px -22px #0009; font: 650 58px/1.12 Bric; letter-spacing: -.03em; }
+.note small { display: block; font: 600 32px/1.3 Inst; letter-spacing: 0; color: var(--mute); margin-top: 22px; }
+.rope { height: 74px; width: 1080px; left: 0; background-size: auto 74px; filter: drop-shadow(0 16px 14px #0005); }
+.word { font: 700 150px/1 Bric; letter-spacing: -.045em; }
+</style>
+<body></body>
+<script type="module" src="posts.js"></script>
