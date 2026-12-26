@@ -129,7 +129,9 @@ export const api = {
   updateAccount: (displayName) => patch('/account', { displayName }),
   claim: (email, password) => post('/auth/claim', { email, password }),
   login: async (email, password) => {
-    await request('/auth/login', { method: 'POST', body: { email, password }, auth: false })
+    const session = await request('/auth/login', { method: 'POST', body: { email, password }, auth: false })
+    // Before version 4 the server handed the token to the page instead of setting a cookie.
+    if (session?.token) throw new ApiError('An older Moodloom server is still running, so logging in can’t finish. Stop every backend window, then start the backend again.', 409, 'OLD_SERVER')
     // A guest token left over from Moodloom 3 would be traded in on the next
     // call and put this browser back on the old guest account.
     store.set(LEGACY_TOKEN_KEY, null)
