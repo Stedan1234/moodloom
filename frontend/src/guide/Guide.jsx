@@ -91,7 +91,7 @@ export default function Guide({ kit, itemsById, fallbackName, rail = true, tools
     return () => io.disconnect()
   }, [rail, pages.length])
 
-  // The photographs are printed in the browser; a PDF has to wait for the last.
+  // The mockups are printed in the browser; a PDF has to wait for the last.
   const [saving, setSaving] = useState(false)
   async function save() {
     setSaving(true)

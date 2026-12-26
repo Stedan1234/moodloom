@@ -67,10 +67,12 @@ vec3 path(float t) {
     float off = aIndex - (N - 1.0) * 0.5;
     float k = woven;
     // loose: long slow curves right across the page
-    vec3 a = vec3(s * 34.0, off * 0.42, -1.5);
+    vec3 a = vec3(s * 34.0, off * 0.42, -1.9);
     float lift = 1.0 - uCalm * 0.86;
+    // A few run in front of the cards and the rest behind, so none cuts through one.
+    float front = step(0.8, aSeed) * (1.0 - uCalm);
     a.y += lift * (1.25 * sin(s * 5.2 + aSeed * 5.0 + uTime * 0.22) + 0.42 * sin(s * 13.0 + aSeed * 17.0 - uTime * 0.31));
-    a.z += lift * 2.2 * sin(s * 4.0 + aSeed * 21.0 + uTime * 0.17);
+    a.z += front * 5.4 + lift * 0.85 * sin(s * 4.0 + aSeed * 21.0 + uTime * 0.17);
     // tight: over one, under one
     float x = s * (M * GAP + 1.3);
     vec3 b = vec3(x, off * GAP, 0.072 * cos(PI * (x / GAP + (M - 1.0) * 0.5 + aIndex)));
@@ -127,7 +129,7 @@ void main() {
   vec2 s = vScreen.xy / vScreen.w;
   // Threads thin out behind the words.
   float seen = mix(1.0, smoothstep(uFade.x, uFade.y, dot(s, uFade.zw)), step(0.001, abs(uFade.y - uFade.x)));
-  seen *= 1.0 - uTop * smoothstep(0.8, 0.94, s.y);
+  seen *= 1.0 - uTop * smoothstep(0.7, 0.84, s.y);
   if (seen < 0.01) discard;
   // Three plies twisted together: each is round, with a dark groove between.
   float ply = fract((vYarn.x * 13.0 + vYarn.y * 0.477) + 0.012 * sin(vYarn.x * 71.0));
@@ -363,7 +365,7 @@ export default function createLoom(canvas, { onReady } = {}) {
       k.g.position.set(
         lerp(sx + bob * Math.sin(time * 0.5 + k.seed * 9) + (1 - arrive) * (lx < 1 ? -14 : 14), wx, p),
         lerp((phone ? ly * 0.42 + 2.1 : ly) + bob * Math.cos(time * 0.42 + k.seed * 12) + drift, wy, p),
-        lerp(lz + 0.8, 0.42, p) - gone * 0.6
+        lerp(0.9 + lz * 0.4, 0.42, p) - gone * 0.6
       )
       k.g.rotation.set((1 - p) * (0.16 * Math.cos(k.seed * 31 + time * 0.17) - 0.1 * pointer.ty), (1 - p) * (0.3 * Math.sin(k.seed * 20 + time * 0.2) + 0.12 * pointer.tx), lerp(lr * (1 + (1 - arrive) * 4), 0, p) + gone * 0.2)
       const w = lerp((k.aspect > 1.2 ? 2.7 : 2.0) * (phone ? 0.8 : 1), ww, p) * (1 - gone * 0.55)

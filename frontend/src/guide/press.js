@@ -1,9 +1,9 @@
-// The press: prints a brand onto photographed blanks.
+// The press: prints a brand onto rendered blanks.
 //
-// Every scene in public/mockups is a photograph of things left white, plus a
+// Every scene in public/mockups is a 3D render of things left white, plus a
 // map of which parts take which paint and the shape each piece of artwork has
 // in the picture (see studio/mockups.py). Colour and artwork are multiplied
-// into the photograph in linear light, so the shadows, folds and paper grain
+// into the picture in linear light, so the shadows, folds and paper grain
 // that were really there stay on top of the ink.
 const WHITE = 0.8148 // how bright the blanks are, in linear light
 

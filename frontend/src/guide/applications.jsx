@@ -3,7 +3,7 @@ import { itemSrc, useGuide } from './parts'
 import { inspect } from './useLogo'
 import { picture, print } from './press'
 
-// The identity on real things. The things are photographs (public/mockups);
+// The identity on real things. The things are 3D renders (public/mockups);
 // what is printed on them is drawn here from the guide's own logo, colours,
 // type and pictures, so it changes the moment they do.
 

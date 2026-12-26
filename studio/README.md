@@ -1,12 +1,12 @@
 # The studio
 
 Where Moodloom's own pictures are made. Nothing here runs in the app; it is
-kept so any picture can be taken again.
+kept so any picture can be made again.
 
 - `artwork.cjs` draws the flat artwork (labels, posters, menus) into `art/`.
 - `kit.py` holds the materials, lights and objects: paper, kraft, timber, concrete, a coffee bag, a cup.
-- `pictures.py` photographs the demo project's references.
-- `mockups.py` photographs blank things for the guide's "In use" pages, with a
+- `pictures.py` renders the demo project's references.
+- `mockups.py` renders blank things for the guide's "In use" pages, with a
   paint map and the shape of each printable surface. `frontend/src/guide/press.js`
   prints a brand onto them in the browser.
 - `develop.py` puts the results where the app expects them.

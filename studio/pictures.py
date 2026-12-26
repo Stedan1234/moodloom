@@ -1,4 +1,4 @@
-"""The demo project's references, photographed. python pictures.py [name ...]"""
+"""The demo project's references, rendered in 3D. python pictures.py [name ...]"""
 import random
 from kit import *
 

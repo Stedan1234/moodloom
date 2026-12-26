@@ -348,8 +348,12 @@ const films = {
         const b = rail.filter({ hasText: s });
         if (await b.count()) { await a.click(b); await a.wait(2.1); }
       }
+      const page = a.page.locator('.guide').locator('xpath=ancestor::*[contains(@class,"overflow-y-auto")][1]');
+      const tall = (await a.page.locator('.g-sheet').first().boundingBox()).height;
+      await a.say('Your logo, colours and pictures are printed onto 3D mockups, folds and shadows included.');
+      for (let i = 0; i < 5; i++) { await a.scroll(page, tall + 24, 1); await a.wait(1.3); }
       await a.say('Present shows one page at a time for the meeting. Save as PDF is next to it, for afterwards.');
-      await a.scroll(a.page.locator('.guide').locator('xpath=ancestor::*[contains(@class,"overflow-y-auto")][1]'), -99999, 0.1);
+      await a.scroll(page, -99999, 0.1);
       await a.wait(0.5);
       await a.click(button(a, 'Present'));
       await a.wait(1.6);

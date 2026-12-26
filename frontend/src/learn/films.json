@@ -1,34 +1,34 @@
 {
  "start": {
-  "seconds": 29.6,
+  "seconds": 29.9,
   "steps": [
    {
     "t": 0.0,
     "text": "A project starts with a name. Use the one you’d give the folder."
    },
    {
-    "t": 5.3,
+    "t": 5.44,
     "text": "Links go in the bar at the top. Paste one and Moodloom fetches its picture and title."
    },
    {
-    "t": 10.97,
+    "t": 11.11,
     "text": "Files can be dropped anywhere on the board, as many as you like."
    },
    {
-    "t": 15.81,
+    "t": 15.93,
     "text": "A screenshot you’ve copied pastes straight in with Ctrl or Cmd and V."
    },
    {
-    "t": 20.41,
+    "t": 20.53,
     "text": "Words count too. Add a line from an email or a call as a passage."
    }
   ]
  },
  "threads": {
-  "seconds": 36.6,
+  "seconds": 37.0,
   "steps": [
    {
-    "t": 0.01,
+    "t": 0.0,
     "text": "Open a reference to see it large, with the colours Moodloom read in it."
    },
    {
@@ -36,25 +36,25 @@
     "text": "Say why it’s here while you still remember. In three weeks this is the useful part."
    },
    {
-    "t": 10.28,
+    "t": 10.27,
     "text": "Put it on a thread, which is a grouping with its own colour."
    },
    {
-    "t": 14.28,
+    "t": 14.27,
     "text": "The arrows take you through the wall, so sorting a batch is quick."
    },
    {
-    "t": 24.92,
+    "t": 25.28,
     "text": "Choose a thread to see only that. Anything you add while it’s selected lands on it."
    },
    {
-    "t": 30.45,
+    "t": 30.81,
     "text": "Double-click a thread to call it what you’d call it."
    }
   ]
  },
  "table": {
-  "seconds": 33.4,
+  "seconds": 33.6,
   "steps": [
    {
     "t": 0.0,
@@ -77,28 +77,28 @@
     "text": "Hold Shift to pick several, then compare them side by side."
    },
    {
-    "t": 24.81,
+    "t": 25.04,
     "text": "Take the colour away to judge the values, or squint to see only the shapes."
    }
   ]
  },
  "brief": {
-  "seconds": 21.9,
+  "seconds": 22.5,
   "steps": [
    {
     "t": 0.0,
     "text": "Drop the client’s PDF on the wall and read it here."
    },
    {
-    "t": 3.61,
+    "t": 4.12,
     "text": "Select the sentence that matters and pin it. It keeps its page number."
    },
    {
-    "t": 10.41,
+    "t": 10.99,
     "text": "The brief has a page of its own, for what was asked, who it’s for and what it can’t be."
    },
    {
-    "t": 16.21,
+    "t": 16.79,
     "text": "Add the words you keep coming back to. Direction and the guide both read them."
    }
   ]
@@ -129,28 +129,28 @@
   ]
  },
  "sketch": {
-  "seconds": 30.0,
+  "seconds": 30.3,
   "steps": [
    {
     "t": 0.0,
     "text": "Sketch is a pad for thinking with a pen. Start from a reference if you want to draw over it."
    },
    {
-    "t": 6.14,
+    "t": 6.13,
     "text": "Draw with the pen. A tablet’s pressure works too."
    },
    {
-    "t": 16.21,
+    "t": 16.23,
     "text": "Write a note where it belongs."
    },
    {
-    "t": 22.02,
+    "t": 22.25,
     "text": "Worth keeping? Pin it, and it joins the other references."
    }
   ]
  },
  "guide": {
-  "seconds": 44.1,
+  "seconds": 57.3,
   "steps": [
    {
     "t": 0.0,
@@ -161,40 +161,44 @@
     "text": "Colours, logos, fonts and your brief are in. The pages draw themselves on the right."
    },
    {
-    "t": 12.0,
+    "t": 12.16,
     "text": "Change anything on the left. Names, meanings and rules are yours to write."
    },
    {
-    "t": 16.94,
+    "t": 17.09,
     "text": "The parts still open are the ones with an empty dot. An empty part gets no page."
    },
    {
-    "t": 20.19,
+    "t": 20.24,
     "text": "Filled in, this one runs to thirty-odd pages. Read it through."
    },
    {
-    "t": 32.33,
+    "t": 33.8,
+    "text": "Your logo, colours and pictures are printed onto 3D mockups, folds and shadows included."
+   },
+   {
+    "t": 45.41,
     "text": "Present shows one page at a time for the meeting. Save as PDF is next to it, for afterwards."
    }
   ]
  },
  "share": {
-  "seconds": 22.8,
+  "seconds": 23.2,
   "steps": [
    {
     "t": 0.0,
     "text": "Showing the client? Open Share and create a view link."
    },
    {
-    "t": 4.95,
+    "t": 5.11,
     "text": "Choose what it shows. Your notes stay out unless you add them."
    },
    {
-    "t": 9.08,
+    "t": 9.33,
     "text": "This is what they see. No account needed, and nothing they can change."
    },
    {
-    "t": 16.77,
+    "t": 17.07,
     "text": "Turn a link off in the same place and it stops working at once."
    }
   ]
