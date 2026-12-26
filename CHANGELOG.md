@@ -12,7 +12,7 @@ From a place that holds references to one that carries them through to a finishe
 - **What the words keep returning to**, in Direction: the words your passages share.
 - **Photos** straight from a phone's camera to the board.
 - **A front page** that follows one project from loose threads to a guide, with its references as prints that bend and catch the light.
-- **Eight short films** at `/learn`, recorded in the app itself, with captions and steps.
+- **Eight short films** at `/learn`, recorded in the app itself, with a voice, captions and steps.
 - **Movement.** Cards open into the viewer, travel to new arrangements, and stay still for anyone who asked for less motion.
 - **Sign-up and log-in pages** of their own, at `/signup` and `/login`. Projects started without an account come along.
 - A back-to-top button on long pages and boards.

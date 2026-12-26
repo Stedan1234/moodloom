@@ -14,6 +14,7 @@ captions and steps after it move along. <silent> holds the films as compose.py
 made them, with the .vtt it wrote, so mixing twice never adds up.
 """
 import json, os, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 
 LEAD, REST, FADE = 0.25, 0.4, 0.03
 # Written one way, said another.
@@ -89,6 +90,7 @@ if __name__ == '__main__':
     else:
         silent, takes, out, index = sys.argv[2:6]
         films = json.load(open(index))
-        for id in sys.argv[6:] or [i for i in films if os.path.exists(f'{takes}/{i}.mp3')]:
-            films[id] = mix(id, silent, takes, out)
+        ids = sys.argv[6:] or [i for i in films if os.path.exists(f'{takes}/{i}.mp3')]
+        with ThreadPoolExecutor(3) as pool:
+            films.update(zip(ids, pool.map(lambda i: mix(i, silent, takes, out), ids)))
         json.dump(films, open(index, 'w'), indent=1, ensure_ascii=False)

@@ -1,6 +1,7 @@
 {
  "start": {
-  "seconds": 29.9,
+  "seconds": 30.6,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
@@ -11,21 +12,22 @@
     "text": "Links go in the bar at the top. Paste one and Moodloom fetches its picture and title."
    },
    {
-    "t": 11.11,
+    "t": 11.29,
     "text": "Files can be dropped anywhere on the board, as many as you like."
    },
    {
-    "t": 15.93,
+    "t": 16.11,
     "text": "A screenshot you’ve copied pastes straight in with Ctrl or Cmd and V."
    },
    {
-    "t": 20.53,
+    "t": 21.24,
     "text": "Words count too. Add a line from an email or a call as a passage."
    }
   ]
  },
  "threads": {
-  "seconds": 37.0,
+  "seconds": 37.1,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
@@ -48,13 +50,14 @@
     "text": "Choose a thread to see only that. Anything you add while it’s selected lands on it."
    },
    {
-    "t": 30.81,
+    "t": 30.97,
     "text": "Double-click a thread to call it what you’d call it."
    }
   ]
  },
  "table": {
-  "seconds": 33.6,
+  "seconds": 34.2,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
@@ -69,21 +72,22 @@
     "text": "Back to threads. The yarn joins what belongs together."
    },
    {
-    "t": 13.67,
+    "t": 14.24,
     "text": "Drag anything anywhere. The arrangement is saved for everyone on the project."
    },
    {
-    "t": 18.8,
+    "t": 19.37,
     "text": "Hold Shift to pick several, then compare them side by side."
    },
    {
-    "t": 25.04,
+    "t": 25.61,
     "text": "Take the colour away to judge the values, or squint to see only the shapes."
    }
   ]
  },
  "brief": {
   "seconds": 22.5,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
@@ -104,86 +108,90 @@
   ]
  },
  "direction": {
-  "seconds": 27.0,
+  "seconds": 28.9,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
     "text": "When the wall is full, open Direction. It reads what you’ve pinned."
    },
    {
-    "t": 4.47,
+    "t": 4.81,
     "text": "First, the colours the references share, and how much of each. Click one to copy it."
    },
    {
-    "t": 10.07,
+    "t": 10.62,
     "text": "Then the words that keep turning up in the passages. Choose one to see where."
    },
    {
-    "t": 15.2,
+    "t": 15.75,
     "text": "References without a thread can be sorted for you. You name the groups, or ignore them."
    },
    {
-    "t": 21.01,
+    "t": 21.56,
     "text": "With an AI key and the switch on, it can also draft a note against your brief. It’s off until you say so."
    }
   ]
  },
  "sketch": {
-  "seconds": 30.3,
+  "seconds": 30.5,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
     "text": "Sketch is a pad for thinking with a pen. Start from a reference if you want to draw over it."
    },
    {
-    "t": 6.13,
+    "t": 6.33,
     "text": "Draw with the pen. A tablet’s pressure works too."
    },
    {
-    "t": 16.23,
+    "t": 16.43,
     "text": "Write a note where it belongs."
    },
    {
-    "t": 22.25,
+    "t": 22.45,
     "text": "Worth keeping? Pin it, and it joins the other references."
    }
   ]
  },
  "guide": {
-  "seconds": 57.3,
+  "seconds": 61.1,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
     "text": "Guide turns what you’ve decided into a brand guide. It offers to start from what’s already here."
    },
    {
-    "t": 6.4,
+    "t": 6.49,
     "text": "Colours, logos, fonts and your brief are in. The pages draw themselves on the right."
    },
    {
-    "t": 12.16,
+    "t": 12.82,
     "text": "Change anything on the left. Names, meanings and rules are yours to write."
    },
    {
-    "t": 17.09,
+    "t": 18.43,
     "text": "The parts still open are the ones with an empty dot. An empty part gets no page."
    },
    {
-    "t": 20.24,
+    "t": 24.04,
     "text": "Filled in, this one runs to thirty-odd pages. Read it through."
    },
    {
-    "t": 33.8,
+    "t": 37.6,
     "text": "Your logo, colours and pictures are printed onto 3D mockups, folds and shadows included."
    },
    {
-    "t": 45.41,
+    "t": 49.21,
     "text": "Present shows one page at a time for the meeting. Save as PDF is next to it, for afterwards."
    }
   ]
  },
  "share": {
-  "seconds": 23.2,
+  "seconds": 23.5,
+  "voice": true,
   "steps": [
    {
     "t": 0.0,
@@ -194,11 +202,11 @@
     "text": "Choose what it shows. Your notes stay out unless you add them."
    },
    {
-    "t": 9.33,
+    "t": 9.6,
     "text": "This is what they see. No account needed, and nothing they can change."
    },
    {
-    "t": 17.07,
+    "t": 17.34,
     "text": "Turn a link off in the same place and it stops working at once."
    }
   ]
