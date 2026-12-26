@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, SendHorizontal, Sparkles, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react'
 import { api } from '../api'
 import { Spinner, Swatch, useToast } from '../ui'
 import { clock, embedUrl, readClock, formatBytes, hostOf, itemLabel, KIND_LABEL, safeHref, tagTint, threadFor, timeAgo } from '../lib/util'
@@ -273,7 +273,7 @@ function Comments({ projectId, itemId, isOwner, onCount }) {
   )
 }
 
-export default function ItemViewer({ projectId, list, index, allItems, categories, canEdit, isOwner = false, readOnlyShare = false, onCommentCount = () => {}, onGo, onClose, onChanged, onDelete, onAdded }) {
+export default function ItemViewer({ projectId, list, index, allItems, categories, canEdit, isOwner = false, readOnlyShare = false, answers = [], onCommentCount = () => {}, onGo, onClose, onChanged, onDelete, onAdded }) {
   const toast = useToast()
   const item = list[index]
   const [title, setTitle] = useState(item.title || '')
@@ -469,6 +469,20 @@ export default function ItemViewer({ projectId, list, index, allItems, categorie
                 ))}
               </div>
               <p className="hint mt-1.5">Matched by colour, layout and texture, worked out on Moodloom’s own server.</p>
+            </div>
+          )}
+
+          {answers.length > 0 && (
+            <div>
+              <span className="label">Through your link</span>
+              <ul className="space-y-1.5 text-sm">
+                {answers.map((a, i) => (
+                  <li key={i} className="flex gap-2">
+                    {a.verdict === 'yes' ? <ThumbsUp size={14} className="shrink-0 mt-0.5" /> : <ThumbsDown size={14} className="shrink-0 mt-0.5 text-madder" />}
+                    <span className="break-words min-w-0"><strong>{a.verdict === 'yes' ? 'More like this' : 'Not this'}</strong>{a.line && `. ${a.line}`}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 

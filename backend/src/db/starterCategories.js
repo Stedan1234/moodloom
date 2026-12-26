@@ -5,5 +5,5 @@ export const STARTER_CATEGORY_NAMES = [
   'Design Inspiration',
   'Post & Content Ideas',
   'Video Direction',
-  'Color & Brand',
+  'Colour & Brand',
 ];

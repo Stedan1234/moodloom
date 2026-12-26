@@ -26,6 +26,7 @@ test('a share link shows exactly what it was set to show, and stops when revoked
   assert.equal(view.body.project.name, 'Client board');
   assert.equal(view.body.items.length, 1);
   assert.equal(view.body.notes, undefined);
+  assert.equal(view.body.items[0].note, null, 'why it is here is a note, and notes are off');
   assert.equal(view.body.brand, undefined);
   assert.equal(view.body.brief, undefined);
   assert.equal(view.body.items[0].project_id, undefined);
@@ -37,6 +38,9 @@ test('a share link shows exactly what it was set to show, and stops when revoked
   assert.equal(brandOnly.body.brand.name, 'Acme');
   assert.equal(brandOnly.body.notes, '<p>internal notes</p>');
   assert.equal(brandOnly.body.brief.client, 'Acme');
+  await api('PATCH', `${p}/share-links/${link.body.id}`, { token: owner, body: { includeBoard: true } });
+  assert.equal((await api('GET', `/share/${token}`)).body.items[0].note, 'private thought', 'and comes back with them');
+  await api('PATCH', `${p}/share-links/${link.body.id}`, { token: owner, body: { includeBoard: false } });
   assert.deepEqual(brandOnly.body.items, [], 'the board is not included once switched off');
   assert.equal(brandOnly.body.categories, undefined);
 
@@ -132,4 +136,39 @@ test('an expired or deleted invitation cannot be used', async () => {
   const guest = await claimedUser();
   assert.equal((await api('POST', `/invites/${tokenOf(invite.body.url)}/accept`, { token: guest.token })).status, 404);
   assert.equal((await api('GET', `/invites/${tokenOf(invite.body.url)}`)).status, 404);
+});
+
+test('a link can ask for yes or no, from people without an account', async () => {
+  const owner = await newUser();
+  const project = await newProject(owner, 'Answers');
+  const p = `/projects/${project.id}`;
+  const a = (await api('POST', `${p}/items`, { token: owner, body: { sourceUrl: 'https://example.com/a.png' } })).body;
+  const elsewhere = await newProject(owner, 'Another');
+  const b = (await api('POST', `/projects/${elsewhere.id}/items`, { token: owner, body: { sourceUrl: 'https://example.com/b.png' } })).body;
+  const link = (await api('POST', `${p}/share-links`, { token: owner, body: {} })).body;
+  const token = tokenOf(link.url);
+  const one = 'v'.repeat(24);
+  const two = 'w'.repeat(24);
+  const say = (visitor, body) => api('PUT', `/share/${token}/answers`, { body: { visitor, ...body } });
+
+  assert.equal((await say(one, { itemId: a.id, verdict: 'yes' })).status, 404, 'not unless the link asks');
+  await api('PATCH', `${p}/share-links/${link.id}`, { token: owner, body: { askAnswers: true } });
+  assert.equal((await say(one, { itemId: a.id, verdict: 'yes', line: 'The big T' })).status, 200);
+  assert.equal((await say(one, { itemId: a.id, verdict: 'no', line: 'Changed my mind' })).status, 200);
+  assert.equal((await say(two, { itemId: a.id, verdict: 'yes' })).status, 200);
+  assert.equal((await say(one, { itemId: b.id, verdict: 'yes' })).status, 404, 'only what is on this board');
+  assert.equal((await say(one, { itemId: a.id, verdict: 'maybe' })).status, 400);
+  assert.equal((await say('short', { itemId: a.id, verdict: 'yes' })).status, 400);
+
+  const mine = await api('GET', `/share/${token}?visitor=${one}`);
+  assert.deepEqual(mine.body.answers, { [a.id]: { verdict: 'no', line: 'Changed my mind' } }, 'your own answers and nobody else’s');
+  assert.equal((await api('GET', `/share/${token}`)).body.answers, undefined);
+
+  // Turning the link off keeps what was said, and stops any more.
+  await api('DELETE', `${p}/share-links/${link.id}`, { token: owner });
+  assert.equal((await say(one, { itemId: a.id, verdict: 'yes' })).status, 404);
+  const all = await api('GET', `${p}/answers`, { token: owner });
+  assert.deepEqual(all.body[a.id].map((x) => x.verdict).sort(), ['no', 'yes']);
+  assert.equal(all.body[a.id][0].visitor, undefined);
+  assert.equal((await api('GET', `${p}/answers`, { token: await newUser() })).status, 404, 'strangers see nothing');
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Clapperboard, Download, ExternalLink, FileText, MessageCircle, MessageSquareText, Play, Quote, Trash2 } from 'lucide-react'
+import { Box, Clapperboard, Download, ExternalLink, FileText, MessageCircle, MessageSquareText, Play, Quote, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
 import { clock, embedUrl, formatBytes, hostOf, itemLabel, safeHref, tagTint } from '../lib/util'
 
 // Loads an uploaded font file under a private family name so it can be shown
@@ -179,7 +179,7 @@ function caption(item) {
   return item.title || (item.is_upload ? item.file_name : hostOf(item.source_url))
 }
 
-export default function ItemCard({ item, thread, canEdit, onOpen, onDelete, dragProps, dimmed, target, comments = 0 }) {
+export default function ItemCard({ item, thread, canEdit, onOpen, onDelete, dragProps, dimmed, target, comments = 0, answers }) {
   const fontFamily = useFontFace(item)
   const text = caption(item)
   const hasNote = item.media_type !== 'quote' && item.note
@@ -224,6 +224,11 @@ export default function ItemCard({ item, thread, canEdit, onOpen, onDelete, drag
       {comments > 0 && (
         <span className="absolute top-2 left-2 flex items-center gap-1 bg-weld text-ink text-[11px] font-semibold rounded-full pl-1.5 pr-2 py-0.5 shadow" title={`${comments} comment${comments === 1 ? '' : 's'}`}>
           <MessageCircle size={12} /> {comments}
+        </span>
+      )}
+      {answers?.length > 0 && (
+        <span className={`absolute ${comments > 0 ? 'top-8' : 'top-2'} left-2 flex items-center gap-2 bg-paper text-ink text-[11px] font-semibold rounded-full px-2 py-0.5 shadow`} title="What people said through your link">
+          {['yes', 'no'].map((v) => [v, answers.filter((a) => a.verdict === v).length]).filter(([, n]) => n).map(([v, n]) => <span key={v} className="flex items-center gap-0.5">{v === 'yes' ? <ThumbsUp size={11} /> : <ThumbsDown size={11} />}{n}<span className="sr-only">{v}</span></span>)}
         </span>
       )}
       <div className="pin-tools absolute top-1.5 right-1.5 flex gap-1">

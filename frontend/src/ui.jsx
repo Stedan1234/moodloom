@@ -8,13 +8,12 @@ import { toTop } from './router'
 export function Mark({ size = 26, dark = '#17332d', bright = '#f0b90b' }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M2 16 C6 6, 10 6, 16 16 S 26 26, 30 16" fill="none" stroke={bright} strokeWidth="4.2" strokeLinecap="round" />
-      <g stroke={dark} strokeWidth="4.2" strokeLinecap="round">
-        <path d="M8 4v8.2M8 19.5V28" />
-        <path d="M16 4v24" />
-        <path d="M24 4v8.5M24 19.8V28" />
+      {/* Three uprights, then the yellow over all of them, then the middle one back on top. */}
+      <g fill="none" strokeWidth="4.2" strokeLinecap="round">
+        <path d="M8 4v24M16 4v24M24 4v24" stroke={dark} />
+        <path d="M2 16C6 6 10 6 16 16s10 10 14 0" stroke={bright} />
+        <path d="M16 4v24" stroke={dark} />
       </g>
-      <path d="M12.6 10.4 C13.8 12, 14.8 13.8, 16 16 S 18.3 20, 19.5 21.6" fill="none" stroke={bright} strokeWidth="4.2" />
     </svg>
   )
 }
@@ -38,10 +37,13 @@ export function ToTop({ inside = false }) {
   const panel = useRef(null)
   useEffect(() => {
     const area = inside ? button.current.parentElement : window
+    // A panel can be swapped for one that doesn't scroll, such as the table.
+    const gone = new ResizeObserver(() => { if (!panel.current?.clientHeight) setFar(false) })
     const read = (e) => {
       if (inside) {
         const el = e?.target
         if (!el || el.clientHeight < area.clientHeight * 0.5) return
+        if (panel.current !== el) { gone.disconnect(); gone.observe(el) }
         panel.current = el
         // Sit in that panel's corner, not over whatever is beside it.
         button.current.style.right = `calc(${area.getBoundingClientRect().right - el.getBoundingClientRect().right}px + 1.1rem)`
@@ -50,7 +52,7 @@ export function ToTop({ inside = false }) {
     }
     read()
     area.addEventListener('scroll', read, { passive: true, capture: true })
-    return () => area.removeEventListener('scroll', read, { capture: true })
+    return () => { area.removeEventListener('scroll', read, { capture: true }); gone.disconnect() }
   }, [inside])
   return (
     <button ref={button} type="button" className={`to-top no-print ${inside ? 'is-inside' : ''} ${far ? 'is-on' : ''}`} onClick={() => toTop(panel.current || window)} aria-label="Back to top" title="Back to top" inert={!far}>
@@ -75,10 +77,10 @@ export const useToast = () => useContext(ToastContext)
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
-  const push = useCallback((message, kind = 'ok') => {
+  const push = useCallback((message, kind = 'ok', action = null) => {
     const id = Math.random().toString(36).slice(2)
-    setToasts((t) => [...t.slice(-2), { id, message, kind }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' ? 6000 : 3200)
+    setToasts((t) => [...t.slice(-2), { id, message, kind, action }])
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'error' || action ? 6000 : 3200)
   }, [])
   return (
     <ToastContext.Provider value={push}>
@@ -92,6 +94,11 @@ export function ToastProvider({ children }) {
             }`}
           >
             {t.message}
+            {t.action && (
+              <button className="ml-3 underline font-semibold text-weld" onClick={() => { t.action.run(); setToasts((all) => all.filter((x) => x.id !== t.id)) }}>
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

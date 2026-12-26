@@ -120,10 +120,10 @@ const films = {
       await a.say('Choose a thread to see only that. Anything you add while it’s selected lands on it.');
       const threads = a.page.locator('[data-tour="threads"] button');
       await a.look('[data-tour="threads"]', 1.35);
-      await a.click(threads.filter({ hasText: 'Color & Brand' }));
+      await a.click(threads.filter({ hasText: /Colou?r & Brand/ }));
       await a.wait(1.7);
       await a.say('Double-click a thread to call it what you’d call it.');
-      await a.move(threads.filter({ hasText: 'Color & Brand' }));
+      await a.move(threads.filter({ hasText: /Colou?r & Brand/ }));
       await a.click(null, { double: true });
       await a.wait(0.4);
       await a.page.keyboard.press('ControlOrMeta+a');

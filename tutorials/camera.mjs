@@ -12,12 +12,14 @@ const VIEW = { width: 1280, height: 720 };
 const now = () => Date.now() / 1000;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-export async function film(id, { base, email, password, out, start }, script) {
+// `view` is the size of the window; `sharp` paints it at that many times the
+// detail, for close work and upright films.
+export async function film(id, { base, email, password, out, start, view = VIEW, sharp = 0 }, script) {
   const dir = path.join(out, id);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'] });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(sharp ? [`--force-device-scale-factor=${sharp}`, `--window-size=${view.width},${view.height}`] : [])] });
+  const context = await browser.newContext({ ...(sharp ? { viewport: null } : { viewport: view, deviceScaleFactor: 2 }), permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
@@ -38,8 +40,8 @@ export async function film(id, { base, email, password, out, start }, script) {
     return res.status === 204 ? null : res.json();
   }, [method, route, body]);
 
-  const log = { frames: [], path: [], clicks: [], steps: [], looks: [], cuts: [] };
-  let at = [VIEW.width * 0.62, VIEW.height * 0.62];
+  const log = { frames: [], path: [], clicks: [], steps: [], looks: [], cuts: [], marks: {}, view };
+  let at = [view.width * 0.62, view.height * 0.62];
   const mark = () => log.path.push([now(), ...at]);
 
   const box = async (target) => {
@@ -50,6 +52,8 @@ export async function film(id, { base, email, password, out, start }, script) {
   };
   const act = {
     page, api, base,
+    // A moment to cut to later.
+    mark: (name) => { log.marks[name] = now(); },
     wait: (s) => page.waitForTimeout(s * 1000),
     go: async (route) => { await page.goto(base + route); },
     // What to read alongside this moment. It becomes a caption and a chapter.
@@ -61,7 +65,7 @@ export async function film(id, { base, email, password, out, start }, script) {
     },
     // Lean in on something. Scale 1 is the whole window.
     async look(target, scale = 1.6) {
-      if (!target) return log.looks.push([now(), VIEW.width / 2, VIEW.height / 2, 1]);
+      if (!target) return log.looks.push([now(), view.width / 2, view.height / 2, 1]);
       const b = await box(target);
       log.looks.push([now(), b.x + b.width / 2, b.y + b.height / 2, scale]);
     },
@@ -130,7 +134,7 @@ export async function film(id, { base, email, password, out, start }, script) {
   });
   log.start = now();
   mark();
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: VIEW.width * 2, maxHeight: VIEW.height * 2 });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: view.width * (sharp || 2), maxHeight: view.height * (sharp || 2) });
   try {
     await script(act);
   } catch (err) {

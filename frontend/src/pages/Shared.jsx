@@ -1,7 +1,8 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
+import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { api } from '../api'
 import { linkProps } from '../router'
-import { Spinner, useAsync, ToTop, Wordmark } from '../ui'
+import { Spinner, useAsync, useToast, ToTop, Wordmark } from '../ui'
 import { threadFor } from '../lib/util'
 import ItemCard from '../project/ItemCard'
 import { isKitEmpty } from '../lib/kit'
@@ -21,6 +22,41 @@ const BRIEF_LABELS = [
   ['tone', 'Tone'],
   ['deadline', 'Due'],
 ]
+
+// "More like this" or "Not this", with room for a reason. Sent as they go.
+function Answer({ token, item, first }) {
+  const toast = useToast()
+  const [verdict, setVerdict] = useState(first?.verdict || null)
+  const [line, setLine] = useState(first?.line || '')
+  const [kept, setKept] = useState(first?.line || '')
+  async function send(v, text) {
+    const before = verdict
+    setVerdict(v)
+    try {
+      await api.answer(token, { itemId: item.id, verdict: v, line: text })
+      setKept(v ? text : '')
+    } catch (err) {
+      setVerdict(before)
+      toast(err.message, 'error')
+    }
+  }
+  return (
+    <div className="-mt-2.5 mb-5">
+      <div className="flex gap-1.5" role="group" aria-label={`What do you think of ${item.title || 'this one'}?`}>
+        {[['yes', 'More like this', ThumbsUp], ['no', 'Not this', ThumbsDown]].map(([v, label, Icon]) => (
+          <button key={v} aria-pressed={verdict === v} onClick={() => send(verdict === v ? null : v, line.trim())} className={`flex-1 min-h-10 px-2 rounded-full text-[13px] leading-tight inline-flex items-center justify-center gap-1.5 border-[1.5px] ${verdict === v ? (v === 'yes' ? 'bg-weld border-weld text-ink font-semibold' : 'bg-ink border-ink text-paper font-semibold') : 'bg-paper border-line hover:border-ink'}`}>
+            <Icon size={14} className="shrink-0 max-sm:hidden" /> {label}
+          </button>
+        ))}
+      </div>
+      {verdict && (
+        <form className="mt-1.5" onSubmit={(e) => { e.preventDefault(); e.currentTarget.querySelector('input').blur() }}>
+          <input className="field !py-1.5 text-sm" value={line} maxLength={280} placeholder={verdict === 'yes' ? 'What about it?' : 'What’s wrong with it?'} aria-label="Your reason" onChange={(e) => setLine(e.target.value)} onBlur={() => line.trim() !== kept && send(verdict, line.trim())} />
+        </form>
+      )}
+    </div>
+  )
+}
 
 // What someone sees when they open a view link. No account, no editing, and
 // only the sections the owner switched on for that link.
@@ -64,7 +100,7 @@ export default function Shared({ token }) {
     <div className="min-h-screen flex flex-col">
       <ToTop />
       <header className="no-print px-5 sm:px-10 pt-8 pb-4 max-w-[1400px] w-full mx-auto">
-        <p className="text-sm text-mute mb-2">Shared with you, view only</p>
+        <p className="text-sm text-mute mb-2">{data.includes.answers ? 'Shared with you, for your opinion' : 'Shared with you, view only'}</p>
         <h1 className="text-[clamp(2rem,5vw,3.4rem)]">{data.project.name}</h1>
         {tabs.length > 1 && (
           <nav className="flex gap-1 mt-6" aria-label="Sections">
@@ -101,11 +137,15 @@ export default function Shared({ token }) {
                 })}
               </div>
             )}
+            {data.includes.answers && items.length > 0 && <p className="mb-4 max-w-xl">You’re being asked what you think. Mark as many as you like, in any order. A few words about why help more than the vote. It’s sent as you go.</p>}
             {items.length === 0 && <p className="text-mute">Nothing has been added to this board yet.</p>}
             {laidOut && view === 'table' && <div className="h-[75vh] flex rounded-2xl overflow-hidden border border-line"><Suspense fallback={<Spinner />}><Table items={items} visible={visible} categories={categories} threadOf={new Map(categories.map((c, i) => [c.id, threadFor(i)]))} canEdit={false} setItems={() => {}} onOpen={setOpen} /></Suspense></div>}
             <div className={`columns-2 md:columns-3 xl:columns-4 gap-4 ${laidOut && view === 'table' ? 'hidden' : ''}`}>
               {visible.map((item) => (
-                <ItemCard key={item.id} item={item} canEdit={false} onOpen={setOpen} onDelete={() => {}} />
+                <div key={item.id} className="break-inside-avoid">
+                  <ItemCard item={item} canEdit={false} onOpen={setOpen} onDelete={() => {}} />
+                  {data.includes.answers && <Answer token={token} item={item} first={data.answers?.[item.id]} />}
+                </div>
               ))}
             </div>
           </>

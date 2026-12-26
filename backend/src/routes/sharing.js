@@ -4,7 +4,7 @@ import { pool } from '../db/pool.js';
 import { config } from '../config.js';
 import { requireAuth } from '../middleware/auth.js';
 import { projectAccess } from '../middleware/project.js';
-import { publicLimiter, authLimiter } from '../middleware/rateLimit.js';
+import { publicLimiter, authLimiter, answerLimiter } from '../middleware/rateLimit.js';
 import { HttpError } from '../lib/errors.js';
 import { parse, z, idParam } from '../lib/validate.js';
 import { ITEM_COLUMNS, serializeItem } from '../services/serialize.js';
@@ -23,12 +23,13 @@ import { hashToken } from './auth.js';
 export const projectSharingRouter = Router({ mergeParams: true });
 projectSharingRouter.use(requireAuth);
 
-const LINK_FIELDS = 'id, token, include_board, include_notes, include_brand, include_brief, created_at';
+const LINK_FIELDS = 'id, token, include_board, include_notes, include_brand, include_brief, ask_answers, created_at';
 const linkOptions = z.object({
   includeBoard: z.boolean().optional(),
   includeNotes: z.boolean().optional(),
   includeBrand: z.boolean().optional(),
   includeBrief: z.boolean().optional(),
+  askAnswers: z.boolean().optional(),
 });
 
 function serializeLink(row) {
@@ -39,6 +40,7 @@ function serializeLink(row) {
     includeNotes: row.include_notes,
     includeBrand: row.include_brand,
     includeBrief: row.include_brief,
+    askAnswers: row.ask_answers,
     created_at: row.created_at,
   };
 }
@@ -56,9 +58,9 @@ projectSharingRouter.post('/share-links', projectAccess('owner'), async (req, re
   // 192 bits from the system CSPRNG: not guessable, not enumerable.
   const token = crypto.randomBytes(24).toString('base64url');
   const result = await pool.query(
-    `INSERT INTO share_links (project_id, token, include_board, include_notes, include_brand, include_brief, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${LINK_FIELDS}`,
-    [req.project.id, token, options.includeBoard ?? true, options.includeNotes ?? false, options.includeBrand ?? false, options.includeBrief ?? false, req.userId]
+    `INSERT INTO share_links (project_id, token, include_board, include_notes, include_brand, include_brief, created_by, ask_answers)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${LINK_FIELDS}`,
+    [req.project.id, token, options.includeBoard ?? true, options.includeNotes ?? false, options.includeBrand ?? false, options.includeBrief ?? false, req.userId, options.askAnswers ?? false]
   );
   res.status(201).json(serializeLink(result.rows[0]));
 });
@@ -70,9 +72,10 @@ projectSharingRouter.patch('/share-links/:linkId', projectAccess('owner'), async
   const result = await pool.query(
     `UPDATE share_links SET
        include_board = COALESCE($1, include_board), include_notes = COALESCE($2, include_notes),
-       include_brand = COALESCE($3, include_brand), include_brief = COALESCE($4, include_brief)
-     WHERE id = $5 AND project_id = $6 RETURNING ${LINK_FIELDS}`,
-    [o.includeBoard ?? null, o.includeNotes ?? null, o.includeBrand ?? null, o.includeBrief ?? null, id, req.project.id]
+       include_brand = COALESCE($3, include_brand), include_brief = COALESCE($4, include_brief),
+       ask_answers = COALESCE($5, ask_answers)
+     WHERE id = $6 AND project_id = $7 RETURNING ${LINK_FIELDS}`,
+    [o.includeBoard ?? null, o.includeNotes ?? null, o.includeBrand ?? null, o.includeBrief ?? null, o.askAnswers ?? null, id, req.project.id]
   );
   if (result.rows.length === 0) throw new HttpError(404, 'Share link not found');
   res.json(serializeLink(result.rows[0]));
@@ -85,6 +88,14 @@ projectSharingRouter.delete('/share-links/:linkId', projectAccess('owner'), asyn
   const result = await pool.query('DELETE FROM share_links WHERE id = $1 AND project_id = $2 RETURNING id', [id, req.project.id]);
   if (result.rows.length === 0) throw new HttpError(404, 'Share link not found');
   res.status(204).send();
+});
+
+// What people said through a view link, for everyone on the project.
+projectSharingRouter.get('/answers', projectAccess('viewer'), async (req, res) => {
+  const result = await pool.query('SELECT item_id, verdict, line, updated_at FROM share_answers WHERE project_id = $1 ORDER BY updated_at', [req.project.id]);
+  const byItem = {};
+  for (const a of result.rows) (byItem[a.item_id] ||= []).push({ verdict: a.verdict, line: a.line, at: a.updated_at });
+  res.json(byItem);
 });
 
 // Everyone on the project can see who else is on it.
@@ -164,7 +175,7 @@ publicSharingRouter.get('/share/:token', publicLimiter, async (req, res) => {
   const token = req.params.token;
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new HttpError(404, 'This link is not valid or has been turned off.');
   const found = await pool.query(
-    `SELECT s.include_board, s.include_notes, s.include_brand, s.include_brief, p.id, p.name, p.brief, p.stage
+    `SELECT s.include_board, s.include_notes, s.include_brand, s.include_brief, s.ask_answers, p.id, p.name, p.brief, p.stage
      FROM share_links s JOIN projects p ON p.id = s.project_id WHERE s.token = $1`,
     [token]
   );
@@ -172,7 +183,7 @@ publicSharingRouter.get('/share/:token', publicLimiter, async (req, res) => {
   if (!link) throw new HttpError(404, 'This link is not valid or has been turned off.');
 
   const payload = { project: { name: link.name, stage: link.stage }, includes: {
-    board: link.include_board, notes: link.include_notes, brand: link.include_brand, brief: link.include_brief } };
+    board: link.include_board, notes: link.include_notes, brand: link.include_brand, brief: link.include_brief, answers: link.include_board && link.ask_answers } };
 
   let brand = null;
   if (link.include_brand) {
@@ -190,6 +201,8 @@ publicSharingRouter.get('/share/:token', publicLimiter, async (req, res) => {
 
   const publicItem = (row) => {
     const { project_id, analyzed, ...item } = serializeItem(row); // eslint-disable-line no-unused-vars
+    // Why something is on the wall is a note too, so it goes with the notes.
+    if (!link.include_notes) item.note = null;
     return item;
   };
   if (link.include_board) {
@@ -199,6 +212,11 @@ publicSharingRouter.get('/share/:token', publicLimiter, async (req, res) => {
     ]);
     payload.categories = categories.rows;
     payload.items = items.rows.map(publicItem);
+    // Their own answers back, never anyone else's.
+    if (link.ask_answers && typeof req.query.visitor === 'string' && VISITOR.test(req.query.visitor)) {
+      const mine = await pool.query('SELECT item_id, verdict, line FROM share_answers WHERE project_id = $1 AND visitor = $2', [link.id, req.query.visitor]);
+      payload.answers = Object.fromEntries(mine.rows.map((a) => [a.item_id, { verdict: a.verdict, line: a.line }]));
+    }
   } else if (brand) {
     // Brand kit only: send just the board items the kit points at (logos,
     // fonts, example images), not the whole board.
@@ -219,6 +237,33 @@ publicSharingRouter.get('/share/:token', publicLimiter, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.json(payload);
+});
+
+// An answer from someone with no account. Only on links that ask, only about
+// what's on that board, and only so many people per project.
+const VISITOR = /^[A-Za-z0-9_-]{20,64}$/;
+const VISITORS_PER_PROJECT = 60;
+const answerBody = z.object({ itemId: z.number().int().positive(), visitor: z.string().regex(VISITOR), verdict: z.enum(['yes', 'no']).nullable(), line: z.string().trim().max(280).optional() });
+publicSharingRouter.put('/share/:token/answers', answerLimiter, async (req, res) => {
+  if (!VISITOR.test(req.params.token)) throw new HttpError(404, 'This link is not valid or has been turned off.');
+  const { itemId, visitor, verdict, line } = parse(answerBody, req.body);
+  const link = (await pool.query('SELECT project_id FROM share_links WHERE token = $1 AND ask_answers AND include_board', [req.params.token])).rows[0];
+  if (!link) throw new HttpError(404, 'This link isn’t asking for answers any more.');
+  if (verdict === null) {
+    await pool.query('DELETE FROM share_answers WHERE item_id = $1 AND visitor = $2 AND project_id = $3', [itemId, visitor, link.project_id]);
+    return res.status(204).send();
+  }
+  const others = await pool.query('SELECT COUNT(DISTINCT visitor)::int AS n FROM share_answers WHERE project_id = $1 AND visitor <> $2', [link.project_id, visitor]);
+  if (others.rows[0].n >= VISITORS_PER_PROJECT) throw new HttpError(400, 'This board has had as many answers as it can take.', 'TOO_MANY');
+  const saved = await pool.query(
+    `INSERT INTO share_answers (item_id, project_id, visitor, verdict, line)
+     SELECT id, project_id, $2, $3, $4 FROM board_items WHERE id = $1 AND project_id = $5
+     ON CONFLICT (item_id, visitor) DO UPDATE SET verdict = EXCLUDED.verdict, line = EXCLUDED.line, updated_at = now()
+     RETURNING verdict, line`,
+    [itemId, visitor, verdict, line || '', link.project_id]
+  );
+  if (!saved.rows.length) throw new HttpError(404, 'That isn’t on this board any more.');
+  res.json(saved.rows[0]);
 });
 
 async function findInvite(token) {

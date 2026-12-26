@@ -50,7 +50,9 @@ export default function ShareDialog({ project, onClose }) {
                     <Toggle checked={link.includeBrand} onChange={(v) => set({ includeBrand: v })} label="Brand guide" />
                     <Toggle checked={link.includeBrief} onChange={(v) => set({ includeBrief: v })} label="Brief" />
                     <Toggle checked={link.includeNotes} onChange={(v) => set({ includeNotes: v })} label="Your notes" />
+                    {link.includeBoard && <Toggle checked={link.askAnswers} onChange={(v) => set({ askAnswers: v })} label="Ask yes or no" />}
                   </div>
+                  {link.includeBoard && link.askAnswers && <p className="hint mt-2">They can mark each picture “More like this” or “Not this”. What they say shows up on your board.</p>}
                 </div>
               )
             })}

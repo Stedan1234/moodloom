@@ -92,13 +92,15 @@ Threads: `GET/POST /projects/:id/categories`, `PATCH/DELETE /projects/:id/catego
 
 | Method and path | Who | What |
 |---|---|---|
-| `GET/POST /projects/:id/share-links` | owner | `{ includeBoard?, includeBrand?, includeBrief?, includeNotes? }` |
+| `GET/POST /projects/:id/share-links` | owner | `{ includeBoard?, includeBrand?, includeBrief?, includeNotes?, askAnswers? }` Each reference’s own note goes only with `includeNotes`. |
+| `GET /projects/:id/answers` | viewer+ | What people said through view links: `{ itemId: [{ verdict, line, at }] }`. |
 | `PATCH/DELETE /projects/:id/share-links/:linkId` | owner | Change what's included, or turn it off. |
 | `GET /projects/:id/members` | viewer+ | People and unused invitations. |
 | `POST /projects/:id/invites` | owner | `{ role }` → `{ url }` shown once; single use, seven days. |
 | `DELETE /projects/:id/invites/:inviteId` | owner | |
 | `PATCH/DELETE /projects/:id/members/:userId` | owner | Change role or remove. A member may remove themselves. |
 | `GET /share/:token` | public | The read-only view a link allows. |
+| `PUT /share/:token/answers` | public | `{ itemId, visitor, verdict: "yes"\|"no"\|null, line? }` Only on links with `askAnswers`. `visitor` is a random id the browser makes; send it as `?visitor=` to `GET /share/:token` to get your own answers back. |
 | `GET /invites/:token` | public | Project name and role, before accepting. |
 | `POST /invites/:token/accept` | saved account | Join the project. |
 

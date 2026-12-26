@@ -113,6 +113,17 @@ const get = (path) => request(path)
 const post = (path, body) => request(path, { method: 'POST', body: body ?? {} })
 const patch = (path, body) => request(path, { method: 'PATCH', body })
 const put = (path, body) => request(path, { method: 'PUT', body })
+// Someone answering through a view link has no account. This random id is only
+// so their own answers are still marked when they come back.
+function visitorId() {
+  let id = store.get('moodloom_visitor')
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(15)), (b) => b.toString(16).padStart(2, '0')).join('')
+    store.set('moodloom_visitor', id)
+  }
+  return id
+}
+
 const del = (path, body) => request(path, { method: 'DELETE', body })
 
 // Downloads go through fetch so a refusal can be shown as a message, then are
@@ -204,6 +215,8 @@ export const api = {
   },
   addQuote: (pid, data) => post(`/projects/${pid}/items/quote`, data),
   updateItem: (pid, id, changes) => patch(`/projects/${pid}/items/${id}`, changes),
+  // Still sent if the page is closing.
+  deleteItemNow: (pid, id) => fetch(`${API}/projects/${pid}/items/${id}`, { method: 'DELETE', headers: CLIENT, keepalive: true }).catch(() => {}),
   deleteItem: (pid, id) => del(`/projects/${pid}/items/${id}`),
   reorder: (pid, ids) => post(`/projects/${pid}/items/reorder`, { ids }),
   saveSpots: (pid, spots) => put(`/projects/${pid}/items/spots`, { spots }),
@@ -248,6 +261,7 @@ export const api = {
   createShareLink: (pid, options) => post(`/projects/${pid}/share-links`, options),
   updateShareLink: (pid, id, options) => patch(`/projects/${pid}/share-links/${id}`, options),
   deleteShareLink: (pid, id) => del(`/projects/${pid}/share-links/${id}`),
+  answers: (pid) => get(`/projects/${pid}/answers`),
   members: (pid) => get(`/projects/${pid}/members`),
   invite: (pid, role) => post(`/projects/${pid}/invites`, { role }),
   deleteInvite: (pid, id) => del(`/projects/${pid}/invites/${id}`),
@@ -255,7 +269,8 @@ export const api = {
   removeMember: (pid, userId) => del(`/projects/${pid}/members/${userId}`),
 
   // no account needed
-  shared: (token) => request(`/share/${token}`, { auth: false }),
+  shared: (token) => request(`/share/${token}?visitor=${visitorId()}`, { auth: false }),
+  answer: (token, body) => request(`/share/${token}/answers`, { method: 'PUT', auth: false, body: { ...body, visitor: visitorId() } }),
   invitePreview: (token) => request(`/invites/${token}`, { auth: false }),
   acceptInvite: (token) => post(`/invites/${token}/accept`),
 }

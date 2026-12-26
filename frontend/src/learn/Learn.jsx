@@ -204,6 +204,8 @@ export default function Learn({ id }) {
             <div><dt>Films and motion</dt><dd>YouTube, Vimeo, TikTok and Instagram links play on the wall. Open a YouTube or Vimeo reference to set the second it should start at. Lottie files play and scrub.</dd></div>
             <div><dt>3D</dt><dd>Drop in a GLB and turn it. Clay takes the materials off so you can judge the form.</dd></div>
             <div><dt>Working with someone</dt><dd>Share makes an invitation link that lets one person in, to view or to edit. Each reference has its own comments.</dd></div>
+            <div><dt>Asking a client</dt><dd>Switch on “Ask yes or no” for a view link and whoever opens it can mark each picture “More like this” or “Not this”, with a reason. No account needed. It shows up on your board.</dd></div>
+            <div><dt>Changing your mind</dt><dd>Anything you take off the board can be put back for a few seconds. After that it’s gone, file and all.</dd></div>
             <div><dt>Taking it with you</dt><dd>The menu at the top right of a project downloads everything in it as a zip.</dd></div>
           </dl>
           {VOICED && <p className="hint mt-8">The voice in the films is generated with ElevenLabs.</p>}

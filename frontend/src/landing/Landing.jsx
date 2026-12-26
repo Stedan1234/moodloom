@@ -206,8 +206,7 @@ function BigMark() {
     <svg ref={ref} viewBox="0 0 32 32" className={`l-mark ${on ? 'is-on' : ''}`} aria-hidden="true" fill="none" strokeWidth="4.2" strokeLinecap="round">
       <g stroke="#fcfcfa" className="l-warp"><path pathLength="1" d="M8 4v24" /><path pathLength="1" d="M16 4v24" /><path pathLength="1" d="M24 4v24" /></g>
       <path pathLength="1" className="l-weft" d="M2 16C6 6 10 6 16 16s10 10 14 0" stroke="#f0b90b" />
-      <path className="l-over" stroke="#fcfcfa" d="M8 4v8.2M8 19.5V28M16 4v24M24 4v8.5M24 19.8V28" />
-      <path className="l-over" d="M12.6 10.4c1.2 1.6 2.2 3.4 3.4 5.6s2.3 4 3.5 5.6" stroke="#f0b90b" strokeLinecap="butt" />
+      <path className="l-over" stroke="#fcfcfa" d="M16 4v24" />
     </svg>
   )
 }

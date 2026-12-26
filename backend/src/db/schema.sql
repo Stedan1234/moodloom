@@ -252,3 +252,20 @@ CREATE TABLE IF NOT EXISTS item_comments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_item_comments_item ON item_comments(item_id);
+
+-- ───────────────────────── answers ─────────────────────────
+-- "More like this" or "not this", from someone looking through a view link
+-- that asks for it. They have no account: visitor is a random id their
+-- browser makes up. Answers outlive the link, so turning it off loses nothing.
+ALTER TABLE share_links ADD COLUMN IF NOT EXISTS ask_answers BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS share_answers (
+  id SERIAL PRIMARY KEY,
+  item_id INTEGER NOT NULL REFERENCES board_items(id) ON DELETE CASCADE,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  visitor TEXT NOT NULL,
+  verdict TEXT NOT NULL CHECK (verdict IN ('yes', 'no')),
+  line TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (item_id, visitor)
+);
+CREATE INDEX IF NOT EXISTS idx_share_answers_project ON share_answers(project_id);

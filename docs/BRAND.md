@@ -38,7 +38,7 @@ Both are open-licensed and bundled with the app, so nothing loads from a third p
 
 ## The mark
 
-Three vertical warp threads in spruce, one weld weft passing over, under, over. It works at 16px. The wordmark is `moodloom`, lowercase, in Bricolage 700, to the right of the mark. Source: `frontend/public/favicon.svg`, `icon.svg`.
+Three vertical warp threads in spruce, one weld weft passing over, under, over. The three stand for what you collect, why you kept it and what you were asked for; the weft is the decision that holds them. It works at 16px. The wordmark is `moodloom`, lowercase, in Bricolage 700, to the right of the mark. Source: `frontend/public/favicon.svg`, `icon.svg`.
 
 Don't: recolour it, outline it, set it on a photograph, or rotate it.
 

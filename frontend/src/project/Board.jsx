@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, ChevronsLeft, ChevronsRight, Columns3, Import, Layers2, Maximize2, Minimize2, NotebookPen, Plus, Quote, Search, Upload, X } from 'lucide-react'
 import { api } from '../api'
 import { navigate } from '../router'
@@ -13,6 +13,7 @@ import { tourSeen } from './Tour'
 const ItemViewer = readyWhen(() => import('./ItemViewer'))
 const Table = readyWhen(() => import('./Table'))
 const ImportDialog = lazy(() => import('./ImportDialog'))
+const SayWhy = readyWhen(() => import('./SayWhy'))
 const Tour = lazy(() => import('./Tour'))
 
 const VIEW_KEY = 'moodloom_view'
@@ -184,12 +185,16 @@ export default function Board({ project, projectId, items, categories, canEdit, 
   const [importing, setImporting] = useState(false)
   const [touring, setTouring] = useState(false)
   const [commentCounts, setCommentCounts] = useState({})
+  const [answers, setAnswers] = useState({})
+  const [saying, setSaying] = useState(false)
   const [dragId, setDragId] = useState(null)
   const [overId, setOverId] = useState(null)
   const fileRef = useRef(null)
   const cameraRef = useRef(null)
   const activeRef = useRef(active)
   activeRef.current = active
+
+  const stopSaying = useCallback(() => setSaying(false), [])
 
   const setLayout = (next) => {
     setLayoutState(next)
@@ -203,6 +208,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
   useEffect(() => {
     let live = true
     api.commentCounts(projectId).then((c) => live && setCommentCounts(c)).catch(() => {})
+    api.answers(projectId).then((a) => live && setAnswers(a)).catch(() => {})
     return () => {
       live = false
     }
@@ -317,19 +323,35 @@ export default function Board({ project, projectId, items, categories, canEdit, 
     return () => window.removeEventListener('paste', onPaste)
   }, [canEdit])
 
-  async function removeItem(id) {
+  // A removed reference is off the wall at once but only deleted, file and all,
+  // a few seconds later, so it can be put back.
+  function removeItem(id) {
+    const gone = items.find((i) => i.id === id)
     pendingDeletes.current.add(id)
     setItems((prev) => (prev || []).filter((i) => i.id !== id))
-    try {
-      await api.deleteItem(projectId, id)
-    } catch (err) {
-      toast(err.message, 'error')
-    } finally {
-      pendingDeletes.current.delete(id)
-      loadItems({ quiet: true })
-    }
+    const closing = () => api.deleteItemNow(projectId, id) // the page is going, so don't wait
+    const timer = setTimeout(async () => {
+      window.removeEventListener('pagehide', closing)
+      try {
+        await api.deleteItem(projectId, id)
+      } catch (err) {
+        toast(err.message, 'error')
+      } finally {
+        pendingDeletes.current.delete(id)
+        loadItems({ quiet: true })
+      }
+    }, 6500)
+    window.addEventListener('pagehide', closing)
+    toast('Taken off the board.', 'ok', {
+      label: 'Put it back',
+      run: () => {
+        clearTimeout(timer)
+        window.removeEventListener('pagehide', closing)
+        pendingDeletes.current.delete(id)
+        if (gone) setItems((prev) => [...(prev || []).filter((i) => i.id !== id), gone])
+      },
+    })
   }
-
   async function createCategory(name) {
     try {
       const created = await api.createCategory(projectId, name)
@@ -405,6 +427,9 @@ export default function Board({ project, projectId, items, categories, canEdit, 
   const openedElsewhere = openItemId && openIndex < 0 ? items.find((i) => String(i.id) === String(openItemId)) : null
   const viewerList = openedElsewhere ? [openedElsewhere] : ordered
   const viewerIndex = openedElsewhere ? 0 : openIndex
+
+  // Passages speak for themselves; everything else should say why it's here.
+  const unsaid = canEdit ? ordered.filter((i) => i.media_type !== 'quote' && !i.note?.trim()) : []
 
   // On a phone the tools step aside while there's a link to add.
   const tools = url.trim() ? ' max-sm:hidden' : ''
@@ -555,6 +580,11 @@ export default function Board({ project, projectId, items, categories, canEdit, 
               {items.length > 0 && ordered.length === 0 && (
                 <p className="text-mute mt-8 text-center">{term ? `Nothing here matches “${filter.trim()}”.` : 'Nothing on this thread yet. What you add while it’s selected lands here.'}</p>
               )}
+              {unsaid.length > 2 && (
+                <button className="mb-3 text-sm text-left bg-weld-soft rounded-lg px-3 py-2 hover:bg-weld/40" onClick={() => setSaying(true)}>
+                  {unsaid.length} of these don’t say why they’re here. <span className="underline font-semibold">Go through them</span>
+                </button>
+              )}
               <div className={`${cols} gap-4`}>
                 {(view === 'table' ? [] : ordered).map((item) => (
                   <ItemCard
@@ -567,6 +597,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                     dimmed={dragId === item.id}
                     target={overId === item.id && dragId !== item.id}
                     comments={commentCounts[item.id] || 0}
+                    answers={answers[item.id]}
                     dragProps={
                       canEdit && !term
                         ? {
@@ -641,6 +672,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
 
       <Suspense fallback={null}>
         {importing && <ImportDialog projectId={projectId} categories={categories} defaultCategory={typeof active === 'number' ? active : ''} onClose={() => setImporting(false)} onDone={() => loadItems()} />}
+        {saying && <SayWhy projectId={projectId} items={unsaid} onSaved={(updated) => setItems((prev) => (prev || []).map((i) => (i.id === updated.id ? updated : i)))} onClose={stopSaying} />}
         {touring && <Tour onClose={() => setTouring(false)} />}
       </Suspense>
 
@@ -656,6 +688,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
             categories={categories}
             canEdit={canEdit}
             isOwner={isOwner}
+            answers={answers[viewerList[viewerIndex].id]}
             onCommentCount={(id, d) => setCommentCounts((prev) => ({ ...prev, [id]: Math.max(0, (prev[id] || 0) + d) }))}
             onGo={openItem}
             onClose={closeItem}

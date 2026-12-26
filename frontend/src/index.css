@@ -127,6 +127,10 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 .pin:hover .cover > *, .pin:focus-visible .cover > * { border-radius: 5px; }
 /* A faint dot grid on the wall: enough to feel like a surface, not enough to tint a reference. */
 .wall-dots { background-image: radial-gradient(rgb(22 32 29 / 0.09) 1px, transparent 1.2px); background-size: 22px 22px; }
+/* The one picture in the "say why" pass: whole, whatever its shape. */
+.say-why { max-height: 44vh; width: min(100%, 26rem); }
+.say-why img, .say-why video { max-height: 44vh; object-fit: contain; }
+
 /* A marker swipe under a word. */
 .swipe { background-image: linear-gradient(transparent 62%, var(--color-weld) 62%, var(--color-weld) 92%, transparent 92%); padding: 0 0.12em; margin: 0 -0.12em; border-radius: 2px; }
 .pin .pin-tools { opacity: 0; transition: opacity .12s; }

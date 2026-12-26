@@ -50,6 +50,13 @@ export const publicLimiter = limiter({
   message: 'Too many requests. Please wait a few minutes and try again.',
 });
 
+// Someone going through a board with "more like this" and "not this".
+export const answerLimiter = limiter({
+  windowMs: 15 * MIN,
+  limit: 300,
+  message: 'That’s a lot of answers at once. Give it a few minutes and carry on.',
+});
+
 // A ceiling on everything else, so one client can't monopolise the API.
 export const apiLimiter = limiter({
   windowMs: 5 * MIN,

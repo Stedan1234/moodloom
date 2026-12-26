@@ -87,7 +87,7 @@ async function main() {
   const project = await call('POST', '/projects', { name: 'Tide & Timber' });
   const pid = project.id;
   const cats = await call('GET', `/projects/${pid}/categories`);
-  // Starter threads: Design Inspiration, Post & Content Ideas, Video Direction, Color & Brand
+  // Starter threads: Design Inspiration, Post & Content Ideas, Video Direction, Colour & Brand
   await call('PATCH', `/projects/${pid}/categories/${cats[1].id}`, { name: 'Packaging & Print' });
 
   await call('PATCH', `/projects/${pid}`, {

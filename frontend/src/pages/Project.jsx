@@ -149,7 +149,7 @@ export default function Project({ projectId, tab, openItemId }) {
         )}
         <div className="flex-1" />
         {isOwner && (
-          <button className="btn btn-plain btn-sm" onClick={() => setSharing(true)}>
+          <button className="btn btn-plain btn-sm" aria-label="Share" onClick={() => setSharing(true)}>
             <Share2 size={15} /> <span className="hidden sm:inline">Share</span>
           </button>
         )}

@@ -7,6 +7,7 @@ This is a plain-language starting point describing what the software actually do
 - **Account:** an email address and a password hash, if you choose to save your account; an optional display name.
 - **Your work:** the links, files, notes, tags, briefs, sketches and brand kits you add.
 - **Derived from your work:** thumbnails, colour palettes and a numeric description of each image's appearance, computed on Moodloom's server.
+- **Answers through a view link:** if a link asks what people think, their yes or no and any reason they type, with a random id kept in their browser so their own answers are still marked when they return. No name, email or address is asked for or stored with it.
 - **Usage counts:** how many direction notes you've requested this month, to apply plan limits.
 
 Moodloom does not use advertising trackers or third-party analytics, and loads no fonts or scripts from other companies.
