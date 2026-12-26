@@ -105,9 +105,9 @@ export async function extractPalette(buffer, { startK = START_K, mergeDeltaE = M
 
 // A smaller copy for the board grid. Returns null when the original is
 // already small enough to serve as it is.
-export async function makeThumbnail(buffer, { maxWidth = 720 } = {}) {
+export async function makeThumbnail(buffer, { maxWidth = 720, always = false } = {}) {
   const meta = await sharp(buffer, SHARP_OPTIONS).metadata();
-  if ((meta.width || 0) <= maxWidth && buffer.length < 220 * 1024) return null;
+  if (!always && (meta.width || 0) <= maxWidth && buffer.length < 220 * 1024) return null;
   return sharp(buffer, SHARP_OPTIONS)
     .rotate()
     .resize({ width: maxWidth, withoutEnlargement: true })

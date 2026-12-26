@@ -1,17 +1,21 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronsLeft, ChevronsRight, Import, Maximize2, Minimize2, NotebookPen, Plus, Quote, Search, Upload, X } from 'lucide-react'
+import { Camera, ChevronsLeft, ChevronsRight, Columns3, Import, Layers2, Maximize2, Minimize2, NotebookPen, Plus, Quote, Search, Upload, X } from 'lucide-react'
 import { api } from '../api'
 import { navigate } from '../router'
 import { ErrorNote, Modal, Spinner, useToast } from '../ui'
 import { threadFor } from '../lib/util'
+import { readyWhen } from '../lib/ready'
+import { morph, rearrange } from '../lib/motion'
 import ItemCard from './ItemCard'
 import Notes from './Notes'
 import { tourSeen } from './Tour'
 
-const ItemViewer = lazy(() => import('./ItemViewer'))
+const ItemViewer = readyWhen(() => import('./ItemViewer'))
+const Table = readyWhen(() => import('./Table'))
 const ImportDialog = lazy(() => import('./ImportDialog'))
 const Tour = lazy(() => import('./Tour'))
 
+const VIEW_KEY = 'moodloom_view'
 const LAYOUT_KEY = 'moodloom_layout'
 function readLayout() {
   try {
@@ -152,13 +156,41 @@ export default function Board({ project, projectId, items, categories, canEdit, 
   const [error, setError] = useState(null)
   const [filter, setFilter] = useState('')
   const [layout, setLayoutState] = useState(readLayout)
+  const [view, setViewState] = useState(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'table' ? 'table' : 'wall'
+    } catch {
+      return 'wall'
+    }
+  })
+  const setView = (next) => {
+    rearrange(() => setViewState(next))
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      /* a convenience only */
+    }
+  }
+  // Cards bounce in when the wall opens and when they're new, not every time
+  // the wall is sorted.
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSettled(true)
+      ItemViewer.preload()
+      Table.preload()
+    }, 900)
+    return () => clearTimeout(t)
+  }, [])
   const [dropping, setDropping] = useState(false)
   const [passage, setPassage] = useState(false)
   const [importing, setImporting] = useState(false)
   const [touring, setTouring] = useState(false)
   const [commentCounts, setCommentCounts] = useState({})
   const [dragId, setDragId] = useState(null)
+  const [overId, setOverId] = useState(null)
   const fileRef = useRef(null)
+  const cameraRef = useRef(null)
   const activeRef = useRef(active)
   activeRef.current = active
 
@@ -182,12 +214,37 @@ export default function Board({ project, projectId, items, categories, canEdit, 
   // The first board someone opens gets a short walk round; "Show me around"
   // in the project menu brings it back.
   useEffect(() => {
-    if (canEdit && !openItemId && !tourSeen() && window.innerWidth >= 768) setTouring(true)
+    if (canEdit && !openItemId && !tourSeen()) setTouring(true)
     const again = () => setTouring(true)
     window.addEventListener('moodloom:tour', again)
     return () => window.removeEventListener('moodloom:tour', again)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A 3D model, an animation, a PDF or a film can only be drawn by a browser,
+  // so whoever has the board open makes the picture for its card. One at a
+  // time, once each, whether it came from here, a phone or the extension.
+  const drawn = useRef(new Set())
+  const drawing = useRef(false)
+  useEffect(() => {
+    if (!canEdit || drawing.current) return
+    const next = items.find((i) => i.is_upload && !i.thumbnail_url && ['model', 'lottie', 'pdf', 'video'].includes(i.media_type) && i.file_size < 80 * 1024 * 1024 && !drawn.current.has(i.id))
+    if (!next) return
+    drawing.current = true
+    drawn.current.add(next.id)
+    ;(async () => {
+      try {
+        const [{ makeStill }, res] = await Promise.all([import('../viewers/still'), fetch(next.source_url)])
+        const still = res.ok && (await makeStill(await res.blob(), next.media_type))
+        const saved = still && (await api.saveStill(projectId, next.id, still))
+        drawing.current = false
+        if (saved) setItems((prev) => (prev || []).map((i) => (i.id === saved.id ? saved : i)))
+        else setItems((prev) => [...(prev || [])])
+      } catch {
+        drawing.current = false
+      }
+    })()
+  }, [items, canEdit, projectId, setItems])
 
   const targetCategory = () => (typeof activeRef.current === 'number' ? activeRef.current : null)
 
@@ -319,6 +376,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
   async function dropOn(targetId) {
     const moving = dragId
     setDragId(null)
+    setOverId(null)
     if (!moving || moving === targetId || term) return
     const all = [...items].sort((a, b) => b.position - a.position || b.id - a.id)
     const from = all.findIndex((i) => i.id === moving)
@@ -328,7 +386,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
     all.splice(to, 0, moved)
     // Positions ascend from the bottom of the wall, so send the ids reversed.
     const idsAscending = all.map((i) => i.id).reverse()
-    setItems(all.map((it, index) => ({ ...it, position: all.length - 1 - index })))
+    rearrange(() => setItems(all.map((it, index) => ({ ...it, position: all.length - 1 - index }))))
     try {
       await api.reorder(projectId, idsAscending)
     } catch (err) {
@@ -337,14 +395,22 @@ export default function Board({ project, projectId, items, categories, canEdit, 
     }
   }
 
-  const openItem = (id) => navigate(`/p/${projectId}?item=${id}`, { replace: Boolean(openItemId) })
-  const closeItem = () => navigate(`/p/${projectId}`, { replace: true })
+  const cardFace = (id) => document.querySelector(`[data-card="${id}"] img`)
+  const stage = () => document.querySelector('[data-stage]')
+  const goTo = (id) => navigate(`/p/${projectId}?item=${id}`, { replace: Boolean(openItemId) })
+  const openItem = (id) => (openItemId ? goTo(id) : morph(() => cardFace(id), stage, () => goTo(id)))
+  const closeItem = () => {
+    const id = openItemId
+    morph(() => (cardFace(id) ? stage() : null), () => cardFace(id), () => navigate(`/p/${projectId}`, { replace: true }))
+  }
   const openIndex = openItemId ? ordered.findIndex((i) => String(i.id) === String(openItemId)) : -1
   // An item opened from search may sit outside the current tab or filter.
   const openedElsewhere = openItemId && openIndex < 0 ? items.find((i) => String(i.id) === String(openItemId)) : null
   const viewerList = openedElsewhere ? [openedElsewhere] : ordered
   const viewerIndex = openedElsewhere ? 0 : openIndex
 
+  // On a phone the tools step aside while there's a link to add.
+  const tools = url.trim() ? ' max-sm:hidden' : ''
   const cols = layout === 'board' ? 'columns-2 md:columns-3 xl:columns-4 2xl:columns-5' : 'columns-2 xl:columns-3'
   const boardHidden = layout === 'notes'
   const notesHidden = layout === 'board'
@@ -370,13 +436,13 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                 <form onSubmit={addUrl} className="flex gap-2" data-tour="add">
                   <input
                     className="field flex-1 min-w-0"
-                    placeholder="Paste a link, or drop files anywhere on the board"
+                    placeholder={window.innerWidth < 640 ? 'Paste a link' : 'Paste a link, or drop files anywhere on the board'}
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     aria-label="Link to add"
                     inputMode="url"
                   />
-                  <button className="btn btn-primary" disabled={adding || !url.trim()}>
+                  <button className={`btn btn-primary ${url.trim() ? '' : 'max-sm:hidden'}`} disabled={adding || !url.trim()}>
                     {adding ? 'Adding…' : 'Add'}
                   </button>
                   <input
@@ -389,15 +455,29 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                       e.target.value = ''
                     }}
                   />
-                  <button type="button" className="btn btn-plain" onClick={() => fileRef.current?.click()} disabled={Boolean(uploading)} title="Images, video, PDF, fonts, design files">
+                  <input
+                    ref={cameraRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={(e) => {
+                      uploadFiles(e.target.files)
+                      e.target.value = ''
+                    }}
+                  />
+                  <button type="button" className={`btn btn-plain hidden pointer-coarse:inline-flex !px-3${tools}`} onClick={() => cameraRef.current?.click()} disabled={Boolean(uploading)} title="Take a photo" aria-label="Take a photo">
+                    <Camera size={17} />
+                  </button>
+                  <button type="button" className={`btn btn-plain pointer-coarse:!px-3${tools}`} onClick={() => fileRef.current?.click()} disabled={Boolean(uploading)} title="Images, video, PDF, fonts, design files">
                     <Upload size={16} />
                     <span className="hidden lg:inline">{uploading ? `Adding ${uploading.done + 1} of ${uploading.total}` : 'Upload'}</span>
                   </button>
-                  <button type="button" className="btn btn-plain" onClick={() => setImporting(true)} title="Import a list of links or a bookmarks file">
+                  <button type="button" className="btn btn-plain max-sm:hidden" onClick={() => setImporting(true)} title="Import a list of links or a bookmarks file">
                     <Import size={16} />
                     <span className="hidden 2xl:inline">Import</span>
                   </button>
-                  <button type="button" className="btn btn-plain" onClick={() => setPassage(true)} title="Add a passage of text">
+                  <button type="button" className={`btn btn-plain${tools}`} onClick={() => setPassage(true)} title="Add a passage of text">
                     <Quote size={16} />
                     <span className="hidden xl:inline">Passage</span>
                   </button>
@@ -410,7 +490,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                     categories={categories}
                     items={items}
                     active={active}
-                    onSelect={setActive}
+                    onSelect={(key) => (view === 'wall' ? rearrange(() => setActive(key)) : setActive(key))}
                     canEdit={canEdit}
                     onCreate={createCategory}
                     onRename={renameCategory}
@@ -421,6 +501,16 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                   <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-mute" />
                   <input className="field !py-1.5 !pl-8 !w-40 focus:!w-56 transition-[width] text-sm" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter this board" />
                 </label>
+                <div className="flex shrink-0 bg-wall-deep/70 rounded-full p-0.5" role="group" aria-label="How to see the board" data-tour="view">
+                  {[
+                    ['wall', 'Wall', Columns3],
+                    ['table', 'Table', Layers2],
+                  ].map(([id, label, Icon]) => (
+                    <button key={id} aria-label={label} aria-pressed={view === id} onClick={() => view !== id && setView(id)} title={id === 'wall' ? 'Newest first, in columns' : 'Loose, to move around and compare'} className={`h-8 px-2.5 rounded-full text-sm inline-flex items-center gap-1.5 ${view === id ? 'bg-paper font-semibold shadow-sm' : 'text-mute hover:text-ink'}`}>
+                      <Icon size={15} /> <span className="hidden lg:inline">{label}</span>
+                    </button>
+                  ))}
+                </div>
                 <div className="hidden md:flex shrink-0">
                   {layout === 'board' ? (
                     <button className="btn btn-quiet btn-icon" onClick={() => setLayout('split')} title="Show notes beside the board" aria-label="Show notes beside the board">
@@ -437,13 +527,18 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                     </>
                   )}
                 </div>
-                <button className="md:hidden btn btn-quiet btn-icon" onClick={() => setLayout('notes')} aria-label="Open notes">
+                <button data-tour="notes-button" className="md:hidden btn btn-quiet btn-icon" onClick={() => setLayout('notes')} aria-label="Open notes">
                   <NotebookPen size={17} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto scroll-thin px-3 sm:px-5 pt-2 pb-10 wall-dots">
+            {view === 'table' && items.length > 0 && (
+              <Suspense fallback={<div className="flex-1 grid place-items-center"><Spinner label="Clearing the table" /></div>}>
+                <Table projectId={projectId} items={items} visible={ordered} categories={categories} threadOf={threadOf} canEdit={canEdit} setItems={setItems} onOpen={openItem} />
+              </Suspense>
+            )}
+            <div className={`flex-1 overflow-y-auto scroll-thin px-3 sm:px-5 pt-2 pb-10 wall-dots ${settled ? 'is-settled' : ''} ${view === 'table' && items.length > 0 ? 'hidden' : ''}`}>
               {items.length === 0 && (
                 <div className="max-w-md mt-10 mx-auto text-center">
                   {canEdit && (
@@ -464,7 +559,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                 <p className="text-mute mt-8 text-center">{term ? `Nothing here matches “${filter.trim()}”.` : 'Nothing on this thread yet. What you add while it’s selected lands here.'}</p>
               )}
               <div className={`${cols} gap-4`}>
-                {ordered.map((item) => (
+                {(view === 'table' ? [] : ordered).map((item) => (
                   <ItemCard
                     key={item.id}
                     item={item}
@@ -473,6 +568,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                     onOpen={openItem}
                     onDelete={removeItem}
                     dimmed={dragId === item.id}
+                    target={overId === item.id && dragId !== item.id}
                     comments={commentCounts[item.id] || 0}
                     dragProps={
                       canEdit && !term
@@ -483,8 +579,15 @@ export default function Board({ project, projectId, items, categories, canEdit, 
                               e.dataTransfer.effectAllowed = 'move'
                               setDragId(item.id)
                             },
-                            onDragEnd: () => setDragId(null),
-                            onDragOver: (e) => dragId && e.preventDefault(),
+                            onDragEnd: () => {
+                              setDragId(null)
+                              setOverId(null)
+                            },
+                            onDragOver: (e) => {
+                              if (!dragId) return
+                              e.preventDefault()
+                              if (overId !== item.id) setOverId(item.id)
+                            },
                             onDrop: (e) => {
                               if (!dragId) return
                               e.preventDefault()

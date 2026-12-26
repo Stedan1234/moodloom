@@ -25,9 +25,9 @@ function Cover({ covers }) {
   const cells = covers.slice(0, 4)
   const layout = cells.length === 1 ? 'grid-cols-1' : cells.length === 2 ? 'grid-cols-2' : cells.length === 3 ? 'grid-cols-[1.4fr_1fr] grid-rows-2' : 'grid-cols-[1.4fr_1fr] grid-rows-[1.4fr_1fr]'
   return (
-    <div className={`aspect-[16/10] grid gap-0.5 bg-paper ${layout}`}>
+    <div className={`cover aspect-[16/10] grid bg-paper ${layout}`}>
       {cells.map((c, i) => (
-        <div key={i} className={`overflow-hidden min-h-0 ${cells.length === 3 && i === 0 ? 'row-span-2' : ''}`} style={{ background: c.color || '#d9dcd6' }}>
+        <div key={i} className={`overflow-hidden min-h-0 min-w-0 ${cells.length === 3 && i === 0 ? 'row-span-2' : ''}`} style={{ background: c.color || '#d9dcd6' }}>
           {c.url && <img src={c.url} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
         </div>
       ))}

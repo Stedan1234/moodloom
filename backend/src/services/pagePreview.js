@@ -44,18 +44,18 @@ function extractTitleTag(html) {
 }
 
 /**
- * Never throws. Returns { ogImage, ogTitle } with nulls when nothing usable
+ * Never throws. Returns { ogImage, ogTitle, finalUrl } with nulls when nothing usable
  * was found; the capture succeeds either way.
  */
 export async function fetchPagePreview(pageUrl) {
-  const empty = { ogImage: null, ogTitle: null };
+  const empty = { ogImage: null, ogTitle: null, finalUrl: null };
   const res = await safeFetch(pageUrl, {
     maxBytes: MAX_HTML_BYTES,
     accept: 'text/html,application/xhtml+xml',
     // The tags live in <head>; stop reading as soon as it has closed.
     stopWhen: (chunks) => /<\/head>/i.test(chunks[chunks.length - 1].toString('latin1')),
   });
-  if (!res || !res.ok || !res.contentType.includes('html')) return empty;
+  if (!res || !res.ok || !res.contentType.includes('html')) return { ...empty, finalUrl: res?.finalUrl || null };
 
   const html = res.body.toString('utf8');
   let ogImage = extractMeta(html, 'og:image') || extractMeta(html, 'og:image:url') || extractMeta(html, 'twitter:image');
@@ -70,5 +70,5 @@ export async function fetchPagePreview(pageUrl) {
     }
   }
   const ogTitle = rawTitle ? decodeEntities(rawTitle).slice(0, 300) : null;
-  return { ogImage: ogImage || null, ogTitle: ogTitle || null };
+  return { ogImage: ogImage || null, ogTitle: ogTitle || null, finalUrl: res.finalUrl || null };
 }

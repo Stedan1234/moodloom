@@ -64,10 +64,12 @@ export function inkOn(hex) {
 // The player URL for an embedded video. Built here from an id the server
 // extracted, so no HTML from anywhere is ever injected into the page.
 export function embedUrl(item) {
-  const { provider, videoId } = item.meta || {}
-  if (!videoId || !/^[\w-]{6,20}$/.test(videoId)) return null
-  if (provider === 'youtube') return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`
-  if (provider === 'vimeo') return `https://player.vimeo.com/video/${videoId}`
+  const { provider, videoId, start } = item.meta || {}
+  if (!videoId || !/^[\w-]{5,40}$/.test(videoId)) return null
+  if (provider === 'youtube') return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0${start ? `&start=${Math.round(start)}` : ''}`
+  if (provider === 'vimeo') return `https://player.vimeo.com/video/${videoId}${start ? `#t=${Math.round(start)}s` : ''}`
+  if (provider === 'tiktok' && /^\d+$/.test(videoId)) return `https://www.tiktok.com/player/v1/${videoId}?rel=0&music_info=1`
+  if (provider === 'instagram') return `https://www.instagram.com/p/${videoId}/embed/`
   return null
 }
 
@@ -105,7 +107,15 @@ export async function copyText(text) {
   }
 }
 
-export const KIND_LABEL = { image: 'Image', video: 'Video', link: 'Link', pdf: 'PDF', font: 'Font', file: 'File', quote: 'Passage' }
+// 95 -> '1:35', and back. null when it can't be read as a time.
+export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+export function readClock(text) {
+  const parts = text.trim().split(':').map(Number)
+  if (!text.trim() || parts.length > 3 || parts.some((n) => !Number.isFinite(n) || n < 0)) return null
+  return parts.reduce((total, n) => total * 60 + n, 0)
+}
+
+export const KIND_LABEL = { image: 'Image', video: 'Video', link: 'Link', pdf: 'PDF', font: 'Font', file: 'File', quote: 'Passage', model: '3D model', lottie: 'Animation' }
 
 export function itemLabel(item) {
   return item.title || item.file_name || (item.media_type === 'quote' ? (item.note || '').slice(0, 60) : hostOf(item.source_url)) || KIND_LABEL[item.media_type]

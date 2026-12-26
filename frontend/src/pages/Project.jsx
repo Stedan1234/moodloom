@@ -3,6 +3,7 @@ import { ChevronLeft, Compass, Download, FileText, LayoutGrid, Map as MapIcon, M
 import { api } from '../api'
 import { linkProps, navigate } from '../router'
 import { ErrorNote, Mark, Menu, MenuItem, Modal, Spinner, useToast } from '../ui'
+import { slide } from '../lib/motion'
 import Board from '../project/Board'
 
 const Brief = lazy(() => import('../project/Brief'))
@@ -118,6 +119,8 @@ export default function Project({ projectId, tab, openItemId }) {
 
   const shared = { project, projectId, items: items || [], categories, canEdit, isOwner, loadItems, loadCategories, setItems, setCategories, pendingDeletes, changeProject }
 
+  const tabPath = (id) => (id === 'board' ? `/p/${projectId}` : `/p/${projectId}/${id}`)
+
   return (
     <div className="h-dvh flex flex-col">
       <header className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 border-b border-line bg-paper no-print">
@@ -189,14 +192,20 @@ export default function Project({ projectId, tab, openItemId }) {
             return (
               <a
                 key={t.id}
-                {...linkProps(t.id === 'board' ? `/p/${projectId}` : `/p/${projectId}/${t.id}`)}
+                {...linkProps(tabPath(t.id))}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                  e.preventDefault()
+                  if (!active) slide(() => navigate(tabPath(t.id)))
+                }}
                 aria-current={active ? 'page' : undefined}
                 className={`relative flex flex-col items-center gap-1 px-2 py-2 md:py-2.5 text-[11px] font-medium no-underline flex-1 md:flex-none ${
                   active ? 'text-ink' : 'text-mute hover:text-ink'
                 }`}
               >
-                <span className={`grid place-items-center w-10 h-8 rounded-lg ${active ? 'bg-weld' : ''}`}>
-                  <t.icon size={18} />
+                <span className="relative grid place-items-center w-10 h-8">
+                  {active && <span className="tab-bead" aria-hidden="true" />}
+                  <t.icon size={18} className="relative" />
                 </span>
                 {t.label}
               </a>
@@ -205,6 +214,7 @@ export default function Project({ projectId, tab, openItemId }) {
         </nav>
 
         <main className="flex-1 min-w-0 min-h-0 relative">
+          <div key={tab} className="h-full tab-in">
           <Suspense
             fallback={
               <div className="h-full grid place-items-center">
@@ -219,6 +229,7 @@ export default function Project({ projectId, tab, openItemId }) {
             {tab === 'brand' && <BrandKit {...shared} />}
             {!TABS.some((t) => t.id === tab) && <p className="p-8 text-mute">There’s no section called “{tab}”.</p>}
           </Suspense>
+          </div>
         </main>
       </div>
 

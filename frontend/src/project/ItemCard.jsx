@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Download, ExternalLink, FileText, MessageCircle, MessageSquareText, Play, Quote, Trash2 } from 'lucide-react'
-import { embedUrl, formatBytes, hostOf, itemLabel, safeHref, tagTint } from '../lib/util'
+import { useEffect, useRef, useState } from 'react'
+import { Box, Clapperboard, Download, ExternalLink, FileText, MessageCircle, MessageSquareText, Play, Quote, Trash2 } from 'lucide-react'
+import { clock, embedUrl, formatBytes, hostOf, itemLabel, safeHref, tagTint } from '../lib/util'
 
 // Loads an uploaded font file under a private family name so it can be shown
 // as a specimen. Returns the CSS family, or null until it's ready.
@@ -30,19 +30,68 @@ function ratio(item, fallback) {
   return item.width && item.height ? `${item.width} / ${item.height}` : fallback
 }
 
-function Picture({ item, fallback = '4 / 3' }) {
+function Picture({ item, fallback = '4 / 3', empty = null }) {
   const [failed, setFailed] = useState(false)
-  if (failed || !item.thumbnail_url) return null
+  if (failed || !item.thumbnail_url) return empty
+  // A vector file has no pixel size, so show all of it with room around it.
+  const vector = item.mime_type === 'image/svg+xml'
   const transparent = item.mime_type === 'image/png' || item.mime_type === 'image/svg+xml' || item.mime_type === 'image/webp'
   return (
     <div className={transparent ? 'checker' : ''} style={{ aspectRatio: ratio(item, fallback), background: transparent ? undefined : item.palette?.[0]?.hex || '#d9dcd6' }}>
-      <img src={item.thumbnail_url} alt={item.title || ''} loading="lazy" className="w-full h-full object-cover block" onError={() => setFailed(true)} />
+      <img src={item.thumbnail_url} alt={item.title || ''} loading="lazy" className={`w-full h-full block ${vector ? 'object-contain p-[9%]' : 'object-cover'}`} onError={() => setFailed(true)} />
     </div>
   )
 }
 
-function Body({ item, fontFamily }) {
+// A still that moves while you point at it: a film you added, or a Lottie.
+function Moving({ item, children }) {
+  const box = useRef(null)
+  const [on, setOn] = useState(false)
+  const isFilm = item.media_type === 'video'
+  useEffect(() => {
+    if (!on || isFilm) return
+    let gone = false
+    let player
+    ;(async () => {
+      try {
+        const [{ readLottie, playLottie }, res] = await Promise.all([import('../viewers/lottie'), fetch(item.source_url)])
+        const doc = await readLottie(await res.arrayBuffer())
+        if (gone) return
+        player = await playLottie(box.current, doc)
+        if (gone) player.destroy()
+      } catch {
+        /* the still stays */
+      }
+    })()
+    return () => {
+      gone = true
+      player?.destroy()
+    }
+  }, [on, isFilm, item.source_url])
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return (
+    <div className="relative" onPointerEnter={(e) => !calm && e.pointerType === 'mouse' && setOn(true)} onPointerLeave={() => setOn(false)}>
+      {children}
+      {on && isFilm && <video src={`${item.source_url}#t=${item.meta?.start || 0}`} autoPlay muted loop playsInline className="absolute inset-0 w-full h-full object-cover bg-ink" />}
+      {on && !isFilm && <div ref={box} className="absolute inset-0 bg-paper" />}
+    </div>
+  )
+}
+
+export function Body({ item, fontFamily }) {
   const kind = item.media_type
+  if (kind === 'model' || kind === 'lottie') {
+    const Icon = kind === 'model' ? Box : Clapperboard
+    const face = item.thumbnail_url ? <Picture item={item} /> : <div className="aspect-[4/3] bg-wall-deep grid place-items-center"><Icon size={34} strokeWidth={1.4} /></div>
+    return (
+      <div className="relative">
+        {kind === 'lottie' ? <Moving item={item}>{face}</Moving> : face}
+        <span className="absolute left-2 bottom-2 bg-paper/92 rounded-full h-7 px-2 inline-flex items-center gap-1.5 text-xs font-medium shadow pointer-events-none">
+          <Icon size={14} /> {kind === 'model' ? '3D' : 'Motion'}
+        </span>
+      </div>
+    )
+  }
   if (kind === 'image') {
     return <Picture item={item} />
   }
@@ -50,8 +99,10 @@ function Body({ item, fontFamily }) {
     const playable = embedUrl(item) || item.meta?.provider === 'file'
     return (
       <div className="relative">
-        {item.thumbnail_url ? (
-          <Picture item={item} fallback="16 / 9" />
+        {item.is_upload && item.thumbnail_url ? (
+          <Moving item={item}><Picture item={item} fallback="16 / 9" /></Moving>
+        ) : item.thumbnail_url ? (
+          <Picture item={item} fallback="16 / 9" empty={<div className="aspect-video bg-spruce" />} />
         ) : item.meta?.provider === 'file' && item.source_url ? (
           <video src={`${item.source_url}#t=0.1`} preload="metadata" muted playsInline className="w-full block bg-ink" style={{ aspectRatio: ratio(item, '16 / 9') }} />
         ) : (
@@ -62,6 +113,7 @@ function Body({ item, fontFamily }) {
             {playable ? <Play size={17} fill="#16201d" className="ml-0.5" /> : <ExternalLink size={16} />}
           </span>
         </span>
+        {item.meta?.start > 0 && <span className="absolute right-2 bottom-2 bg-ink/80 text-white text-xs tabular-nums rounded-full px-2 py-0.5">from {clock(item.meta.start)}</span>}
       </div>
     )
   }
@@ -121,18 +173,20 @@ function caption(item) {
   const kind = item.media_type
   if (kind === 'quote') return item.meta?.fromTitle ? `from ${item.meta.fromTitle}${item.meta.page ? `, p. ${item.meta.page}` : ''}` : item.title || null
   if (kind === 'font') return item.title || item.file_name
+  if (kind === 'model' || kind === 'lottie') return item.title || item.file_name
   if (kind === 'file' || (kind === 'pdf' && !item.thumbnail_url)) return formatBytes(item.file_size)
   if (kind === 'link' && !item.thumbnail_url) return hostOf(item.source_url)
   return item.title || (item.is_upload ? item.file_name : hostOf(item.source_url))
 }
 
-export default function ItemCard({ item, thread, canEdit, onOpen, onDelete, dragProps, dimmed, comments = 0 }) {
+export default function ItemCard({ item, thread, canEdit, onOpen, onDelete, dragProps, dimmed, target, comments = 0 }) {
   const fontFamily = useFontFace(item)
   const text = caption(item)
   const hasNote = item.media_type !== 'quote' && item.note
   return (
     <article
-      className={`pin relative mb-4 break-inside-avoid group ${dimmed ? 'opacity-35' : ''}`}
+      data-card={item.id}
+      className={`pin relative mb-4 break-inside-avoid group ${dimmed ? 'opacity-35' : ''} ${target ? 'is-target' : ''} ${Date.now() - new Date(item.created_at) < 15000 ? 'is-new' : ''}`}
       style={thread ? { borderTop: `3px solid ${thread}` } : undefined}
       {...dragProps}
     >

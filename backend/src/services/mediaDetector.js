@@ -23,6 +23,18 @@ function extractVimeoId(url) {
   return match ? match[1] : null;
 }
 
+// The moment a link points at: ?t=90, &start=90, ?t=1m30s, Vimeo's #t=90s.
+export function startSeconds(url) {
+  const match = url.match(/[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?=[&#]|$)/);
+  if (!match) return null;
+  const total = Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+  return total > 0 && total < 86400 ? total : null;
+}
+const withStart = (meta, url) => {
+  const start = startSeconds(url);
+  return start ? { ...meta, start } : meta;
+};
+
 /**
  * @returns {{mediaType: 'image'|'video'|'link', thumbnailUrl: string|null, meta: object, wantsPreview: boolean}}
  * wantsPreview: fetch the page's og:image/title to fill in a thumbnail or title.
@@ -40,21 +52,25 @@ export function detectMedia(sourceUrl) {
     return {
       mediaType: 'video',
       thumbnailUrl: `https://img.youtube.com/vi/${youTubeId}/hqdefault.jpg`,
-      meta: { provider: 'youtube', videoId: youTubeId },
+      meta: withStart({ provider: 'youtube', videoId: youTubeId }, sourceUrl),
       wantsPreview: false,
     };
   }
 
   const vimeoId = extractVimeoId(sourceUrl);
   if (vimeoId) {
-    return { mediaType: 'video', thumbnailUrl: null, meta: { provider: 'vimeo', videoId: vimeoId }, wantsPreview: true };
+    return { mediaType: 'video', thumbnailUrl: null, meta: withStart({ provider: 'vimeo', videoId: vimeoId }, sourceUrl), wantsPreview: true };
   }
 
-  if (/instagram\.com\/(p|reel|reels|tv)\//.test(sourceUrl)) {
-    // Instagram only allows embeds through an approved Meta app, so these
-    // stay a click-through card. Its pages rarely expose a preview image to
-    // a server either, but it costs nothing to try.
-    return { mediaType: 'video', thumbnailUrl: null, meta: { provider: 'instagram' }, wantsPreview: true };
+  // Instagram and TikTok both have a public player page for a single post.
+  // Neither reliably gives a server a preview image, but it costs nothing to try.
+  const instagram = sourceUrl.match(/instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]{5,40})/);
+  if (instagram) {
+    return { mediaType: 'video', thumbnailUrl: null, meta: { provider: 'instagram', videoId: instagram[2] }, wantsPreview: true };
+  }
+  const tiktok = sourceUrl.match(/tiktok\.com\/(?:@[\w.-]+\/video|embed(?:\/v2)?|player\/v1)\/(\d{10,24})/);
+  if (tiktok) {
+    return { mediaType: 'video', thumbnailUrl: null, meta: { provider: 'tiktok', videoId: tiktok[1] }, wantsPreview: true };
   }
 
   if (IMAGE_EXTENSIONS.test(pathname)) {

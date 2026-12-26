@@ -217,3 +217,88 @@ test('search finds references by title, note, tag and link across projects, and 
   assert.equal((await api('GET', '/search?q=%25%25', { token })).body.length, 0, 'a % is searched for literally, not as a wildcard');
   await pool.query('SELECT 1');
 });
+
+test('design files with long extensions are held (.sketch, .afdesign, .prproj)', async () => {
+  const token = await newUser();
+  const project = await newProject(token);
+  for (const name of ['screens.sketch', 'poster.afdesign', 'film.prproj']) {
+    const res = await upload(token, project.id, Buffer.from('some design bytes'), name);
+    assert.equal(res.status, 201, name);
+    assert.equal(res.body.media_type, 'file');
+    assert.equal((await api('GET', new URL(res.body.source_url, 'http://x').pathname + new URL(res.body.source_url, 'http://x').search)).status, 200);
+  }
+});
+
+test('3D models and Lottie files are recognised by content, and take a still from the browser', async () => {
+  const token = await newUser();
+  const viewer = await newUser();
+  const project = await newProject(token);
+  const glb = Buffer.concat([Buffer.from('glTF'), Buffer.from([2, 0, 0, 0, 20, 0, 0, 0]), Buffer.from('\0\0\0\0JSON')]);
+  const model = (await upload(token, project.id, glb, 'cup.glb')).body;
+  assert.equal(model.media_type, 'model');
+  const lottie = { v: '5.7', fr: 30, ip: 0, op: 60, w: 100, h: 100, layers: [] };
+  assert.equal((await upload(token, project.id, Buffer.from(JSON.stringify(lottie)), 'spin.json')).body.media_type, 'lottie');
+  assert.equal((await upload(token, project.id, Buffer.from('{"tokens":{}}'), 'tokens.json')).body.media_type, 'file');
+  assert.equal((await upload(token, project.id, Buffer.from('not a model'), 'fake.glb')).body.media_type, 'file');
+
+  const send = (who, id, bytes) => {
+    const form = new FormData();
+    form.append('file', new Blob([bytes]), 'still.png');
+    return api('POST', `/projects/${project.id}/items/${id}/still`, { token: who, body: form });
+  };
+  const png = await blockImage([{ color: '#b5532f', share: 1 }]);
+  assert.equal((await send(viewer, model.id, png)).status, 404);
+  assert.equal((await send(token, model.id, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).status, 415);
+  const still = await send(token, model.id, png);
+  assert.equal(still.status, 200);
+  assert.match(still.body.thumbnail_url, /thumb\.webp/);
+  await jobs.idle();
+  const after = (await api('GET', `/projects/${project.id}/items`, { token })).body.find((i) => i.id === model.id);
+  assert.ok(after.palette.length > 0 && after.width > 0, 'the still is measured and read for colour');
+  const image = (await upload(token, project.id, png, 'a.png')).body;
+  assert.equal((await send(token, image.id, png)).status, 400);
+});
+
+test('the table remembers where references lie, for editors of that project only', async () => {
+  const token = await newUser();
+  const other = await newUser();
+  const project = await newProject(token);
+  const theirs = await newProject(other);
+  const add = async (who, pid, n) => (await api('POST', `/projects/${pid}/items`, { token: who, body: { sourceUrl: `https://example.com/${n}.png` } })).body;
+  const mine = await add(token, project.id, 1);
+  const foreign = await add(other, theirs.id, 2);
+  assert.equal(mine.spot, null);
+  const p = `/projects/${project.id}/items`;
+  const spot = { x: 12.5, y: -40, w: 300, z: 3 };
+  assert.equal((await api('PUT', `${p}/spots`, { token, body: { spots: [{ id: mine.id, ...spot }, { id: foreign.id, ...spot }] } })).status, 200);
+  assert.deepEqual((await api('GET', p, { token })).body[0].spot, spot);
+  assert.equal((await api('GET', `/projects/${theirs.id}/items`, { token: other })).body[0].spot, null, 'another project is untouched');
+  assert.equal((await api('PUT', `${p}/spots`, { token: other, body: { spots: [{ id: mine.id, ...spot }] } })).status, 404);
+  assert.equal((await api('PUT', `${p}/spots`, { token, body: { spots: [{ id: mine.id, x: 'left' }] } })).status, 400);
+});
+
+test('Instagram and TikTok posts are recognised with the id their players need', async () => {
+  const { detectMedia } = await import('../src/services/mediaDetector.js');
+  assert.deepEqual(detectMedia('https://www.instagram.com/reel/C8aBcD_-123/?igsh=x').meta, { provider: 'instagram', videoId: 'C8aBcD_-123' });
+  assert.deepEqual(detectMedia('https://www.tiktok.com/@studio.name/video/7345678901234567890').meta, { provider: 'tiktok', videoId: '7345678901234567890' });
+  assert.equal(detectMedia('https://www.tiktok.com/@studio.name').mediaType, 'link');
+  assert.equal(detectMedia('https://www.instagram.com/studio/').mediaType, 'link');
+});
+
+test('a video keeps the moment it was saved for', async () => {
+  const token = await newUser();
+  const p = `/projects/${(await newProject(token)).id}/items`;
+  const film = (await api('POST', p, { token, body: { sourceUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s' } })).body;
+  assert.deepEqual(film.meta, { provider: 'youtube', videoId: 'dQw4w9WgXcQ', start: 90 });
+  assert.equal((await api('PATCH', `${p}/${film.id}`, { token, body: { start: 42 } })).body.meta.start, 42);
+  assert.equal((await api('PATCH', `${p}/${film.id}`, { token, body: { title: 'Titles' } })).body.meta.start, 42, 'other edits leave it alone');
+  assert.equal((await api('PATCH', `${p}/${film.id}`, { token, body: { start: null } })).body.meta.start, undefined);
+});
+
+test('imagery that recurs across passages is found, by counting', async () => {
+  const { findMotifs } = await import('../src/services/ai/digest.js');
+  const q = (id, note) => ({ id, media_type: 'quote', note });
+  const found = findMotifs([q(1, 'The train left the mountains before dawn.'), q(2, 'He heard trains in his sleep, always trains.'), q(3, 'A mountain is a kind of clock.'), { id: 4, media_type: 'image', note: 'train' }]);
+  assert.equal(found.passageCount, 3);
+  assert.deepEqual(found.motifs, [{ word: 'mountain', itemIds: [1, 3] }, { word: 'trains', itemIds: [1, 2] }]);
+});

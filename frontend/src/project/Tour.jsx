@@ -18,11 +18,14 @@ const markSeen = () => {
 
 // Each step points at a real control (found by its data-tour attribute).
 const STEPS = [
-  { target: 'add', title: 'Everything starts here', body: 'Paste a link and press Add. Or drop files anywhere on the board, or paste a screenshot with Ctrl/Cmd + V. Import brings in a whole list of links at once.' },
+  { target: 'add', title: 'Everything starts here', body: 'Paste a link and press Add. Or drop files anywhere on the board, or paste a screenshot with Ctrl/Cmd + V. Import brings in a whole list of links at once.', phone: 'Paste a link and press Add, take a photo of something you’ve seen, or upload from your camera roll. Anything you share to Moodloom from another app lands here too.' },
   { target: 'threads', title: 'Threads keep a wall readable', body: 'Each thread is a grouping with its own colour. Select one and whatever you add lands on it. Double-click a name to change it.' },
-  { target: 'notes', title: 'Your thinking sits beside it', body: 'Notes stay next to the references they are about. The arrows above the board tuck either side away when you want room.' },
+  { target: 'view', title: 'Wall or table', body: 'The wall keeps everything in columns, newest first. The table lets you push references around, group them by eye and hold a few side by side.' },
+  { target: 'notes', title: 'Your thinking sits beside it', body: 'Notes stay next to the references they are about. The arrows above the board tuck either side away when you want room.', alt: 'notes-button', phone: 'Notes stay with the board. This opens them; the same button brings the board back.' },
   { target: 'sections', title: 'From a wall to a direction', body: 'Brief is what was asked for. Direction reads the board: shared colours, groupings, a drafted note. Sketch is a pad for thumbnails. Guide turns the decisions into a brand guide you can present.' },
 ]
+
+const findTarget = ({ target, alt }) => [...document.querySelectorAll(`[data-tour="${target}"]${alt ? `, [data-tour="${alt}"]` : ''}`)].find((n) => n.getClientRects().length)
 
 // A short walk round the board the first time someone opens one. It points
 // at the real interface instead of showing pictures of it, can be skipped at
@@ -33,8 +36,8 @@ export default function Tour({ onClose }) {
 
   useLayoutEffect(() => {
     const measure = () => {
-      // Skip steps whose control isn't on screen (notes are hidden on a phone).
-      const el = [...document.querySelectorAll(`[data-tour="${STEPS[step].target}"]`)].find((n) => n.getClientRects().length)
+      // Skip steps whose control isn't on screen at this size.
+      const el = findTarget(STEPS[step])
       if (!el) return setBox(null)
       const r = el.getBoundingClientRect()
       setBox({ top: r.top, left: r.left, width: r.width, height: Math.min(r.height, window.innerHeight - r.top - 8) })
@@ -54,7 +57,7 @@ export default function Tour({ onClose }) {
   useEffect(() => {
     if (box === null) {
       const t = setTimeout(() => {
-        const el = [...document.querySelectorAll(`[data-tour="${STEPS[step].target}"]`)].find((n) => n.getClientRects().length)
+        const el = findTarget(STEPS[step])
         if (!el) next()
       }, 60)
       return () => clearTimeout(t)
@@ -74,9 +77,11 @@ export default function Tour({ onClose }) {
 
   if (!box) return null
   const s = STEPS[step]
+  const phone = window.innerWidth < 768
   const pad = 6
   const below = box.top + box.height + 190 < window.innerHeight
-  const cardTop = below ? box.top + box.height + pad + 12 : Math.max(12, box.top - 190)
+  // Above it, hang the card from its bottom edge so it never covers the control.
+  const cardPlace = below ? { top: box.top + box.height + pad + 12 } : { bottom: window.innerHeight - box.top + pad + 12 }
   const cardLeft = Math.min(Math.max(12, box.left), window.innerWidth - 340)
   // On a tall target (the notes panel) the card sits inside it instead.
   const tall = box.height > window.innerHeight * 0.6
@@ -90,11 +95,11 @@ export default function Tour({ onClose }) {
       <div className="absolute inset-0" onClick={next} />
       <div
         className="absolute w-[320px] max-w-[calc(100vw-24px)] bg-paper rounded-2xl shadow-2xl p-4 anim-rise"
-        style={tall ? { top: box.top + 90, left: Math.min(Math.max(12, box.left + 16), window.innerWidth - 340) } : { top: cardTop, left: cardLeft }}
+        style={tall ? { top: box.top + 90, left: Math.min(Math.max(12, box.left + 16), window.innerWidth - 340) } : { ...cardPlace, left: cardLeft }}
       >
         <p className="text-xs text-mute mb-1">{step + 1} of {STEPS.length}</p>
         <h2 className="text-[1.15rem] mb-1.5">{s.title}</h2>
-        <p className="text-sm text-mute">{s.body}</p>
+        <p className="text-sm text-mute">{phone && s.phone ? s.phone : s.body}</p>
         <div className="flex items-center justify-between mt-4">
           <button className="text-sm text-mute underline" onClick={finish}>Skip</button>
           <div className="flex gap-2">

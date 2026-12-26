@@ -3,7 +3,7 @@
 // whether Moodloom will hold it.
 //
 // Three tiers, matching the product rule "hold and reference, don't create":
-//   preview  images, video, PDF, fonts: shown in the browser
+//   preview  images, video, PDF, fonts, 3D models (.glb), Lottie: shown in the browser
 //   hold     design/source files (.psd, .fig, .blend, …): stored and
 //            downloadable, never rendered
 //   refuse   anything else, and anything executable
@@ -63,8 +63,20 @@ export function cleanFileName(raw) {
   return name || 'file';
 }
 
+// A Lottie animation is a JSON document with these keys near the top level.
+// It's read as data here and drawn by a player that has scripting removed.
+async function looksLikeLottie(tempPath, size) {
+  if (size > 20 * 1024 * 1024) return false;
+  try {
+    const doc = JSON.parse(await fs.readFile(tempPath, 'utf8'));
+    return Boolean(doc) && Array.isArray(doc.layers) && [doc.w, doc.h, doc.fr, doc.ip, doc.op].every((n) => Number.isFinite(n));
+  } catch {
+    return false;
+  }
+}
+
 /**
- * @returns {Promise<{mediaType: 'image'|'video'|'pdf'|'font'|'file', ext: string, mime: string}>}
+ * @returns {Promise<{mediaType: 'image'|'video'|'pdf'|'font'|'model'|'lottie'|'file', ext: string, mime: string}>}
  * @throws HttpError 415 when the file is not something Moodloom holds, 413 when over the limit for its kind
  */
 export async function classifyUpload(tempPath, originalName, size) {
@@ -89,8 +101,14 @@ export async function classifyUpload(tempPath, originalName, size) {
     else if (VIDEO.has(ext)) kind = { mediaType: 'video', ext, mime: MIME[ext] };
     else if (ext === 'pdf') kind = { mediaType: 'pdf', ext: 'pdf', mime: MIME.pdf };
     else if (FONT.has(ext)) kind = { mediaType: 'font', ext, mime: MIME[ext] };
+    else if (ext === 'glb') kind = { mediaType: 'model', ext: 'glb', mime: 'model/gltf-binary' };
+    else if (ext === 'zip' && nameExt === 'lottie') kind = { mediaType: 'lottie', ext: 'lottie', mime: 'application/zip' };
     else if (HOLD_EXTENSIONS.has(nameExt)) kind = { mediaType: 'file', ext: nameExt, mime: 'application/octet-stream' };
     // (A PDF-compatible .ai file is detected as PDF above and gets a preview.)
+  } else if (nameExt === 'glb' && head.toString('latin1', 0, 4) === 'glTF') {
+    kind = { mediaType: 'model', ext: 'glb', mime: 'model/gltf-binary' };
+  } else if (nameExt === 'json' && (await looksLikeLottie(tempPath, size))) {
+    kind = { mediaType: 'lottie', ext: 'json', mime: 'application/json' };
   } else if (HOLD_EXTENSIONS.has(nameExt) && !looksLikeHtmlOrScript(head)) {
     kind = { mediaType: 'file', ext: nameExt, mime: 'application/octet-stream' };
   }
@@ -98,7 +116,7 @@ export async function classifyUpload(tempPath, originalName, size) {
   if (!kind) {
     throw new HttpError(
       415,
-      'That file type isn’t supported yet. Images, video (MP4/WebM), PDF, fonts and common design files are.',
+      'That file type isn’t supported yet. Images, video (MP4/WebM), PDF, fonts, 3D models (GLB), Lottie and common design files are.',
       'UNSUPPORTED_FILE'
     );
   }
@@ -108,7 +126,7 @@ export async function classifyUpload(tempPath, originalName, size) {
       ? config.limits.imageBytes
       : kind.mediaType === 'video'
         ? config.limits.videoBytes
-        : kind.mediaType === 'file'
+        : ['file', 'model'].includes(kind.mediaType)
           ? config.limits.fileBytes
           : config.limits.documentBytes;
   if (size > limit) {

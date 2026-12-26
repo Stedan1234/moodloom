@@ -13,8 +13,9 @@ import { saveVector } from './ai/store.js';
 
 async function loadImageBytes(item) {
   if (item.storage_key) {
-    // SVGs are served but never decoded on the server; other kinds of upload
-    // (video, PDF, fonts, source files) have no pixels to analyse here.
+    // SVGs are served but never decoded on the server. A video, PDF, model or
+    // Lottie file is read from the still the browser made of it, if any.
+    if (item.media_type !== 'image' && item.thumb_key) return storage.read(item.thumb_key);
     if (item.media_type !== 'image' || item.mime_type === 'image/svg+xml') return null;
     return storage.read(item.storage_key);
   }

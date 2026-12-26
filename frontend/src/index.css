@@ -116,7 +116,15 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 .pin { background: var(--color-paper); border-radius: var(--radius-card); box-shadow: var(--shadow-paper); overflow: hidden; transition: box-shadow .2s, transform .28s cubic-bezier(.2, 1.5, .4, 1); animation: pin-in .38s cubic-bezier(.2, 1.4, .4, 1) both; }
 .pin:hover, .pin:focus-within { box-shadow: var(--shadow-lift); transform: translateY(-4px) rotate(-0.7deg); }
 .pin:nth-child(even):hover, .pin:nth-child(even):focus-within { transform: translateY(-4px) rotate(0.7deg); }
+/* Where a dragged card will go: a line of stitching. */
+.pin.is-target { transform: translateY(8px); }
+.pin.is-target::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; z-index: 2; background: repeating-linear-gradient(90deg, var(--color-weld) 0 14px, var(--color-spruce) 14px 20px); }
 .pin:nth-child(2) { animation-delay: .03s; } .pin:nth-child(3) { animation-delay: .06s; } .pin:nth-child(4) { animation-delay: .09s; } .pin:nth-child(5) { animation-delay: .12s; } .pin:nth-child(n+6) { animation-delay: .15s; }
+/* A project's cover: the prints come a little apart when you reach for it. */
+.cover { gap: 2px; padding: 0; transition: gap .35s cubic-bezier(.2, 1.4, .4, 1), padding .35s cubic-bezier(.2, 1.4, .4, 1); }
+.cover > * { transition: border-radius .3s; }
+.pin:hover .cover, .pin:focus-visible .cover { gap: 8px; padding: 8px; }
+.pin:hover .cover > *, .pin:focus-visible .cover > * { border-radius: 5px; }
 /* A faint dot grid on the wall: enough to feel like a surface, not enough to tint a reference. */
 .wall-dots { background-image: radial-gradient(rgb(22 32 29 / 0.09) 1px, transparent 1.2px); background-size: 22px 22px; }
 /* A marker swipe under a word. */
@@ -158,6 +166,8 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes weave { to { stroke-dashoffset: 0; } }
+.tab-bead { position: absolute; inset: 0; border-radius: 8px; background: var(--color-weld); }
+.tab-in { animation: rise .28s cubic-bezier(.2, .8, .3, 1) both; animation-fill-mode: backwards; }
 .anim-rise { animation: rise .22s ease-out both; }
 .anim-fade { animation: fade .15s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
@@ -184,3 +194,35 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 }
 
 }
+
+/* ── the table: references loose on one surface ── */
+@layer components {
+.t-root { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; background-image: radial-gradient(rgb(22 32 29 / 0.13) 1px, transparent 1.3px); background-size: 44px 44px; --lean: 0deg; --k: 1; }
+.t-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: filter .35s; }
+.t-card { position: absolute; left: 0; top: 0; cursor: grab; outline: none; transition: opacity .2s; }
+.t-card.is-held { cursor: grabbing; }
+.is-gliding .t-card { transition: transform .6s cubic-bezier(.25, 1.15, .4, 1), width .45s, opacity .2s; }
+.t-paper { position: relative; background: var(--color-paper); border-radius: 8px; box-shadow: var(--shadow-paper); transition: transform .3s cubic-bezier(.2, 1.5, .4, 1), box-shadow .2s; }
+.t-paper > :first-child { border-radius: 8px 8px 0 0; overflow: hidden; }
+.t-paper > .flex { border-radius: 0 0 8px 8px; overflow: hidden; }
+.t-paper img, .t-paper video { pointer-events: none; }
+.t-card:hover .t-paper { box-shadow: var(--shadow-lift); }
+.t-card.is-held .t-paper { transform: scale(1.035) rotate(var(--lean)); box-shadow: 0 30px 50px rgb(22 32 29 / 0.28); transition-duration: .12s; }
+.t-card.is-on .t-paper, .t-card:focus-visible .t-paper { outline: calc(2.5px / var(--k)) solid var(--color-spruce); outline-offset: calc(3px / var(--k)); }
+.t-pin { position: absolute; left: 50%; top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; box-shadow: inset -2px -2px 3px rgb(0 0 0 / 0.25), 0 2px 3px rgb(22 32 29 / 0.35); }
+.t-size { position: absolute; right: calc(-11px / var(--k)); bottom: calc(-11px / var(--k)); width: calc(18px / var(--k)); height: calc(18px / var(--k)); border-radius: 50%; background: var(--color-weld); border: calc(2.5px / var(--k)) solid var(--color-spruce); cursor: nwse-resize; }
+.t-yarn { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 0; }
+.t-yarn path { fill: none; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 3px 2px rgb(22 32 29 / 0.25)); }
+.t-box { position: absolute; left: 0; top: 0; border: calc(2px / var(--k)) dashed var(--color-spruce); background: rgb(240 185 11 / 0.12); border-radius: 4px; z-index: 200001; }
+.t-bar { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; justify-content: center; pointer-events: none; }
+.t-bar > * { pointer-events: auto; box-shadow: var(--shadow-lift); }
+}
+
+/* ── one thing becoming another (see lib/motion.js) ── */
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: cubic-bezier(.25, 1, .35, 1); }
+::view-transition-group(ml-hero) { animation-duration: .38s; animation-timing-function: cubic-bezier(.3, 1.1, .4, 1); }
+::view-transition-group(ml-bead) { animation-duration: .36s; animation-timing-function: cubic-bezier(.3, 1.45, .4, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
+::view-transition-old(ml-hero), ::view-transition-new(ml-hero) { height: 100%; width: 100%; object-fit: cover; object-position: top; }
+[data-moving] .pin, [data-moving] .anim-rise, [data-moving] .anim-fade { animation: none; }
+.is-settled .pin:not(.is-new) { animation: none; }

@@ -53,8 +53,9 @@ function appCsp() {
       imgSrc: ["'self'", 'data:', 'blob:', 'https:', ...(config.isProd ? [] : ['http:'])],
       mediaSrc: ["'self'", 'blob:', 'https:'],
       fontSrc: ["'self'", 'data:', 'blob:'],
-      connectSrc: ["'self'"],
-      frameSrc: ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+      // blob: is how a 3D model hands its own textures to the viewer.
+      connectSrc: ["'self'", 'blob:'],
+      frameSrc: ['https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://www.tiktok.com', 'https://www.instagram.com'],
       workerSrc: ["'self'", 'blob:'],
       objectSrc: ["'none'"],
       baseUri: ["'self'"],

@@ -2,10 +2,12 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, SendHorizontal, Sparkles, Trash2, X } from 'lucide-react'
 import { api } from '../api'
 import { Spinner, Swatch, useToast } from '../ui'
-import { embedUrl, formatBytes, hostOf, itemLabel, KIND_LABEL, safeHref, tagTint, threadFor, timeAgo } from '../lib/util'
+import { clock, embedUrl, readClock, formatBytes, hostOf, itemLabel, KIND_LABEL, safeHref, tagTint, threadFor, timeAgo } from '../lib/util'
 import { useFontFace } from './ItemCard'
 
 const PdfReader = lazy(() => import('./PdfReader'))
+const ModelViewer = lazy(() => import('../viewers/ModelViewer'))
+const LottieViewer = lazy(() => import('../viewers/LottieViewer'))
 
 function FontSpecimen({ item }) {
   const family = useFontFace(item)
@@ -31,19 +33,20 @@ function FontSpecimen({ item }) {
   )
 }
 
-function Stage({ item, canEdit, onQuote }) {
+function Stage({ item, canEdit, onQuote, film }) {
   const kind = item.media_type
   const href = safeHref(item.source_url)
   if (kind === 'image') {
     const src = item.is_upload ? item.source_url : item.thumbnail_url || item.source_url
     const transparent = /png|svg|webp/.test(item.mime_type || '')
-    return <img src={src} alt={item.title || ''} className={`max-w-full max-h-full object-contain rounded-sm ${transparent ? 'checker' : ''}`} />
+    return <img data-stage src={src} alt={item.title || ''} className={`max-w-full max-h-full object-contain rounded-sm ${transparent ? 'checker' : ''}`} />
   }
   if (kind === 'video') {
     const player = embedUrl(item)
     if (player) {
+      const tall = ['tiktok', 'instagram'].includes(item.meta.provider)
       return (
-        <div className="w-full max-w-5xl aspect-video">
+        <div data-stage className={tall ? 'h-full w-full max-w-[420px] max-h-[780px]' : 'w-full max-w-5xl aspect-video'}>
           <iframe
             src={player}
             title={item.title || 'Video'}
@@ -55,7 +58,7 @@ function Stage({ item, canEdit, onQuote }) {
         </div>
       )
     }
-    if (item.meta?.provider === 'file' && href) return <video src={href} controls playsInline className="max-w-full max-h-full rounded-sm bg-black" />
+    if (item.meta?.provider === 'file' && href) return <video ref={film} data-stage src={item.meta.start ? `${href}#t=${item.meta.start}` : href} controls playsInline className="max-w-full max-h-full rounded-sm bg-black" />
     return (
       <div className="text-center text-paper max-w-md">
         {item.thumbnail_url && <img src={item.thumbnail_url} alt="" className="max-h-[50vh] mx-auto rounded-sm mb-5" />}
@@ -72,6 +75,14 @@ function Stage({ item, canEdit, onQuote }) {
     return (
       <Suspense fallback={<Spinner />}>
         <PdfReader url={href} canQuote={canEdit} onQuote={onQuote} />
+      </Suspense>
+    )
+  }
+  if ((kind === 'model' || kind === 'lottie') && href) {
+    const Viewer = kind === 'model' ? ModelViewer : LottieViewer
+    return (
+      <Suspense fallback={<Spinner />}>
+        <div data-stage className="w-full h-full max-w-6xl"><Viewer key={href} url={href} title={item.title || item.file_name} /></div>
       </Suspense>
     )
   }
@@ -113,6 +124,36 @@ function Stage({ item, canEdit, onQuote }) {
           <Download size={16} /> Download
         </a>
       )}
+    </div>
+  )
+}
+
+// The second of a film worth looking at. It opens there next time.
+function Moment({ item, film, onSave }) {
+  const start = item.meta?.start || null
+  const [text, setText] = useState(start ? clock(start) : '')
+  useEffect(() => setText(start ? clock(start) : ''), [start])
+  const isFile = item.meta?.provider === 'file'
+  return (
+    <div>
+      <label className="label" htmlFor="item-moment">Start at</label>
+      <div className="flex gap-2">
+        <input
+          id="item-moment" className="field !w-24 tabular-nums" placeholder="0:00" value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          onBlur={() => {
+            const next = readClock(text)
+            if ((next || null) !== start && (next !== null || !text.trim())) onSave({ start: next || null })
+            else setText(start ? clock(start) : '')
+          }}
+        />
+        {isFile && (
+          <button className="btn btn-plain" onClick={() => film.current && onSave({ start: Math.round(film.current.currentTime * 10) / 10 || null })}>
+            Use this moment
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -240,6 +281,7 @@ export default function ItemViewer({ projectId, list, index, allItems, categorie
   const [similar, setSimilar] = useState(null)
   const [suggestion, setSuggestion] = useState(null)
   const panel = useRef(null)
+  const film = useRef(null)
   const hasPrev = index > 0
   const hasNext = index < list.length - 1
   const isQuote = item.media_type === 'quote'
@@ -303,7 +345,7 @@ export default function ItemViewer({ projectId, list, index, allItems, categorie
   return (
     <div className="fixed inset-0 z-50 flex flex-col md:flex-row bg-[#101714] anim-fade" role="dialog" aria-modal="true" aria-label={itemLabel(item)}>
       <div className="relative flex-1 min-h-0 min-w-0 flex items-center justify-center p-3 sm:p-8 basis-[52%] md:basis-auto" onClick={(e) => e.target === e.currentTarget && onClose()}>
-        <Stage item={item} canEdit={canEdit} onQuote={pinPassage} />
+        <Stage item={item} canEdit={canEdit} onQuote={pinPassage} film={film} />
         {hasPrev && (
           <button className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-paper/15 hover:bg-paper/30 text-paper grid place-items-center" onClick={() => onGo(list[index - 1].id)} aria-label="Previous reference" title="Previous (←)">
             <ChevronLeft size={22} />
@@ -360,6 +402,8 @@ export default function ItemViewer({ projectId, list, index, allItems, categorie
               onBlur={() => note.trim() !== (item.note || '') && (isQuote && !note.trim() ? setNote(item.note || '') : save({ note: note.trim() || null }))}
             />
           </div>
+
+          {item.media_type === 'video' && canEdit && ['youtube', 'vimeo', 'file'].includes(item.meta?.provider) && <Moment item={item} film={film} onSave={save} />}
 
           <div>
             <span className="label">Tags</span>

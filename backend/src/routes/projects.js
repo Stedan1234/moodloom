@@ -38,7 +38,8 @@ projectsRouter.get('/', async (req, res) => {
                SELECT i.thumb_key, i.storage_key, i.thumbnail_url, i.media_type, i.palette
                FROM board_items i
                WHERE i.project_id = p.id AND (i.thumb_key IS NOT NULL OR i.thumbnail_url IS NOT NULL OR (i.storage_key IS NOT NULL AND i.media_type = 'image'))
-               ORDER BY i.position DESC, i.id DESC LIMIT 4
+               -- pictures first: a logo on nothing or a page of text makes a poor cover
+               ORDER BY (i.media_type = 'image' AND COALESCE(i.storage_key, '') NOT LIKE '%.svg') DESC, i.position DESC, i.id DESC LIMIT 4
              ) t) AS covers
      FROM projects p
      LEFT JOIN project_members m ON m.project_id = p.id AND m.user_id = $1

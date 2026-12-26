@@ -180,6 +180,12 @@ export const api = {
   updateItem: (pid, id, changes) => patch(`/projects/${pid}/items/${id}`, changes),
   deleteItem: (pid, id) => del(`/projects/${pid}/items/${id}`),
   reorder: (pid, ids) => post(`/projects/${pid}/items/reorder`, { ids }),
+  saveSpots: (pid, spots) => put(`/projects/${pid}/items/spots`, { spots }),
+  saveStill: (pid, id, blob) => {
+    const form = new FormData()
+    form.append('file', blob, 'still.png')
+    return request(`/projects/${pid}/items/${id}/still`, { method: 'POST', form })
+  },
   similar: (pid, id) => get(`/projects/${pid}/items/${id}/similar`),
   importLinks: (pid, links, { categoryId, tag } = {}) => post(`/projects/${pid}/items/import`, { links, categoryId, tag: tag || undefined }),
   commentCounts: (pid) => get(`/projects/${pid}/items/comment-counts`),

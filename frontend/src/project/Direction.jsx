@@ -93,6 +93,44 @@ function Digest({ projectId, categories }) {
   )
 }
 
+// Words that turn up in more than one pinned passage. Counted, not interpreted.
+function Motifs({ projectId, data, itemsById }) {
+  const [open, setOpen] = useState(null)
+  if (!data?.passageCount) return null
+  const chosen = data.motifs.find((m) => m.word === open)
+  return (
+    <section className="sheet p-5 sm:p-7">
+      <h3 className="text-[1.35rem] mb-1">What the words keep returning to</h3>
+      {data.motifs.length === 0 ? (
+        <p className="text-mute max-w-2xl">{data.passageCount === 1 ? 'There’s one passage on the wall. Pin a few more from the brief, a transcript or a manuscript, and the images they share show up here.' : `Nothing repeats across the ${data.passageCount} passages on the wall yet.`}</p>
+      ) : (
+        <>
+          <p className="text-mute max-w-2xl">Words that appear in more than one of the {data.passageCount} passages you’ve pinned. Choose one to see where.</p>
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 mt-4">
+            {data.motifs.map((m) => (
+              <button key={m.word} aria-pressed={open === m.word} onClick={() => setOpen(open === m.word ? null : m.word)} className="display leading-tight" style={{ fontSize: `${Math.min(2.6, 1 + m.itemIds.length * 0.3)}rem` }}>
+                <span className={open === m.word ? 'swipe' : ''}>{m.word}</span> <span className="text-sm text-mute font-normal" style={{ fontFamily: 'var(--font-sans)', letterSpacing: 0 }}>{m.itemIds.length}</span>
+              </button>
+            ))}
+          </div>
+          {chosen && (
+            <ul className="mt-5 space-y-3 anim-rise" key={chosen.word}>
+              {chosen.itemIds.map((id) => itemsById.get(id)).filter(Boolean).map((it) => (
+                <li key={it.id}>
+                  <button className="text-left border-l-[3px] border-weld pl-3 hover:border-spruce" onClick={() => navigate(`/p/${projectId}?item=${it.id}`)}>
+                    <span className="block line-clamp-3">{it.note}</span>
+                    {it.meta?.fromTitle && <span className="hint">from {it.meta.fromTitle}{it.meta.page ? `, page ${it.meta.page}` : ''}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
 function Groupings({ projectId, canEdit, loadItems, loadCategories }) {
   const toast = useToast()
   const [state, setState] = useState({ status: 'idle' })
@@ -315,6 +353,7 @@ function DirectionNote({ note, itemsById, categories, projectId, canEdit, onDele
 export default function Direction({ project, projectId, items, categories, canEdit, isOwner, changeProject, loadItems, loadCategories }) {
   const toast = useToast()
   const status = useAsync(() => api.aiStatus(projectId), [projectId, project.ai_enabled])
+  const words = useAsync(() => api.digest(projectId), [projectId])
   const notes = useAsync(() => api.directionNotes(projectId), [projectId])
   const [scope, setScope] = useState('')
   const [focus, setFocus] = useState('')
@@ -364,6 +403,7 @@ export default function Direction({ project, projectId, items, categories, canEd
         </div>
 
         <Digest projectId={projectId} categories={categories} />
+        <Motifs projectId={projectId} data={words.data} itemsById={itemsById} />
         <Groupings projectId={projectId} canEdit={canEdit} loadItems={loadItems} loadCategories={loadCategories} />
         {s?.embedder.semantic && <DescribeSearch projectId={projectId} />}
 

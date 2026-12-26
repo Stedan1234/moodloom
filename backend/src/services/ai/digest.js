@@ -67,6 +67,43 @@ function tally(values) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
 }
 
+// Words that carry no picture of their own.
+const PLAIN = new Set(`a about above after again all almost along already also although always am among an and another any anything are around as ask asked at away back be because been before began being below best better between both but by came can can't come could did didn't do does doesn't doing don't done down each either else end enough even ever every everything few find first for from full gave get give go goes going gone good got great had half has have having he her here hers herself him himself his how i i'd i'll i'm i've if in instead into is isn't it it's its itself just keep kind knew know last least left less let let's like little long look looked looks lot made make makes making many may maybe me mean might more most much must my myself near need never new next no nobody none nor not nothing now of off often on once one only onto or other our ours out over own page part people perhaps place put quite rather really said same saw say see seem seen shall she should show since small so some something still such take tell than that that's the their them then there these they they're thing things think this those though thought through time to together too took toward two under until up upon us use used very want wanted was wasn't way we we're well went were what when where which while who whole whom whose why will with within without won't work would yes yet you you're your yours`.split(/\s+/));
+
+// The same word in its plural or past form should count once. Crude on
+// purpose: it only has to group, not to be a dictionary.
+const stem = (w) => w.replace(/(ies)$/, 'y').replace(/(sses|shes|ches|xes)$/, (m) => m.slice(0, -2)).replace(/([^s])s$/, '$1');
+
+/**
+ * Imagery that keeps coming up in the passages on the board: words found in
+ * at least two different passages, with which ones. Plain counting, so the
+ * words of a confidential manuscript never leave the server.
+ */
+export function findMotifs(items) {
+  const passages = items.filter((it) => it.media_type === 'quote' && it.note);
+  const found = new Map();
+  for (const it of passages) {
+    const words = it.note.toLowerCase().replace(/[’‘]/g, "'").match(/[\p{L}][\p{L}'-]{2,}/gu) || [];
+    for (const word of words) {
+      const plain = word.replace(/'s$/, '');
+      if (PLAIN.has(word) || PLAIN.has(plain) || plain.length < 3) continue;
+      const key = stem(plain);
+      const entry = found.get(key) || { forms: new Map(), ids: new Set() };
+      entry.forms.set(plain, (entry.forms.get(plain) || 0) + 1);
+      entry.ids.add(it.id);
+      found.set(key, entry);
+    }
+  }
+  return {
+    passageCount: passages.length,
+    motifs: [...found.values()]
+      .filter((e) => e.ids.size >= 2)
+      .map((e) => ({ word: [...e.forms].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0], itemIds: [...e.ids] }))
+      .sort((a, b) => b.itemIds.length - a.itemIds.length || a.word.localeCompare(b.word))
+      .slice(0, 12),
+  };
+}
+
 export function buildDigest(items) {
   const analysed = items.filter((it) => it.palette?.length);
   const traits = tally(analysed.flatMap((it) => it.meta?.traits || [])).map(([trait, count]) => ({
@@ -83,6 +120,7 @@ export function buildDigest(items) {
       .slice(0, 12)
       .map(([tag, count]) => ({ tag, count })),
     kinds: Object.fromEntries(tally(items.map((it) => it.media_type))),
-    notedCount: items.filter((it) => it.note && it.note.trim()).length,
+    ...findMotifs(items),
+    notedCount: items.filter((it) => it.media_type !== 'quote' && it.note && it.note.trim()).length,
   };
 }

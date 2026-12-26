@@ -11,7 +11,7 @@ import { config } from '../config.js';
 // Keys are always generated here: a UUID, an optional ".thumb", and an
 // extension from a fixed set. Anything else is refused before it gets near
 // the filesystem, including a key read back from the database.
-const KEY_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(\.thumb)?\.[a-z0-9]{2,5}$/;
+const KEY_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(\.thumb)?\.[a-z0-9]{2,10}$/;
 
 export function isValidKey(key) {
   return typeof key === 'string' && KEY_PATTERN.test(key);
@@ -19,7 +19,7 @@ export function isValidKey(key) {
 
 export function newKey(ext, { thumbOf = null } = {}) {
   const cleanExt = String(ext).replace(/^\./, '').toLowerCase();
-  if (!/^[a-z0-9]{2,5}$/.test(cleanExt)) throw new Error(`Bad extension: ${ext}`);
+  if (!/^[a-z0-9]{2,10}$/.test(cleanExt)) throw new Error(`Bad extension: ${ext}`);
   if (thumbOf) return `${thumbOf.split('.')[0]}.thumb.${cleanExt}`;
   return `${crypto.randomUUID()}.${cleanExt}`;
 }

@@ -6,6 +6,7 @@ import { threadFor } from '../lib/util'
 import ItemCard from '../project/ItemCard'
 import { isKitEmpty } from '../lib/kit'
 
+const Table = lazy(() => import('../project/Table'))
 const ItemViewer = lazy(() => import('../project/ItemViewer'))
 const Guide = lazy(() => import('../guide/Guide'))
 const NotesView = lazy(() => import('../project/Notes').then((m) => ({ default: m.NotesView })))
@@ -28,6 +29,7 @@ export default function Shared({ token }) {
   const [tab, setTab] = useState(null)
   const [active, setActive] = useState('all')
   const [open, setOpen] = useState(null)
+  const [view, setView] = useState('wall')
   const data = shared.data
   const items = useMemo(() => data?.items || [], [data])
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items])
@@ -56,6 +58,7 @@ export default function Shared({ token }) {
   const visible = (active === 'all' ? items : items.filter((i) => i.category_id === active)).slice().sort((a, b) => b.position - a.position || b.id - a.id)
   const openIndex = open === null ? -1 : visible.findIndex((i) => i.id === open)
   const brief = data.brief || {}
+  const laidOut = items.some((i) => i.spot)
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -78,6 +81,11 @@ export default function Shared({ token }) {
 
         {current === 'board' && (
           <>
+            {laidOut && (
+              <div className="flex gap-1 mb-2" role="group" aria-label="How to see the board">
+                {[['wall', 'Wall'], ['table', 'Table']].map(([id, label]) => <button key={id} aria-pressed={view === id} onClick={() => setView(id)} className={`px-3 py-1.5 rounded-full text-sm ${view === id ? 'bg-ink text-paper' : 'text-mute hover:text-ink'}`}>{label}</button>)}
+              </div>
+            )}
             {categories.length > 0 && (
               <div className="flex gap-1 overflow-x-auto pb-3">
                 {[{ id: 'all', name: 'Everything' }, ...categories].map((c, i) => {
@@ -93,7 +101,8 @@ export default function Shared({ token }) {
               </div>
             )}
             {items.length === 0 && <p className="text-mute">Nothing has been added to this board yet.</p>}
-            <div className="columns-2 md:columns-3 xl:columns-4 gap-4">
+            {laidOut && view === 'table' && <div className="h-[75vh] flex rounded-2xl overflow-hidden border border-line"><Suspense fallback={<Spinner />}><Table items={items} visible={visible} categories={categories} threadOf={new Map(categories.map((c, i) => [c.id, threadFor(i)]))} canEdit={false} setItems={() => {}} onOpen={setOpen} /></Suspense></div>}
+            <div className={`columns-2 md:columns-3 xl:columns-4 gap-4 ${laidOut && view === 'table' ? 'hidden' : ''}`}>
               {visible.map((item) => (
                 <ItemCard key={item.id} item={item} canEdit={false} onOpen={setOpen} onDelete={() => {}} />
               ))}

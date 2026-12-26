@@ -14,13 +14,15 @@ export default function PdfReader({ url, canQuote, onQuote }) {
   useEffect(() => {
     let cancelled = false
     let doc = null
+    let task = null
     const cleanups = []
     ;(async () => {
       try {
         const pdfjs = await import('pdfjs-dist')
         const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
         pdfjs.GlobalWorkerOptions.workerSrc = worker.default
-        doc = await pdfjs.getDocument({ url, isEvalSupported: false, enableXfa: false }).promise
+        task = pdfjs.getDocument({ url, isEvalSupported: false, enableXfa: false })
+        doc = await task.promise
         if (cancelled) return
         setState({ status: 'ready', pages: doc.numPages })
         const container = host.current
@@ -84,7 +86,7 @@ export default function PdfReader({ url, canQuote, onQuote }) {
     return () => {
       cancelled = true
       cleanups.forEach((fn) => fn())
-      doc?.destroy?.()
+      task?.destroy()
       if (host.current) host.current.replaceChildren()
     }
   }, [url])

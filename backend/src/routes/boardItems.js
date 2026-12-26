@@ -15,7 +15,7 @@ import * as storage from '../lib/storage.js';
 import { detectMedia } from '../services/mediaDetector.js';
 import { fetchPagePreview } from '../services/pagePreview.js';
 import { classifyUpload, cleanFileName, maxUploadBytes } from '../services/files.js';
-import { imageSize } from '../services/analysis.js';
+import { imageSize, makeThumbnail } from '../services/analysis.js';
 import { ITEM_COLUMNS, serializeItem } from '../services/serialize.js';
 import { queueItem } from '../services/items.js';
 import { enqueue } from '../lib/jobs.js';
@@ -132,10 +132,10 @@ boardItemsRouter.post('/', projectAccess('editor'), async (req, res) => {
     return res.status(200).json({ ...serializeItem(existing.rows[0]), alreadyOnBoard: true });
   }
 
-  const detected = detectMedia(normalizedUrl);
+  let detected = detectMedia(normalizedUrl);
   let thumbnailUrl = detected.thumbnailUrl;
   let title = body.title || null;
-  const meta = { ...detected.meta };
+  let meta = { ...detected.meta };
 
   if (body.pageUrl) {
     try {
@@ -152,6 +152,15 @@ boardItemsRouter.post('/', projectAccess('editor'), async (req, res) => {
     const preview = await fetchPagePreview(normalizedUrl);
     if (!thumbnailUrl && preview.ogImage) thumbnailUrl = preview.ogImage;
     if (!title && preview.ogTitle) title = preview.ogTitle;
+    // A short share link (vm.tiktok.com/…) only shows what it is once followed.
+    if (detected.mediaType === 'link' && preview.finalUrl && preview.finalUrl !== normalizedUrl) {
+      const followed = detectMedia(preview.finalUrl);
+      if (followed.mediaType === 'video' && followed.meta.videoId) {
+        detected = followed;
+        meta = { ...followed.meta, ...meta };
+        thumbnailUrl = thumbnailUrl || followed.thumbnailUrl;
+      }
+    }
   }
 
   const position = await nextPosition(req.project.id);
@@ -464,6 +473,27 @@ boardItemsRouter.post('/reorder', projectAccess('editor'), async (req, res) => {
   res.json({ ok: true });
 });
 
+// PUT /projects/:projectId/items/spots — where references lie on the table.
+// { spots: [{ id, x, y, w, z } | { id, clear: true }] }
+const spotSchema = z.object({
+  id: z.number().int().positive(),
+  x: z.number().min(-100000).max(100000).default(0),
+  y: z.number().min(-100000).max(100000).default(0),
+  w: z.number().min(60).max(4000).default(240),
+  z: z.number().int().min(0).max(1000000).default(0),
+});
+boardItemsRouter.put('/spots', projectAccess('editor'), async (req, res) => {
+  const { spots } = parse(z.object({ spots: z.array(spotSchema).min(1).max(config.limits.itemsPerProject) }), req.body);
+  await pool.query(
+    `UPDATE board_items i SET spot = jsonb_build_object('x', s.x, 'y', s.y, 'w', s.w, 'z', s.z)
+     FROM unnest($1::int[], $2::float8[], $3::float8[], $4::float8[], $5::int[]) AS s(id, x, y, w, z)
+     WHERE i.id = s.id AND i.project_id = $6`,
+    [spots.map((s) => s.id), spots.map((s) => s.x), spots.map((s) => s.y), spots.map((s) => s.w), spots.map((s) => s.z), req.project.id]
+  );
+  await touchProject(req.project.id);
+  res.json({ ok: true });
+});
+
 function itemId(req) {
   const id = idParam(req.params.itemId);
   if (!id) throw new HttpError(404, 'Item not found');
@@ -481,6 +511,8 @@ boardItemsRouter.patch('/:itemId', projectAccess('editor'), async (req, res) => 
       title: text(300).nullable().optional(),
       note: text(5000).nullable().optional(),
       tags: tagsSchema.optional(),
+      // Videos only: the second worth looking at. null goes back to the start.
+      start: z.number().min(0).max(86400).nullable().optional(),
     }),
     req.body
   );
@@ -493,7 +525,10 @@ boardItemsRouter.patch('/:itemId', projectAccess('editor'), async (req, res) => 
        category_id = CASE WHEN $2 THEN $3 ELSE category_id END,
        title = CASE WHEN $4 THEN $5 ELSE title END,
        note = CASE WHEN $6 THEN $7 ELSE note END,
-       tags = COALESCE($8::text[], tags)
+       tags = COALESCE($8::text[], tags),
+       meta = CASE WHEN NOT $11 OR media_type <> 'video' THEN meta
+                   WHEN $12::float8 IS NULL THEN meta - 'start'
+                   ELSE meta || jsonb_build_object('start', $12::float8) END
      WHERE id = $9 AND project_id = $10
      RETURNING ${ITEM_COLUMNS}`,
     [
@@ -507,11 +542,43 @@ boardItemsRouter.patch('/:itemId', projectAccess('editor'), async (req, res) => 
       body.tags ?? null,
       id,
       req.project.id,
+      body.start !== undefined,
+      body.start || null,
     ]
   );
   if (result.rows.length === 0) throw new HttpError(404, 'Item not found');
   await touchProject(req.project.id);
   res.json(serializeItem(result.rows[0]));
+});
+
+/**
+ * POST /projects/:projectId/items/:itemId/still — a picture of a file only a
+ * browser can draw (a 3D model, a Lottie, a PDF's first page, a video frame),
+ * so the card has something to show. The bytes are treated like any other
+ * upload: identified, decoded and re-encoded here, never stored as sent.
+ */
+boardItemsRouter.post('/:itemId/still', projectAccess('editor'), uploadLimiter, receiveFile, async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'No file was uploaded.', 'BAD_UPLOAD');
+  try {
+    const id = itemId(req);
+    const found = await pool.query('SELECT id, media_type, storage_key, thumb_key FROM board_items WHERE id = $1 AND project_id = $2', [id, req.project.id]);
+    const item = found.rows[0];
+    if (!item) throw new HttpError(404, 'Item not found');
+    if (!item.storage_key || !['model', 'lottie', 'pdf', 'video'].includes(item.media_type)) {
+      throw new HttpError(400, 'This reference makes its own preview.', 'VALIDATION');
+    }
+    const kind = await classifyUpload(req.file.path, 'still.png', req.file.size);
+    if (kind.mediaType !== 'image' || kind.ext === 'svg') throw new HttpError(415, 'A still has to be an image.', 'UNSUPPORTED_FILE');
+    const thumb = await makeThumbnail(await fsp.readFile(req.file.path), { maxWidth: 960, always: true }).catch(() => null);
+    if (!thumb) throw new HttpError(415, 'That image could not be read. It may be damaged.', 'UNSUPPORTED_FILE');
+    const key = item.thumb_key || storage.newKey('webp', { thumbOf: item.storage_key });
+    await storage.save(key, thumb);
+    const updated = await pool.query(`UPDATE board_items SET thumb_key = $1 WHERE id = $2 RETURNING ${ITEM_COLUMNS}`, [key, id]);
+    queueItem(id);
+    res.json(serializeItem(updated.rows[0]));
+  } finally {
+    await fsp.unlink(req.file.path).catch(() => {});
+  }
 });
 
 // DELETE /projects/:projectId/items/:itemId

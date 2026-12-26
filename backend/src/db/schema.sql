@@ -161,6 +161,9 @@ ALTER TABLE board_items ADD COLUMN IF NOT EXISTS meta JSONB NOT NULL DEFAULT '{}
 -- file's name inside the uploads directory; the public URL is derived from
 -- it at response time so stored data survives a change of domain.
 ALTER TABLE board_items ADD COLUMN IF NOT EXISTS storage_key TEXT;
+-- Where the reference lies on the table view, if someone has laid it out:
+-- {x, y, w, z} in table units. NULL = not placed yet.
+ALTER TABLE board_items ADD COLUMN IF NOT EXISTS spot JSONB;
 ALTER TABLE board_items ADD COLUMN IF NOT EXISTS thumb_key TEXT;
 ALTER TABLE board_items ADD COLUMN IF NOT EXISTS file_name TEXT;
 ALTER TABLE board_items ADD COLUMN IF NOT EXISTS file_size BIGINT;
@@ -172,7 +175,10 @@ ALTER TABLE board_items ADD COLUMN IF NOT EXISTS created_by INTEGER REFERENCES u
 -- original inline CHECK with a named one that can be extended again.
 ALTER TABLE board_items DROP CONSTRAINT IF EXISTS board_items_media_type_check;
 ALTER TABLE board_items ADD CONSTRAINT board_items_media_type_check
-  CHECK (media_type IN ('image', 'video', 'link', 'pdf', 'font', 'file', 'quote'));
+  CHECK (media_type IN ('image', 'video', 'link', 'pdf', 'font', 'file', 'quote', 'model', 'lottie'));
+-- 3D models and Lottie files used to be held without a preview.
+UPDATE board_items SET media_type = 'model' WHERE media_type = 'file' AND storage_key LIKE '%.glb';
+UPDATE board_items SET media_type = 'lottie' WHERE media_type = 'file' AND storage_key LIKE '%.lottie';
 
 CREATE INDEX IF NOT EXISTS idx_board_items_project_id ON board_items(project_id);
 CREATE INDEX IF NOT EXISTS idx_board_items_category_id ON board_items(category_id);

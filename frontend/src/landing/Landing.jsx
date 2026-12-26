@@ -89,7 +89,7 @@ function Story({ hero }) {
     </div>,
     <div key="3">
       <h2>Then see what it has in common.</h2>
-      <p>These references came from everywhere. Moodloom reads the colours in every one, and these four came out on top.</p>
+      <p>These references came from everywhere. Moodloom reads the colours in every one, and shows you the few that keep coming back.</p>
       <ul className="l-shades">
         {[['#132831', 'navy'], ['#a74d2b', 'red'], ['#d19848', 'amber'], ['#e1ddcf', 'off-white']].map(([hex, name]) => <li key={hex}><i style={{ background: hex }} />{name}</li>)}
       </ul>

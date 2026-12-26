@@ -5,12 +5,12 @@ import { publicUrl } from '../lib/storage.js';
 import { videoMetaFor } from './mediaDetector.js';
 
 export const ITEM_COLUMNS = `id, project_id, source_url, media_type, title, note, tags, thumbnail_url, width, height,
-  palette, meta, storage_key, thumb_key, file_name, file_size, mime_type, position, category_id, analyzed_at, created_at`;
+  palette, meta, spot, storage_key, thumb_key, file_name, file_size, mime_type, position, category_id, analyzed_at, created_at`;
 
 export function serializeItem(row) {
   const isUpload = Boolean(row.storage_key);
   let meta = row.meta || {};
-  if (row.media_type === 'video' && !meta.provider) {
+  if (row.media_type === 'video' && (!meta.provider || (meta.provider === 'instagram' && !meta.videoId))) {
     meta = { ...meta, ...(isUpload ? { provider: 'file' } : videoMetaFor(row.source_url)) };
   }
   return {
@@ -33,6 +33,7 @@ export function serializeItem(row) {
     height: row.height,
     palette: row.palette,
     meta,
+    spot: row.spot || null,
     is_upload: isUpload,
     file_name: row.file_name,
     file_size: row.file_size === null || row.file_size === undefined ? null : Number(row.file_size),
