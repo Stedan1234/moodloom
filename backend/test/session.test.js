@@ -104,3 +104,32 @@ test('an email is confirmed by its link, and that link is not a login', async ()
   assert.equal((await api('POST', '/auth/verify-email', { body: { token: sign({}) } })).status, 200);
   assert.equal((await api('GET', '/account', { token })).body.emailVerified, true);
 });
+
+test('signing up makes an account, or keeps what was started without one', async () => {
+  const password = 'a good password';
+  const fresh = await api('POST', '/auth/signup', { headers: WEB, body: { email: `fresh-${Date.now()}@example.com`, password } });
+  assert.equal(fresh.status, 201);
+  assert.equal(fresh.body.token, undefined);
+  assert.equal((await api('GET', '/account', { headers: { cookie: cookieFrom(fresh) } })).body.claimed, true);
+
+  const { cookie } = await webSession();
+  await api('POST', '/projects', { headers: { ...WEB, cookie }, body: { name: 'Started as a guest' } });
+  const email = `guest-${Date.now()}@example.com`;
+  assert.equal((await api('POST', '/auth/signup', { headers: { ...WEB, cookie }, body: { email, password } })).status, 201);
+  const login = await api('POST', '/auth/login', { headers: WEB, body: { email, password } });
+  assert.equal((await api('GET', '/projects', { headers: { cookie: cookieFrom(login) } })).body[0].name, 'Started as a guest');
+
+  // Signing up again from a browser that has an account leaves that one alone.
+  const second = await api('POST', '/auth/signup', { headers: { ...WEB, cookie: cookieFrom(login) }, body: { email: `second-${Date.now()}@example.com`, password } });
+  assert.equal(second.status, 201);
+  assert.equal((await api('GET', '/projects', { headers: { cookie: cookieFrom(second) } })).body.length, 0);
+
+  const taken = await api('POST', '/auth/signup', { headers: WEB, body: { email: email.toUpperCase(), password } });
+  assert.equal(taken.status, 409);
+  assert.equal(taken.headers.get('set-cookie'), null);
+  assert.equal((await api('POST', '/auth/signup', { headers: WEB, body: { email: 'x@example.com', password: 'short' } })).status, 400);
+  // Another site can't attach an email to the guest whose browser it is.
+  const guest = await webSession();
+  await api('POST', '/auth/signup', { headers: { ...WEB, cookie: guest.cookie, origin: 'https://evil.example' }, body: { email: `evil-${Date.now()}@example.com`, password } });
+  assert.equal((await api('GET', '/account', { headers: { cookie: guest.cookie } })).body.claimed, false);
+});

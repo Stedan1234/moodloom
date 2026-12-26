@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Maximize2, Pause, Play } from 'lucide-react'
 import { api } from '../api'
 import { linkProps, navigate, useLocation } from '../router'
-import { Wordmark } from '../ui'
+import { ToTop, Wordmark } from '../ui'
 import { clock, threadFor } from '../lib/util'
 import times from './films.json'
 import './learn.css'
@@ -99,6 +99,7 @@ export default function Learn({ id }) {
 
   return (
     <div className="learn">
+      <ToTop />
       <header className="lr-top">
         <a {...linkProps('/')} aria-label="Moodloom, home"><Wordmark /></a>
         <a {...linkProps('/')} className="btn btn-primary">{inApp ? 'Your projects' : 'Start a board'}</a>

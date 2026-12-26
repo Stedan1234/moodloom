@@ -2,8 +2,7 @@ import './landing.css'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { linkProps, navigate } from '../router'
-import { ErrorNote, Wordmark } from '../ui'
-import AuthDialog from '../AuthDialog'
+import { ErrorNote, ToTop, Wordmark } from '../ui'
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -214,7 +213,6 @@ function BigMark() {
 }
 
 export default function Landing({ onSession, next }) {
-  const [auth, setAuth] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -231,6 +229,7 @@ export default function Landing({ onSession, next }) {
       setBusy(false)
     }
   }
+  const onward = next ? `?next=${encodeURIComponent(next)}` : ''
   const startButton = <button className="btn btn-weld l-start" onClick={start} disabled={busy}>{busy ? 'Setting up…' : 'Start a board'}</button>
 
   return (
@@ -238,8 +237,9 @@ export default function Landing({ onSession, next }) {
       <header className="l-top">
         <Wordmark />
         <nav>
-          <a {...linkProps('/learn')} className="btn btn-quiet">How it works</a>
-          <button className="btn btn-quiet" onClick={() => setAuth(true)}>Log in</button>
+          <a {...linkProps('/learn')} className="btn btn-quiet l-how">How it works</a>
+          <a {...linkProps(`/login${onward}`)} className="btn btn-quiet">Log in</a>
+          <a {...linkProps(`/signup${onward}`)} className="btn btn-primary">Sign up</a>
         </nav>
       </header>
       <main>
@@ -250,7 +250,7 @@ export default function Landing({ onSession, next }) {
               <p>Moodloom keeps a project’s references, notes and decisions together, from the first screenshot to the finished brand guide.</p>
               <div className="l-act">
                 {startButton}
-                <span className="hint">No sign-up. Save your account when there’s something worth keeping.</span>
+                <span className="hint">Opens straight away, no account needed. <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a> to keep your work and open it anywhere.</span>
               </div>
               <ErrorNote>{error}</ErrorNote>
             </>
@@ -278,21 +278,12 @@ export default function Landing({ onSession, next }) {
       </main>
       <footer className="l-foot">
         <span>Moodloom, made by Stedan.</span>
-        <button className="underline" onClick={() => setAuth(true)}>Log in to an account</button>
+        <span className="flex gap-5">
+          <a {...linkProps(`/login${onward}`)} className="underline">Log in</a>
+          <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a>
+        </span>
       </footer>
-      {auth && (
-        <AuthDialog
-          mode="login"
-          allowSave={false}
-          onClose={() => setAuth(false)}
-          onDone={() => {
-            setAuth(false)
-            onSession()
-            window.scrollTo(0, 0)
-            if (next) navigate(next, { replace: true })
-          }}
-        />
-      )}
+      <ToTop />
     </div>
   )
 }

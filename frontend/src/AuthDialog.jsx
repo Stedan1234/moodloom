@@ -1,16 +1,30 @@
 import { useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { api } from './api'
 import { ErrorNote, Field, Modal } from './ui'
 
-// One dialog for the three things someone does with an email and password:
+// The things someone does with an email and password:
+//   signup make an account
 //   save   attach them to the account this browser is already using
 //   login  switch this browser to an account saved earlier
 //   forgot ask for a reset link
+const TITLES = { signup: 'Create your account', save: 'Save your account', login: 'Log in', forgot: 'Reset your password' }
+const ACTIONS = { signup: 'Create account', save: 'Save account', login: 'Log in', forgot: 'Send reset link' }
+
 export default function AuthDialog({ mode: initialMode = 'login', onClose, onDone, allowSave = true }) {
   const [mode, setMode] = useState(initialMode)
+  return (
+    <Modal title={TITLES[mode]} onClose={onClose}>
+      <AuthForm mode={mode} setMode={setMode} onClose={onClose} onDone={onDone} allowSave={allowSave} />
+    </Modal>
+  )
+}
+
+export function AuthForm({ mode, setMode, onClose, onDone, allowSave = true }) {
+  const making = mode === 'save' || mode === 'signup'
+  const [show, setShow] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(null)
@@ -18,15 +32,15 @@ export default function AuthDialog({ mode: initialMode = 'login', onClose, onDon
   async function submit(e) {
     e.preventDefault()
     setError(null)
-    if (mode === 'save') {
-      if (password.length < 8) return setError('Use at least 8 characters for the password.')
-      if (password !== confirm) return setError('The two passwords don’t match.')
-    }
+    if (making && password.length < 8) return setError('Use at least 8 characters for the password.')
     setBusy(true)
     try {
       if (mode === 'save') {
         await api.claim(email.trim(), password)
         onDone('saved')
+      } else if (mode === 'signup') {
+        await api.signup(email.trim(), password)
+        onDone('signed-up')
       } else if (mode === 'login') {
         await api.login(email.trim(), password)
         onDone('logged-in')
@@ -41,9 +55,8 @@ export default function AuthDialog({ mode: initialMode = 'login', onClose, onDon
     }
   }
 
-  const title = mode === 'save' ? 'Save your account' : mode === 'login' ? 'Log in' : 'Reset your password'
   return (
-    <Modal title={title} onClose={onClose}>
+    <>
       {sent ? (
         <div className="space-y-4">
           <p>{sent}</p>
@@ -66,25 +79,26 @@ export default function AuthDialog({ mode: initialMode = 'login', onClose, onDon
             <input className="field" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           {mode !== 'forgot' && (
-            <Field label="Password">
-              <input
-                className="field"
-                type="password"
-                required
-                autoComplete={mode === 'save' ? 'new-password' : 'current-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </Field>
-          )}
-          {mode === 'save' && (
-            <Field label="Password again">
-              <input className="field" type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <Field label="Password" hint={making ? 'At least 8 characters.' : undefined}>
+              <span className="relative block">
+                <input
+                  className="field"
+                  style={{ paddingRight: '2.9rem' }}
+                  type={show ? 'text' : 'password'}
+                  required
+                  autoComplete={making ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button type="button" className="absolute inset-y-0 right-0 w-11 grid place-items-center text-mute" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
+                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </span>
             </Field>
           )}
           <ErrorNote>{error}</ErrorNote>
           <button className="btn btn-primary w-full" disabled={busy}>
-            {busy ? 'One moment…' : mode === 'save' ? 'Save account' : mode === 'login' ? 'Log in' : 'Send reset link'}
+            {busy ? 'One moment…' : ACTIONS[mode]}
           </button>
           <div className="flex justify-between text-sm text-mute pt-1">
             {mode === 'login' ? (
@@ -100,12 +114,12 @@ export default function AuthDialog({ mode: initialMode = 'login', onClose, onDon
               </>
             ) : (
               <button type="button" className="underline" onClick={() => { setMode('login'); setError(null) }}>
-                {mode === 'save' ? 'I already have an account' : 'Back to log in'}
+                {making ? 'I already have an account' : 'Back to log in'}
               </button>
             )}
           </div>
         </form>
       )}
-    </Modal>
+    </>
   )
 }

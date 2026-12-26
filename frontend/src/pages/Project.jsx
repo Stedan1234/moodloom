@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, CirclePlay, Compass, Download, FileText, LayoutGrid, Map as MapIcon, MoreHorizontal, Palette, PenLine, Share2, Trash2, Pencil } from 'lucide-react'
 import { api } from '../api'
 import { linkProps, navigate } from '../router'
-import { ErrorNote, Mark, Menu, MenuItem, Modal, Spinner, useToast } from '../ui'
+import { ErrorNote, Mark, Menu, MenuItem, Modal, Spinner, ToTop, useToast } from '../ui'
 import { slide } from '../lib/motion'
 import Board from '../project/Board'
 
@@ -233,6 +233,7 @@ export default function Project({ projectId, tab, openItemId }) {
             {!TABS.some((t) => t.id === tab) && <p className="p-8 text-mute">There’s no section called “{tab}”.</p>}
           </Suspense>
           </div>
+          <ToTop key={`top-${tab}`} inside />
         </main>
       </div>
 

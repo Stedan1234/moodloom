@@ -14,6 +14,8 @@ From a place that holds references to one that carries them through to a finishe
 - **A front page** that follows one project from loose threads to a guide, with its references as prints that bend and catch the light.
 - **Eight short films** at `/learn`, recorded in the app itself, with captions and steps.
 - **Movement.** Cards open into the viewer, travel to new arrangements, and stay still for anyone who asked for less motion.
+- **Sign-up and log-in pages** of their own, at `/signup` and `/login`. Projects started without an account come along.
+- A back-to-top button on long pages and boards.
 - Link previews when Moodloom is shared; client links stay out of search engines.
 
 **Changed**
@@ -24,6 +26,7 @@ From a place that holds references to one that carries them through to a finishe
 - The container copes with a disk that belongs to root, and a first deploy on Render needs no address typed in.
 
 **Fixed**
+- A `frontend/.env` left over from version 1 no longer stops anyone logging in. The web app always talks to its own address, and `VITE_API_BASE` is gone.
 - Selecting text in a PDF no longer runs on to the end of the page between lines.
 - A note being typed in Sketch is kept when you press elsewhere.
 - Renaming a thread is saved when you click away.

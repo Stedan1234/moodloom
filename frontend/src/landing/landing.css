@@ -76,13 +76,14 @@
   .l-mark.is-on .l-warp { opacity: 0; transition: opacity 0.15s 1.75s; }
   .l-mark.is-on .l-over { opacity: 1; transition: opacity 0.15s 1.7s; }
 }
-.l-foot { background: var(--color-spruce); color: rgb(252 252 250 / 0.75); padding: 1.2rem clamp(1.1rem, 4vw, 3.4rem) 1.8rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; font-size: 0.92rem; }
+.l-foot { background: var(--color-spruce); color: rgb(252 252 250 / 0.75); padding: 1.2rem clamp(1.1rem, 4vw, 3.4rem) 5.4rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; font-size: 0.92rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .l-run-in { height: auto; display: block; padding: 5rem 0; }
   .l-run-head { position: static; transform: none; width: auto; padding: 0 clamp(1.1rem, 4vw, 3.4rem) 2.5rem; }
   .l-track { overflow-x: auto; padding-left: clamp(1.1rem, 4vw, 3.4rem); padding-block: 1rem 2rem; } .l-track figure { transform: none; }
 }
+@media (max-width: 520px) { .l-how { display: none; } }
 @media (max-width: 859px) {
   .l-chapter { align-items: flex-end; padding-bottom: 12vh; } .l-chapter > div.l-hero, .l-chapter > div { max-width: 30rem; }
   .l-chapter p { font-size: 1.05rem; margin-top: 0.9rem; } .l-hero .l-act { margin-top: 1.4rem; }

@@ -1,7 +1,8 @@
 // Small shared pieces of interface. Nothing here knows about projects.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { X, Check, Copy } from 'lucide-react'
+import { ArrowUp, X, Check, Copy } from 'lucide-react'
 import { copyText, inkOn } from './lib/util'
+import { toTop } from './router'
 
 // The mark: three warp threads and one weld weft passing over, under, over.
 export function Mark({ size = 26, dark = '#17332d', bright = '#f0b90b' }) {
@@ -26,6 +27,35 @@ export function Wordmark({ size = 26, light = false }) {
         moodloom
       </span>
     </span>
+  )
+}
+
+// Appears once someone is well down a long page. With `inside`, it watches
+// whichever large panel scrolls within its parent instead of the page.
+export function ToTop({ inside = false }) {
+  const [far, setFar] = useState(false)
+  const button = useRef(null)
+  const panel = useRef(null)
+  useEffect(() => {
+    const area = inside ? button.current.parentElement : window
+    const read = (e) => {
+      if (inside) {
+        const el = e?.target
+        if (!el || el.clientHeight < area.clientHeight * 0.5) return
+        panel.current = el
+        // Sit in that panel's corner, not over whatever is beside it.
+        button.current.style.right = `calc(${area.getBoundingClientRect().right - el.getBoundingClientRect().right}px + 1.1rem)`
+        setFar(el.scrollTop > el.clientHeight * 1.2)
+      } else setFar(window.scrollY > window.innerHeight * 1.2)
+    }
+    read()
+    area.addEventListener('scroll', read, { passive: true, capture: true })
+    return () => area.removeEventListener('scroll', read, { capture: true })
+  }, [inside])
+  return (
+    <button ref={button} type="button" className={`to-top no-print ${inside ? 'is-inside' : ''} ${far ? 'is-on' : ''}`} onClick={() => toTop(panel.current || window)} aria-label="Back to top" title="Back to top" inert={!far}>
+      <ArrowUp size={20} />
+    </button>
   )
 }
 

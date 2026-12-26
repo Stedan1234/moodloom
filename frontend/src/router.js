@@ -4,8 +4,13 @@ import { useEffect, useState } from 'react'
 
 const listeners = new Set()
 
+// Back to the top: glide, or jump for anyone who asked for less motion.
+export function toTop(panel = window) {
+  panel.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
+
 export function navigate(to, { replace = false } = {}) {
-  if (to === window.location.pathname + window.location.search) return
+  if (to === window.location.pathname + window.location.search) return toTop()
   window.history[replace ? 'replaceState' : 'pushState']({}, '', to)
   listeners.forEach((fn) => fn())
   window.scrollTo(0, 0)

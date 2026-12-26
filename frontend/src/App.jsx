@@ -4,6 +4,7 @@ import { match, navigate, useLocation } from './router'
 import { Spinner, ToastProvider } from './ui'
 import Landing from './landing/Landing'
 import Home from './pages/Home'
+import Enter from './pages/Enter'
 
 // Everything past the first two screens loads when it's needed.
 const Project = lazy(() => import('./pages/Project'))
@@ -36,6 +37,9 @@ function Screen({ path, query }) {
   if (match('/verify', path)) return <Verify token={query.get('token') || ''} />
   // Links emailed before the app had real paths.
   if (path === '/' && query.get('reset_token')) return <Reset token={query.get('reset_token')} onSession={refresh} />
+
+  if (match('/signup', path)) return <Enter key="signup" mode="signup" next={query.get('next')} onSession={refresh} />
+  if (match('/login', path)) return <Enter key="login" mode="login" next={query.get('next')} onSession={refresh} />
 
   if (!api.hasSession()) {
     // Deep links (a project, a share from the phone) land on the welcome

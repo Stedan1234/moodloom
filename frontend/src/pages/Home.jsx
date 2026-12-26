@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CirclePlay, Plus, Search, UserRound, X } from 'lucide-react'
 import { api } from '../api'
 import { linkProps, navigate } from '../router'
-import { ErrorNote, Spinner, useAsync, useToast, Wordmark } from '../ui'
+import { ErrorNote, Spinner, useAsync, useToast, ToTop, Wordmark } from '../ui'
 import { itemLabel, KIND_LABEL, timeAgo } from '../lib/util'
 import AuthDialog from '../AuthDialog'
 
@@ -144,6 +144,7 @@ export default function Home() {
   const list = projects.data || []
   return (
     <div className="min-h-screen">
+      <ToTop />
       <header className="flex items-center justify-between gap-3 px-5 sm:px-10 py-4">
         <Wordmark />
         <div className="flex items-center gap-1.5">

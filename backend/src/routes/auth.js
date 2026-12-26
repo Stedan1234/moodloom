@@ -118,6 +118,36 @@ authRouter.post('/claim', requireAuth, authLimiter, async (req, res) => {
 });
 
 /**
+ * POST /auth/signup
+ * Makes an account with an email and password. Someone who has already been
+ * trying Moodloom in this browser keeps what they made: it becomes theirs.
+ */
+authRouter.post('/signup', authLimiter, async (req, res) => {
+  const { email, password } = parse(z.object({ email: emailSchema, password: newPasswordSchema }), req.body);
+  const { user: current } = isWebClient(req) ? await userFromRequest(req) : {};
+  const passwordHash = await bcrypt.hash(password, 10);
+  let user;
+  try {
+    if (current && !current.email) {
+      const claimed = await pool.query(
+        'UPDATE users SET email = $1, password_hash = $2 WHERE id = $3 AND email IS NULL RETURNING id, token_version',
+        [email, passwordHash, current.id]
+      );
+      user = claimed.rows[0];
+    }
+    if (!user) {
+      const made = await pool.query('INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, token_version', [email, passwordHash]);
+      user = made.rows[0];
+    }
+  } catch (err) {
+    if (err.code === '23505') throw new HttpError(409, 'There’s already an account with this email. Log in instead.', 'EMAIL_TAKEN');
+    throw err;
+  }
+  await sendVerification(user, email);
+  sendSession(req, res, user, 201);
+});
+
+/**
  * POST /auth/login
  * Signs in to an account that has been claimed with email + password.
  */

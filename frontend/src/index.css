@@ -236,3 +236,26 @@ html[data-moving="rearrange"], html[data-moving="slide"] { view-transition-name:
 ::view-transition-old(ml-hero), ::view-transition-new(ml-hero) { height: 100%; width: 100%; object-fit: cover; object-position: top; }
 [data-moving] .pin, [data-moving] .anim-rise, [data-moving] .anim-fade { animation: none; }
 .is-settled .pin:not(.is-new) { animation: none; }
+
+/* ── back to top ── */
+.to-top { position: fixed; z-index: 40; right: max(1.1rem, env(safe-area-inset-right)); bottom: calc(1.1rem + env(safe-area-inset-bottom)); width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; background: var(--color-paper); color: var(--color-ink); box-shadow: 0 1px 2px rgb(22 32 29 / 0.25), 0 6px 20px rgb(22 32 29 / 0.22); opacity: 0; pointer-events: none; transform: translateY(0.8rem); transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.to-top.is-inside { position: absolute; }
+.to-top.is-on { opacity: 1; pointer-events: auto; transform: none; }
+.to-top:hover { background: var(--color-weld); }
+@media (prefers-reduced-motion: reduce) { .to-top { transition: none; transform: none; } }
+
+/* ── sign up and log in ── */
+.enter { min-height: 100vh; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); background: var(--color-paper); }
+.enter main { padding: 1.4rem clamp(1.1rem, 4vw, 3.4rem) 3rem; display: flex; flex-direction: column; align-items: flex-start; }
+.enter-form { width: 100%; max-width: 25rem; margin: auto; }
+.enter-form h1 { font-size: clamp(2.2rem, 4vw, 3.1rem); line-height: 1; letter-spacing: -0.03em; margin-bottom: 0.8rem; text-wrap: balance; }
+.enter-wall { background: var(--color-spruce); position: sticky; top: 0; height: 100vh; overflow: hidden; padding: 0 1.6rem; }
+.enter-wall > div { columns: 2; column-gap: 1.1rem; }
+.enter-wall img { width: 100%; display: block; margin-bottom: 1.1rem; border-radius: 4px; break-inside: avoid; }
+@media (max-width: 859px) { .enter { grid-template-columns: 1fr; } .enter-wall { display: none; } .enter-form { margin: 3.2rem 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .enter-wall img { animation: enter-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .enter-wall img:nth-child(2) { animation-delay: 0.08s; } .enter-wall img:nth-child(3) { animation-delay: 0.16s; }
+  .enter-wall img:nth-child(4) { animation-delay: 0.05s; } .enter-wall img:nth-child(5) { animation-delay: 0.13s; } .enter-wall img:nth-child(6) { animation-delay: 0.21s; }
+}
+@keyframes enter-in { from { transform: translateY(2.5rem); opacity: 0; } }

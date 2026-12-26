@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { api } from '../api'
 import { linkProps } from '../router'
-import { Spinner, useAsync, Wordmark } from '../ui'
+import { Spinner, useAsync, ToTop, Wordmark } from '../ui'
 import { threadFor } from '../lib/util'
 import ItemCard from '../project/ItemCard'
 import { isKitEmpty } from '../lib/kit'
@@ -62,6 +62,7 @@ export default function Shared({ token }) {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <ToTop />
       <header className="no-print px-5 sm:px-10 pt-8 pb-4 max-w-[1400px] w-full mx-auto">
         <p className="text-sm text-mute mb-2">Shared with you, view only</p>
         <h1 className="text-[clamp(2rem,5vw,3.4rem)]">{data.project.name}</h1>

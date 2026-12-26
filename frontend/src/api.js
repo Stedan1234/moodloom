@@ -1,6 +1,8 @@
-// API client. One origin: in development Vite proxies /api and /uploads to
-// the backend, in production the backend serves this app itself.
-const API = (import.meta.env.VITE_API_BASE || '') + '/api'
+// API client. Always the page's own origin: in development Vite proxies /api
+// and /uploads to the backend, in production the backend serves this app
+// itself. There is no setting for another address on purpose, because the
+// session cookie would not travel to it and nobody could log in.
+const API = '/api'
 
 export class ApiError extends Error {
   constructor(message, status, code) {
@@ -70,6 +72,16 @@ async function ensureSession() {
   return starting
 }
 
+// Ask who is signed in straight after signing in. If the browser didn't keep
+// the cookie, everything would otherwise just drop back to the front page.
+async function confirmSession() {
+  await request('/account', { auth: false }).catch((err) => {
+    if (err.status !== 401) throw err
+    markSignedIn(false)
+    throw new ApiError('That worked, but this browser didn’t keep you logged in. Check that cookies are allowed for this site, then try again.', 401, 'NO_COOKIE')
+  })
+}
+
 async function readError(res) {
   const body = await res.json().catch(() => ({}))
   return new ApiError(body.error || `Request failed (${res.status})`, res.status, body.code)
@@ -122,7 +134,15 @@ async function download(path, fallbackName) {
 
 export const api = {
   hasSession,
-  start: ensureSession,
+  async start() {
+    await ensureSession()
+    await confirmSession()
+  },
+  async signup(email, password) {
+    await request('/auth/signup', { method: 'POST', body: { email, password }, auth: Boolean(store.get(LEGACY_TOKEN_KEY)) })
+    await confirmSession()
+    markSignedIn(true)
+  },
 
   // account
   account: () => get('/account'),
@@ -135,11 +155,7 @@ export const api = {
     // A guest token left over from Moodloom 3 would be traded in on the next
     // call and put this browser back on the old guest account.
     store.set(LEGACY_TOKEN_KEY, null)
-    // Make sure the browser kept the session, or logging in would seem to do nothing.
-    await request('/account', { auth: false }).catch((err) => {
-      if (err.status !== 401) throw err
-      throw new ApiError('Your password is right, but the browser didn’t keep you logged in. Allow cookies for this site, then open Moodloom at the address it runs on.', 401, 'NO_COOKIE')
-    })
+    await confirmSession()
     markSignedIn(true)
   },
   forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
