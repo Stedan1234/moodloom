@@ -43,7 +43,8 @@ function Story({ hero }) {
         const mid = (b.top + b.height / 2) / window.innerHeight - 0.5
         el.firstElementChild.style.transform = `translateY(${mid * 60}px)`
         // On a phone the words sit under the picture, so they go before they reach it.
-        el.firstElementChild.style.opacity = window.innerWidth < 860 ? clamp((el.firstElementChild.getBoundingClientRect().top / window.innerHeight - 0.27) / 0.12) : clamp(1.9 - Math.abs(mid) * 3.1)
+        // On a short screen the first words start close to it: they stay until the page moves.
+        el.firstElementChild.style.opacity = window.innerWidth < 860 ? Math.max(clamp((el.firstElementChild.getBoundingClientRect().top / window.innerHeight - 0.27) / 0.12), clamp(1 - v / 0.12)) : clamp(1.9 - Math.abs(mid) * 3.1)
       })
       return v
     }

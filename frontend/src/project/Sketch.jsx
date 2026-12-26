@@ -732,8 +732,8 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
         />
 
         {status !== 'loading' && elements.current.length === 0 && !drawing.current && (
-          <div className="absolute inset-0 grid place-items-center pointer-events-none px-6">
-            <div className="text-center max-w-sm">
+          <div className="absolute inset-0 grid place-items-center pointer-events-none pl-28 pr-5 sm:px-6">
+            <div className="sm:text-center max-w-sm">
               <p className="display text-2xl mb-1.5">Think with a pen</p>
               <p className="text-mute">{canEdit ? 'Thumbnails, layouts, a logo idea at 2am. Draw here, pull in a reference to sketch over, and pin anything worth keeping to the board.' : 'Nothing has been sketched here yet.'}</p>
             </div>
