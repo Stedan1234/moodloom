@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, Compass, Download, FileText, LayoutGrid, Map as MapIcon, MoreHorizontal, Palette, PenLine, Share2, Trash2, Pencil } from 'lucide-react'
+import { ChevronLeft, CirclePlay, Compass, Download, FileText, LayoutGrid, Map as MapIcon, MoreHorizontal, Palette, PenLine, Share2, Trash2, Pencil } from 'lucide-react'
 import { api } from '../api'
 import { linkProps, navigate } from '../router'
 import { ErrorNote, Mark, Menu, MenuItem, Modal, Spinner, useToast } from '../ui'
@@ -168,6 +168,9 @@ export default function Project({ projectId, tab, openItemId }) {
             }}
           >
             Show me around
+          </MenuItem>
+          <MenuItem icon={CirclePlay} onClick={() => navigate(`/learn/${{ board: 'start', brand: 'guide' }[tab] || tab}`)}>
+            Watch how it works
           </MenuItem>
           <MenuItem icon={Download} onClick={exportZip}>
             Download project as ZIP

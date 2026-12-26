@@ -204,7 +204,7 @@ export async function writeBrandDraft({ project, base }) {
     .join('\n\n');
 
   const provider = getLlmProvider();
-  const reply = await provider.complete({ system: SYSTEM_PROMPT, images: [], prompt, maxTokens: 3000, task: 'brand' });
+  const reply = await provider.complete({ system: SYSTEM_PROMPT, images: [], prompt, task: 'brand' });
   const draft = readBrandDraft(reply.text, withColors);
   if (!draft) throw new HttpError(502, 'The AI reply could not be read as a draft. Try again.', 'AI_BAD_REPLY');
   return { kit: draft, model: reply.model };

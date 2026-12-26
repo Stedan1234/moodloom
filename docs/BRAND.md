@@ -50,8 +50,22 @@ The one decorative device: a dashed line, 7 on and 5 off, 2px. It marks a start 
 
 - Cards are paper pinned to a wall: 12px corners, a very soft shadow. They land with a small bounce and lean slightly when hovered.
 - Buttons, thread tabs and chips are pills; fields have 12px corners. Tags take a dye colour from their name, and the active thread tab fills with its own dye.
-- Motion answers an action (a dialog rising, a toast). The only unprompted animation in the product is the thread drawing itself across the welcome screen, once.
-- Reduced-motion preferences are respected.
+
+## Motion
+
+Things on a wall don't blink in and out; someone moves them. So in Moodloom a thing that changes place travels there.
+
+| Where | What moves | What it tells you |
+|---|---|---|
+| Opening a reference | The card grows into the viewer and shrinks back to its place | This is that one, and here is where it lives |
+| Changing the arrangement | Every card travels to its new spot | Nothing was lost, only sorted |
+| Changing tab | The yellow bead slides along the navigation | Where you were and where you are |
+| Present | One page follows the last | You're in a document with an order |
+
+- **At work, motion answers an action** and is over in under half a second. Nothing loops, pulses or drifts beside work somebody is concentrating on.
+- **On the landing page, motion tells the story** and the reader's scroll drives it: loose threads, then a wall, then a guide. Scroll stops, it stops.
+- **The spring is small.** Cards may overshoot a little as paper does; panels and dialogs don't.
+- **Less motion means less motion.** With the system setting on, things change place at once, the landing page is a still page with the same words, and animations wait for Play.
 
 ## Voice
 

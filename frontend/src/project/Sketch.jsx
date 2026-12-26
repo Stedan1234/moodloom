@@ -505,6 +505,13 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     if (pointers.current.size < 2 && pinch.current && !pinch.current.pan) pinch.current = null
     if (pinch.current?.pan) pinch.current = null
     if (pendingText.current) {
+      // Pressing somewhere else finishes the note you were writing.
+      if (textAt) {
+        pendingText.current = null
+        textOpened.current = 0
+        commitText()
+        return
+      }
       textOpened.current = Date.now()
       setTextAt(pendingText.current)
       pendingText.current = null

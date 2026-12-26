@@ -14,9 +14,7 @@ RUN npm ci --omit=dev
 COPY backend/ ./
 COPY --from=web /app/frontend/dist /app/frontend/dist
 # Uploads belong on a mounted volume; set UPLOADS_DIR to its path.
-RUN mkdir -p /data/uploads && chown -R node:node /data /app
 ENV UPLOADS_DIR=/data/uploads PORT=3001
-USER node
+RUN mkdir -p /data/uploads && chown node:node /data /data/uploads && chmod +x docker-start.sh
 EXPOSE 3001
-# Applies any new schema, then starts. Both are safe to run on every boot.
-CMD ["sh", "-c", "node src/db/migrate.js && node src/server.js"]
+CMD ["./docker-start.sh"]

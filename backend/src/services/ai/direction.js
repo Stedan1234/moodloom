@@ -245,7 +245,7 @@ export async function generateDirection({ project, categoryId = null, focus = ''
     .filter(Boolean)
     .join('\n\n');
 
-  const reply = await provider.complete({ system: SYSTEM_PROMPT, images, prompt, maxTokens: 2000 });
+  const reply = await provider.complete({ system: SYSTEM_PROMPT, images, prompt });
   const direction = validateDirection(reply.text, {
     allowedIds: sent.map((s) => s.id),
     allowedColors: digest.palette.map((s) => s.hex),

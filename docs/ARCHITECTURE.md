@@ -34,7 +34,7 @@ A board item stores where its file is (`file_key`, `thumb_key`), never a URL; UR
 
 ### Identity
 
-Accounts start anonymous: a row and a signed token, no email. Adding an email and password later ("saving" the account) is what makes it recoverable and able to join shared projects. The extension never creates an account; it is paired to the web app's account with a one-time code.
+Accounts start anonymous: a row and a signed session, no email. The web app holds it in an httpOnly cookie; the extension holds a bearer token. Adding an email and password later ("saving" the account) is what makes it recoverable and able to join shared projects. The extension never creates an account; it is paired to the web app's account with a one-time code.
 
 Tokens carry a version number. Changing or resetting the password, or "sign out everywhere", bumps it, which invalidates every token issued before.
 
@@ -52,17 +52,22 @@ Three tiers, cheapest first; full detail and measurements in [ai/REPORT.md](ai/R
 
 1. **Algorithms, no model.** Palette by k-means in CIELAB; a 230-number hand-built image descriptor for "more like this", grouping and thread suggestions.
 2. **Open pretrained model, optional.** CLIP via ONNX for search by description. Off by default.
-3. **Hosted language model, opt-in per project.** Direction notes. The server picks a diverse subset of references, sends them with the brief, validates the reply against a schema, and checks every cited reference id really was sent.
+3. **Hosted language model, opt-in per project.** Direction notes and the words of a brand guide, through Anthropic's SDK. The server picks a diverse subset of references, sends them with the brief, validates the reply against a schema, and checks every cited reference id really was sent.
 
 ## Web app (`frontend/src`)
 
-React 19, Vite, Tailwind 4. No routing or state library: a 50-line History-API router and component state are enough for a dozen screens. Heavy pieces (the PDF reader, the rich-text editor, each project tab) load on demand.
+React 19, Vite, Tailwind 4. No routing or state library: a 50-line History-API router and component state are enough for a dozen screens. Heavy pieces (three.js, the PDF reader, the Lottie player, the rich-text editor, each project tab) load on demand.
 
 | | |
 |---|---|
 | `api.js` | The only place that talks to the server. Creates the anonymous session on first use. |
-| `pages/` | Welcome, Home, Project (shell), Account, Shared (public), Invite, Reset, ShareTarget. |
-| `project/` | Board, ItemCard, ItemViewer, PdfReader, Notes, Brief, Direction, Sketch, BrandKit(+View), ShareDialog. |
+| `landing/` | The public front page. `loom.js` is the woven three.js scene; scroll position drives it. |
+| `learn/` | The films at `/learn`, recorded from the app itself by `tutorials/`. |
+| `pages/` | Home, Project (shell), Account, Shared (public), Invite, Reset, Verify, ShareTarget. |
+| `project/` | Board (the wall), Table, Compare, ItemCard, ItemViewer, PdfReader, Notes, Brief, Direction, Sketch, BrandKit (the guide's editor), ShareDialog. |
+| `guide/` | The brand guide's pages: one set of components for reading, presenting, sharing and PDF. |
+| `viewers/` | 3D and Lottie, and `still.js`, which draws the picture a card shows for them. |
+| `lib/motion.js` | Everything that travels: card to viewer, card to new place, the bead in the navigation. |
 | `ui.jsx`, `index.css` | Shared components and the design tokens. |
 
 Nothing received from the server is ever inserted as HTML. Notes are loaded through the editor's schema; video players are built from a validated id.
@@ -76,4 +81,6 @@ Manifest V3. A popup (pair, choose project and thread, save) and a service worke
 - **Cloud-based, not local-first; not open source.** Cross-device use and the paid tier depend on it. Data ownership is handled by ZIP export.
 - **Vectors in a Postgres array, compared in Node.** No pgvector dependency, which is painful to install on Windows. Fine up to a few thousand references per project; pgvector is the documented next step.
 - **Own sketch pad, not Excalidraw.** The library pulled in vulnerable transitive dependencies and 14 MB of fonts for a feature that needs a pen, a marker and text.
+- **View Transitions for movement, not an animation library.** The browser does the travelling; where it can't, or the person asked for less motion, the change simply happens.
+- **Stills are drawn by the browser.** Rendering 3D or Lottie on the server would mean running a headless browser there. The uploader's browser draws one picture and the server re-encodes it like any other upload.
 - **Files on local disk.** Simple and correct for one server. Object storage is the next step for scale; `lib/storage.js` is the seam.

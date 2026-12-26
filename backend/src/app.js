@@ -2,6 +2,7 @@ import 'express-async-errors'; // must load before any router with async handler
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
 import { config } from './config.js';
@@ -175,9 +176,14 @@ export function createApp() {
   if (config.frontendDist) {
     const csp = helmet.contentSecurityPolicy(appCsp());
     app.use(csp, express.static(config.frontendDist, { index: false, maxAge: '1h' }));
+    const page = fs
+      .readFileSync(path.join(config.frontendDist, 'index.html'), 'utf8')
+      .replace('content="/og.jpg"', `content="${config.appUrl}/og.jpg"`);
     app.get('*', csp, (req, res) => {
+      // A client's link or somebody's invitation has no place in a search engine.
+      if (/^\/(s|invite|reset|verify|p|account)(\/|$)/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(config.frontendDist, 'index.html'));
+      res.type('html').send(page);
     });
   }
 

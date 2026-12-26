@@ -10,6 +10,7 @@ const Project = lazy(() => import('./pages/Project'))
 const Account = lazy(() => import('./pages/Account'))
 const Shared = lazy(() => import('./pages/Shared'))
 const Invite = lazy(() => import('./pages/Invite'))
+const Learn = lazy(() => import('./learn/Learn'))
 const Reset = lazy(() => import('./pages/Reset'))
 const Verify = lazy(() => import('./pages/Verify'))
 const ShareTarget = lazy(() => import('./pages/ShareTarget'))
@@ -30,6 +31,7 @@ function Screen({ path, query }) {
   let m
   if ((m = match('/s/:token', path))) return <Shared token={m.token} />
   if ((m = match('/invite/:token', path))) return <Invite token={m.token} onSession={refresh} />
+  if ((m = match('/learn/:id?', path))) return <Learn id={m.id} />
   if (match('/reset', path)) return <Reset token={query.get('token') || ''} onSession={refresh} />
   if (match('/verify', path)) return <Verify token={query.get('token') || ''} />
   // Links emailed before the app had real paths.

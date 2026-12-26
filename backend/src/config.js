@@ -52,8 +52,10 @@ if (isProd && env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET is too short for production (need 32+ characters of real entropy).');
 }
 
-const publicBaseUrl = stripSlash(env.PUBLIC_BASE_URL || `http://localhost:${port}`);
-const appUrl = stripSlash(env.APP_URL || 'http://localhost:5173');
+// Render tells a service its own address, so a first deploy there works before
+// anyone has typed one in.
+const publicBaseUrl = stripSlash(env.PUBLIC_BASE_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${port}`);
+const appUrl = stripSlash(env.APP_URL || env.PUBLIC_BASE_URL || env.RENDER_EXTERNAL_URL || 'http://localhost:5173');
 
 if (isProd) {
   for (const [name, value] of [['PUBLIC_BASE_URL', publicBaseUrl], ['APP_URL', appUrl]]) {
@@ -127,6 +129,9 @@ export const config = Object.freeze({
     llmProvider,
     anthropicKey: env.ANTHROPIC_API_KEY || null,
     model: env.AI_MODEL || 'claude-sonnet-5-5',
+    // How hard the model thinks: low, medium or high. "none" leaves the
+    // setting out, for older models that don't take one.
+    effort: env.AI_EFFORT === 'none' ? null : env.AI_EFFORT || 'medium',
     embedder,
     clipModel: env.AI_CLIP_MODEL || 'Xenova/clip-vit-base-patch32',
     maxDirectionImages: int(env.AI_MAX_IMAGES, 10),

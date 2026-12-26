@@ -43,7 +43,7 @@ function Threads({ categories, items, active, onSelect, canEdit, onCreate, onRen
     return (
       <span key={key} className="relative group/tab shrink-0">
         <button
-          onClick={() => onSelect(key)}
+          onClick={() => !on && onSelect(key)}
           onDoubleClick={extra?.onRename}
           className={`flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full text-sm whitespace-nowrap border-[1.5px] transition-transform active:scale-95 ${
             on ? 'font-semibold' : 'border-transparent text-mute hover:text-ink hover:bg-paper/60'
@@ -79,11 +79,10 @@ function Threads({ categories, items, active, onSelect, canEdit, onCreate, onRen
             key={c.id}
             onSubmit={(e) => {
               e.preventDefault()
-              if (name.trim() && name.trim() !== c.name) onRename(c.id, name.trim())
-              setEditing(null)
+              e.currentTarget.elements[0].blur()
             }}
           >
-            <input autoFocus className="field !py-1 !w-44 !rounded-full text-sm" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} onBlur={() => setEditing(null)} aria-label="Category name" />
+            <input autoFocus className="field !py-1 !w-44 !rounded-full text-sm" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setEditing(null)} onBlur={() => { if (name.trim() && name.trim() !== c.name) onRename(c.id, name.trim()); setEditing(null) }} aria-label="Category name" />
           </form>
         ) : (
           tab(c.id, c.name, counts.get(c.id) || 0, threadFor(i), {
@@ -98,12 +97,10 @@ function Threads({ categories, items, active, onSelect, canEdit, onCreate, onRen
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              if (name.trim()) onCreate(name.trim())
-              setAdding(false)
-              setName('')
+              e.currentTarget.elements[0].blur()
             }}
           >
-            <input autoFocus className="field !py-1 !w-44 !rounded-full text-sm" placeholder="Name the thread" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} onBlur={() => { setAdding(false); setName('') }} aria-label="New category name" />
+            <input autoFocus className="field !py-1 !w-44 !rounded-full text-sm" placeholder="Name the thread" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setAdding(false)} onBlur={() => { if (name.trim()) onCreate(name.trim()); setAdding(false); setName('') }} aria-label="New category name" />
           </form>
         ) : (
           <button className="btn btn-quiet btn-sm shrink-0" onClick={() => { setAdding(true); setName('') }}>

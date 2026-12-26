@@ -23,13 +23,8 @@ services:
         value: "1"
       - key: ENFORCE_PLAN_LIMITS
         value: "true"
-      # Set these four by hand in the dashboard once you know the address:
-      - key: APP_URL
-        sync: false
-      - key: PUBLIC_BASE_URL
-        sync: false
-      - key: ALLOWED_ORIGINS
-        sync: false
+      # The address comes from Render itself. With your own domain, add APP_URL
+      # and PUBLIC_BASE_URL in the dashboard.
       - key: ANTHROPIC_API_KEY
         sync: false
 databases:

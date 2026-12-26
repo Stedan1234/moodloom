@@ -157,8 +157,14 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 .pdf-page canvas { display: block; width: 100%; height: auto; }
 .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; opacity: 1; forced-color-adjust: none; transform-origin: 0 0; }
 .textLayer span, .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer { --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); z-index: 0; }
+.textLayer > :not(.markedContent, .endOfContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.textLayer .markedContent { display: contents; }
 .textLayer ::selection { background: rgb(240 185 11 / 0.45); color: transparent; }
-.textLayer .endOfContent { display: none; }
+/* Stops a selection leaping to the end of the page when the pointer is
+   between two lines. PdfReader keeps it right behind the selected text. */
+.textLayer .endOfContent { display: none; position: absolute; inset: 0; z-index: 0; cursor: default; user-select: none; -webkit-user-select: none; }
+.textLayer.selecting .endOfContent { display: block; }
 
 /* ── motion ── */
 @keyframes pin-in { from { opacity: 0; transform: translateY(14px) scale(0.96) rotate(-1.2deg); } to { opacity: 1; transform: none; } }
@@ -221,6 +227,10 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 /* ── one thing becoming another (see lib/motion.js) ── */
 ::view-transition-group(*) { animation-duration: .42s; animation-timing-function: cubic-bezier(.25, 1, .35, 1); }
 ::view-transition-group(ml-hero) { animation-duration: .38s; animation-timing-function: cubic-bezier(.3, 1.1, .4, 1); }
+/* Only the things that move are lifted out of the page. The rest stays live
+   underneath, so a second click (renaming a thread, say) isn't swallowed. */
+html[data-moving="rearrange"], html[data-moving="slide"] { view-transition-name: none; }
+::view-transition { pointer-events: none; }
 ::view-transition-group(ml-bead) { animation-duration: .36s; animation-timing-function: cubic-bezier(.3, 1.45, .4, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
 ::view-transition-old(ml-hero), ::view-transition-new(ml-hero) { height: 100%; width: 100%; object-fit: cover; object-position: top; }

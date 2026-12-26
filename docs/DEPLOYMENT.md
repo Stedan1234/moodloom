@@ -2,7 +2,7 @@
 
 Moodloom deploys as **one web service and one PostgreSQL database**. The service runs the API, which also serves the built web app and the uploaded files.
 
-Nothing here has been run against a real host yet. The container file and the Render blueprint were written with care but are untested; expect to adjust small things on the first deploy.
+The container has been built and run for real, behind HTTPS, with a new database and a disk owned by root. The Render blueprint has not been run on Render itself; expect to adjust small things on the first deploy.
 
 ## What you need
 
@@ -25,14 +25,15 @@ Nothing here has been run against a real host yet. The container file and the Re
 | `TRUST_PROXY` | `1` on hosts that put a proxy in front (Render, Railway, Fly) |
 | `ENFORCE_PLAN_LIMITS` | `true` once you want free-plan limits to apply |
 | `SMTP_*`, `MAIL_FROM` | from a mail provider (Resend, Postmark, Brevo), so password resets arrive |
-| `ANTHROPIC_API_KEY` | optional; turns on direction notes |
+| `ANTHROPIC_API_KEY` | optional; turns on direction notes and guide drafting |
+| `AI_MODEL`, `AI_EFFORT` | optional; which model writes and how hard it thinks |
 
 ## With Render
 
 1. Push the repository to GitHub.
 2. In Render: **New → Blueprint**, pick the repository. `render.yaml` describes the service, database and disk.
-3. After the first deploy, set `APP_URL`, `PUBLIC_BASE_URL` and `ALLOWED_ORIGINS` to the address Render gave you (or your own domain) and redeploy.
-4. Open `/api/health`. Then open the site, start a board, save your account.
+3. It asks for `ANTHROPIC_API_KEY`: paste yours, or leave it empty and add it later. The first deploy uses the address Render gives it. When you add your own domain, set `APP_URL` and `PUBLIC_BASE_URL` to it.
+4. Open `/api/health`. Fill in the `SMTP_*` settings, or nobody can reset a password. Then open the site, start a board, save your account.
 
 ## With Docker anywhere
 
@@ -55,8 +56,8 @@ The container applies the schema on every start, then serves.
 
 ## Costs to expect
 
-A small web instance, a small database and a few GB of disk: roughly the price of a couple of coffees a month at the smallest tiers. Direction notes are billed by the AI provider per note; the free plan's five-a-month cap exists to bound that.
+A small web instance, a small database and a few GB of disk: check the host's current prices for its smallest paid tier, since free ones have no disk. Drafts are billed by the AI provider per note; the free plan's five-a-month cap exists to bound that.
 
 ## When one server stops being enough
 
-Move uploads to object storage (S3, R2) behind signed URLs; move rate limits and the job queue to Redis; run analysis in a separate worker; move vectors to pgvector. Each has a single seam in the code (`lib/storage.js`, `middleware/rateLimit.js`, `lib/jobs.js`, `services/ai/similarity.js`).
+Move uploads to object storage (S3, R2; the app already signs its file addresses); move rate limits and the job queue to Redis; run analysis in a separate worker; move vectors to pgvector. Each has a single seam in the code (`lib/storage.js`, `middleware/rateLimit.js`, `lib/jobs.js`, `services/ai/similarity.js`).

@@ -64,6 +64,10 @@ export default function PdfReader({ url, canQuote, onQuote }) {
           holder.appendChild(layer)
           const textLayer = new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport })
           await textLayer.render().catch(() => {})
+          const stop = document.createElement('div')
+          stop.className = 'endOfContent'
+          layer.append(stop)
+          layer.addEventListener('pointerdown', () => layer.classList.add('selecting'))
         }
 
         const first = await doc.getPage(1)
@@ -96,14 +100,30 @@ export default function PdfReader({ url, canQuote, onQuote }) {
     if (!canQuote) return
     function onSelect() {
       const sel = window.getSelection()
+      const layer = host.current?.querySelector('.textLayer.selecting')
+      if (layer && sel.rangeCount && !sel.isCollapsed) {
+        const end = sel.focusNode?.nodeType === 3 ? sel.focusNode.parentElement : null
+        const backwards = sel.getRangeAt(0).startContainer === sel.focusNode && sel.focusNode !== sel.anchorNode
+        if (end && end.parentElement === layer) layer.insertBefore(layer.querySelector('.endOfContent'), backwards ? end : end.nextSibling)
+      }
       const text = sel?.toString().replace(/\s+/g, ' ').trim()
       if (!text || text.length < 3 || !host.current?.contains(sel.anchorNode)) return setSelection(null)
       const pageEl = (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)?.closest('.pdf-page')
       const rect = sel.getRangeAt(0).getBoundingClientRect()
       setSelection({ text: text.slice(0, 4000), page: pageEl ? Number(pageEl.dataset.page) : null, top: rect.top, left: rect.left + rect.width / 2 })
     }
+    const onUp = () => host.current?.querySelectorAll('.textLayer.selecting').forEach((el) => {
+      el.classList.remove('selecting')
+      el.append(el.querySelector('.endOfContent'))
+    })
     document.addEventListener('selectionchange', onSelect)
-    return () => document.removeEventListener('selectionchange', onSelect)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
+    return () => {
+      document.removeEventListener('selectionchange', onSelect)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onUp)
+    }
   }, [canQuote])
 
   return (

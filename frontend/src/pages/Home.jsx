@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus, Search, UserRound, X } from 'lucide-react'
+import { CirclePlay, Plus, Search, UserRound, X } from 'lucide-react'
 import { api } from '../api'
 import { linkProps, navigate } from '../router'
 import { ErrorNote, Spinner, useAsync, useToast, Wordmark } from '../ui'
@@ -152,6 +152,10 @@ export default function Home() {
             <span className="hidden sm:inline">Search references</span>
             <kbd className="hidden md:inline text-xs text-mute ml-1">Ctrl K</kbd>
           </button>
+          <a className="btn btn-quiet" {...linkProps('/learn')} title="Short films of how it works">
+            <CirclePlay size={17} />
+            <span className="hidden sm:inline">How it works</span>
+          </a>
           <a className="btn btn-quiet" {...linkProps('/account')}>
             <UserRound size={17} />
             <span className="hidden sm:inline">{account.data?.displayName || account.data?.email || 'Account'}</span>
@@ -207,7 +211,7 @@ export default function Home() {
             <p className="text-mute mb-1">
               Give it the name you’d give the folder. It starts with four groupings you can rename, and everything you save for it lands on its own wall.
             </p>
-            <p className="text-mute">Type a name above and press Create.</p>
+            <p className="text-mute">Type a name above and press Create. Or <a {...linkProps('/learn/start')}>watch it done first</a>, it takes half a minute.</p>
           </div>
         )}
 

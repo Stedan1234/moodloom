@@ -1,0 +1,202 @@
+{
+ "start": {
+  "seconds": 29.6,
+  "steps": [
+   {
+    "t": 0.0,
+    "text": "A project starts with a name. Use the one you’d give the folder."
+   },
+   {
+    "t": 5.3,
+    "text": "Links go in the bar at the top. Paste one and Moodloom fetches its picture and title."
+   },
+   {
+    "t": 10.97,
+    "text": "Files can be dropped anywhere on the board, as many as you like."
+   },
+   {
+    "t": 15.81,
+    "text": "A screenshot you’ve copied pastes straight in with Ctrl or Cmd and V."
+   },
+   {
+    "t": 20.41,
+    "text": "Words count too. Add a line from an email or a call as a passage."
+   }
+  ]
+ },
+ "threads": {
+  "seconds": 36.6,
+  "steps": [
+   {
+    "t": 0.01,
+    "text": "Open a reference to see it large, with the colours Moodloom read in it."
+   },
+   {
+    "t": 4.74,
+    "text": "Say why it’s here while you still remember. In three weeks this is the useful part."
+   },
+   {
+    "t": 10.28,
+    "text": "Put it on a thread, which is a grouping with its own colour."
+   },
+   {
+    "t": 14.28,
+    "text": "The arrows take you through the wall, so sorting a batch is quick."
+   },
+   {
+    "t": 24.92,
+    "text": "Choose a thread to see only that. Anything you add while it’s selected lands on it."
+   },
+   {
+    "t": 30.45,
+    "text": "Double-click a thread to call it what you’d call it."
+   }
+  ]
+ },
+ "table": {
+  "seconds": 33.4,
+  "steps": [
+   {
+    "t": 0.0,
+    "text": "The wall is good for keeping. Switch to the table when you want to push things around."
+   },
+   {
+    "t": 5.74,
+    "text": "Lay it out by colour and the palette of the project shows itself."
+   },
+   {
+    "t": 10.07,
+    "text": "Back to threads. The yarn joins what belongs together."
+   },
+   {
+    "t": 13.67,
+    "text": "Drag anything anywhere. The arrangement is saved for everyone on the project."
+   },
+   {
+    "t": 18.8,
+    "text": "Hold Shift to pick several, then compare them side by side."
+   },
+   {
+    "t": 24.81,
+    "text": "Take the colour away to judge the values, or squint to see only the shapes."
+   }
+  ]
+ },
+ "brief": {
+  "seconds": 21.9,
+  "steps": [
+   {
+    "t": 0.0,
+    "text": "Drop the client’s PDF on the wall and read it here."
+   },
+   {
+    "t": 3.61,
+    "text": "Select the sentence that matters and pin it. It keeps its page number."
+   },
+   {
+    "t": 10.41,
+    "text": "The brief has a page of its own, for what was asked, who it’s for and what it can’t be."
+   },
+   {
+    "t": 16.21,
+    "text": "Add the words you keep coming back to. Direction and the guide both read them."
+   }
+  ]
+ },
+ "direction": {
+  "seconds": 27.0,
+  "steps": [
+   {
+    "t": 0.0,
+    "text": "When the wall is full, open Direction. It reads what you’ve pinned."
+   },
+   {
+    "t": 4.47,
+    "text": "First, the colours the references share, and how much of each. Click one to copy it."
+   },
+   {
+    "t": 10.07,
+    "text": "Then the words that keep turning up in the passages. Choose one to see where."
+   },
+   {
+    "t": 15.2,
+    "text": "References without a thread can be sorted for you. You name the groups, or ignore them."
+   },
+   {
+    "t": 21.01,
+    "text": "With an AI key and the switch on, it can also draft a note against your brief. It’s off until you say so."
+   }
+  ]
+ },
+ "sketch": {
+  "seconds": 30.0,
+  "steps": [
+   {
+    "t": 0.0,
+    "text": "Sketch is a pad for thinking with a pen. Start from a reference if you want to draw over it."
+   },
+   {
+    "t": 6.14,
+    "text": "Draw with the pen. A tablet’s pressure works too."
+   },
+   {
+    "t": 16.21,
+    "text": "Write a note where it belongs."
+   },
+   {
+    "t": 22.02,
+    "text": "Worth keeping? Pin it, and it joins the other references."
+   }
+  ]
+ },
+ "guide": {
+  "seconds": 44.1,
+  "steps": [
+   {
+    "t": 0.0,
+    "text": "Guide turns what you’ve decided into a brand guide. It offers to start from what’s already here."
+   },
+   {
+    "t": 6.4,
+    "text": "Colours, logos, fonts and your brief are in. The pages draw themselves on the right."
+   },
+   {
+    "t": 12.0,
+    "text": "Change anything on the left. Names, meanings and rules are yours to write."
+   },
+   {
+    "t": 16.94,
+    "text": "The parts still open are the ones with an empty dot. An empty part gets no page."
+   },
+   {
+    "t": 20.19,
+    "text": "Filled in, this one runs to thirty-odd pages. Read it through."
+   },
+   {
+    "t": 32.33,
+    "text": "Present shows one page at a time for the meeting. Save as PDF is next to it, for afterwards."
+   }
+  ]
+ },
+ "share": {
+  "seconds": 22.8,
+  "steps": [
+   {
+    "t": 0.0,
+    "text": "Showing the client? Open Share and create a view link."
+   },
+   {
+    "t": 4.95,
+    "text": "Choose what it shows. Your notes stay out unless you add them."
+   },
+   {
+    "t": 9.08,
+    "text": "This is what they see. No account needed, and nothing they can change."
+   },
+   {
+    "t": 16.77,
+    "text": "Turn a link off in the same place and it stops working at once."
+   }
+  ]
+ }
+}

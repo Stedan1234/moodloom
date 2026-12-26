@@ -5,6 +5,7 @@ import { useToast } from '../ui'
 import { itemLabel } from '../lib/util'
 import { arrange, boundsOf, gather, heightOf, lineUp, placeMissing } from '../lib/table'
 import { Body, useFontFace } from './ItemCard'
+import { createPortal } from 'react-dom'
 import Compare from './Compare'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -224,7 +225,8 @@ export default function Table({ projectId, items, visible, categories, threadOf,
 
   // ── hands ──
   function onDown(e) {
-    if (e.target.closest('[data-chrome]')) return
+    // Side by side opens over the page, but React still sends its events here.
+    if (e.target.closest('[data-chrome]') || !root.current.contains(e.target)) return
     const at = moveTo(e)
     pointers.current.set(e.pointerId, at)
     root.current.setPointerCapture?.(e.pointerId)
@@ -448,7 +450,7 @@ export default function Table({ projectId, items, visible, categories, threadOf,
         {canEdit && <button className="btn btn-quiet btn-icon !min-h-8 !w-8" onClick={undo} disabled={!undoable} title="Put it back (Ctrl/Cmd + Z)" aria-label="Undo the last move"><Undo2 size={15} /></button>}
       </div>
 
-      {comparing && <Compare items={comparing} onClose={() => setComparing(null)} />}
+      {comparing && createPortal(<Compare items={comparing} onClose={() => setComparing(null)} />, document.body)}
     </div>
   )
 }

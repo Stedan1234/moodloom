@@ -1,5 +1,32 @@
 # Changelog
 
+## 4.0 — December 2026
+
+From a place that holds references to one that carries them through to a finished guide.
+
+**New**
+- **Brand guide.** The brand kit is now a designed document: cover, contents, story, voice, logo, colour, type, layout, imagery, the brand in use, and a quick reference, in three styles. It fills itself from the board and the brief, checks its own colour contrast, presents full screen, prints to PDF and can be shared. With an AI key it can draft the words.
+- **The table.** Lay references out freely, or by thread, colour or shape. Yarn joins what shares a thread. Hold several side by side, in grey or out of focus.
+- **3D and motion files.** GLB models turn, in clay or wireframe; Lottie files play and scrub. TikTok and Instagram play beside YouTube and Vimeo, and a film can start at the second that matters.
+- **What the words keep returning to**, in Direction: the words your passages share.
+- **Photos** straight from a phone's camera to the board.
+- **A front page** that follows one project from loose threads to a guide.
+- **Eight short films** at `/learn`, recorded in the app itself, with captions and steps.
+- **Movement.** Cards open into the viewer, travel to new arrangements, and stay still for anyone who asked for less motion.
+- Link previews when Moodloom is shared; client links stay out of search engines.
+
+**Changed**
+- Sessions live in a cookie page scripts can't read. Older sessions move over by themselves.
+- File addresses are signed and expire.
+- Saved accounts confirm their email address.
+- AI requests go through Anthropic's own SDK, with room for models that think first, and say plainly when a key is refused.
+- The container copes with a disk that belongs to root, and a first deploy on Render needs no address typed in.
+
+**Fixed**
+- Selecting text in a PDF no longer runs on to the end of the page between lines.
+- A note being typed in Sketch is kept when you press elsewhere.
+- Renaming a thread is saved when you click away.
+
 ## 3.0 — November 2026
 
 The full product: identity, the AI layer, sharing, and everything around the board.

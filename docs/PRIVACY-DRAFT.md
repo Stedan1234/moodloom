@@ -14,9 +14,10 @@ Moodloom does not use advertising trackers or third-party analytics, and loads n
 ## Where it goes
 
 - Your data stays on Moodloom's server and database, with [hosting provider, region].
-- **AI direction notes are optional and off by default.** If a project's owner switches them on, then each time a note is requested, a selection of that project's references (reduced images, titles, notes, tags) and its brief are sent to Anthropic to write the note. Nothing is sent otherwise.
+- **AI drafting (direction notes, and the words of a brand guide) is optional and off by default.** If a project's owner switches it on, then each time a draft is asked for, a selection of that project's references (reduced images, titles, notes, tags), its brief and, for a guide, what the guide already says are sent to Anthropic to write it. Nothing is sent otherwise.
 - When you save a link, Moodloom's server fetches that page once to read its title and preview image.
-- Password-reset emails are sent through [mail provider].
+- YouTube, Vimeo, TikTok and Instagram players load from those companies when you press play or open such a reference, and they may set their own cookies.
+- Password-reset and address-confirmation emails are sent through [mail provider].
 
 ## Who can see your projects
 
@@ -34,4 +35,4 @@ The extension reads the address and title of the tab you choose to save, and the
 
 ## To be completed before launch
 
-Controller identity and contact; legal basis for each use; retention periods; international transfers; children; how to make a request or complaint; cookie statement (currently: none set).
+Controller identity and contact; legal basis for each use; retention periods; international transfers; children; how to make a request or complaint; cookie statement (currently: one, which keeps you logged in; embedded players may set their own).
