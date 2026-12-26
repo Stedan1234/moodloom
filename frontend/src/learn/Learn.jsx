@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Maximize2, Pause, Play } from 'lucide-react'
+import { Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { api } from '../api'
 import { linkProps, navigate, useLocation } from '../router'
 import { ToTop, Wordmark } from '../ui'
@@ -19,6 +19,17 @@ const FILMS = [
   ['share', 'Show the client', 'A link that shows what you choose and nothing else.'],
 ].map(([id, title, line], i) => ({ id, title, line, thread: i % 8, ...times[id] }))
 
+const VOICED = FILMS.some((f) => f.voice)
+
+// Sound is on until someone turns it off, and stays how they left it.
+const wantsSound = () => {
+  try {
+    return localStorage.getItem('moodloom_sound') !== 'off'
+  } catch {
+    return true
+  }
+}
+
 const seen = () => {
   try {
     return new Set(JSON.parse(localStorage.getItem('moodloom_films') || '[]'))
@@ -35,6 +46,7 @@ export default function Learn({ id }) {
   const [playing, setPlaying] = useState(false)
   const [ended, setEnded] = useState(false)
   const [watched, setWatched] = useState(seen)
+  const [sound, setSound] = useState(wantsSound)
   const video = useRef(null)
   const stage = useRef(null)
   const wantsPlay = useRef(false)
@@ -95,6 +107,12 @@ export default function Learn({ id }) {
       localStorage.setItem('moodloom_films', JSON.stringify([...list]))
     } catch { /* private window: it won't be remembered */ }
   }
+  const flipSound = () => {
+    setSound(!sound)
+    try {
+      localStorage.setItem('moodloom_sound', sound ? 'off' : 'on')
+    } catch { /* private window: it won't be remembered */ }
+  }
   const inApp = api.hasSession()
 
   return (
@@ -108,7 +126,7 @@ export default function Learn({ id }) {
       <main>
         <div className="lr-head">
           <h1>One project, start to finish.</h1>
-          <p>Eight short films, about {Math.round(FILMS.reduce((n, f) => n + f.seconds, 0) / 60)} minutes together. They’re recorded in Moodloom itself, with no sound, so watch them anywhere.</p>
+          <p>Eight short films, about {Math.round(FILMS.reduce((n, f) => n + f.seconds, 0) / 60)} minutes together. {VOICED ? 'They’re recorded in Moodloom itself. Listen, or turn the sound off and read along.' : 'They’re recorded in Moodloom itself, with no sound, so watch them anywhere.'}</p>
         </div>
 
         <div className="lr-room">
@@ -120,7 +138,7 @@ export default function Learn({ id }) {
                 src={`/films/${film.id}.mp4`}
                 poster={`/films/${film.id}.webp`}
                 playsInline
-                muted
+                muted={!sound}
                 preload="metadata"
                 onClick={toggle}
                 onPlay={() => { setPlaying(true); setEnded(false) }}
@@ -148,6 +166,9 @@ export default function Learn({ id }) {
               <button onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" />}</button>
               <Seam film={film} t={t} onSeek={seek} />
               <span className="tabular-nums">{clock(t)} / {clock(film.seconds)}</span>
+              {film.voice && (
+                <button onClick={flipSound} aria-label={sound ? 'Turn sound off' : 'Turn sound on'} title={sound ? 'Turn sound off' : 'Turn sound on'}>{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
+              )}
               <button onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current.requestFullscreen ? stage.current.requestFullscreen() : video.current.webkitEnterFullscreen?.())} aria-label="Full screen"><Maximize2 size={17} /></button>
             </div>
             <p className="lr-caption" key={`${film.id}-${step}`}>{film.steps[step].text}</p>
@@ -185,6 +206,7 @@ export default function Learn({ id }) {
             <div><dt>Working with someone</dt><dd>Share makes an invitation link that lets one person in, to view or to edit. Each reference has its own comments.</dd></div>
             <div><dt>Taking it with you</dt><dd>The menu at the top right of a project downloads everything in it as a zip.</dd></div>
           </dl>
+          {VOICED && <p className="hint mt-8">The voice in the films is generated with ElevenLabs.</p>}
         </section>
       </main>
     </div>
