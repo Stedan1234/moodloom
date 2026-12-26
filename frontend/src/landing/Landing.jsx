@@ -1,0 +1,297 @@
+import './landing.css'
+import { useEffect, useRef, useState } from 'react'
+import { api } from '../api'
+import { linkProps, navigate } from '../router'
+import { ErrorNote, Wordmark } from '../ui'
+import AuthDialog from '../AuthDialog'
+
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+
+function hasWebgl() {
+  try {
+    const c = document.createElement('canvas')
+    return Boolean(c.getContext('webgl2'))
+  } catch {
+    return false
+  }
+}
+
+// ── the scroll story ───────────────────────────────────────────────────
+// One canvas stays put while four chapters scroll past it. Without WebGL, or
+// for anyone who has asked for less motion, each chapter is a still picture
+// with its words beside it.
+function Story({ hero }) {
+  const [still] = useState(() => calm() || !hasWebgl())
+  const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
+  const root = useRef(null)
+  const canvas = useRef(null)
+  const flat = still || failed
+
+  useEffect(() => {
+    if (flat) return
+    let loom
+    let gone = false
+    const read = () => {
+      const box = root.current.getBoundingClientRect()
+      const v = clamp(-box.top / window.innerHeight, 0, 4)
+      if (loom) loom.chapter = v
+      root.current.style.setProperty('--dark', clamp((v - 2.35) / 0.4))
+      root.current.querySelectorAll('[data-chapter]').forEach((el) => {
+        const b = el.getBoundingClientRect()
+        const mid = (b.top + b.height / 2) / window.innerHeight - 0.5
+        el.firstElementChild.style.transform = `translateY(${mid * 60}px)`
+        // On a phone the words sit under the picture, so they go before they reach it.
+        el.firstElementChild.style.opacity = window.innerWidth < 860 ? clamp((el.firstElementChild.getBoundingClientRect().top / window.innerHeight - 0.27) / 0.12) : clamp(1.9 - Math.abs(mid) * 3.1)
+      })
+      return v
+    }
+    const move = (e) => e.pointerType === 'mouse' && loom?.point(e.clientX, e.clientY)
+    const size = () => loom?.resize()
+    let near = true
+    const awake = () => loom?.play(near && !document.hidden)
+    const io = new IntersectionObserver(([e]) => { near = e.isIntersecting; awake() })
+    read()
+    import('./loom')
+      .then(({ default: createLoom }) => {
+        if (gone) return
+        loom = createLoom(canvas.current, { onReady: () => !gone && setReady(true) })
+        loom.jump(read())
+        if (new URLSearchParams(window.location.search).has('still')) window.__loom = loom
+        io.observe(canvas.current)
+        window.addEventListener('pointermove', move, { passive: true })
+        window.addEventListener('resize', size)
+        document.addEventListener('visibilitychange', awake)
+      })
+      .catch(() => setFailed(true))
+    window.addEventListener('scroll', read, { passive: true })
+    return () => {
+      gone = true
+      io.disconnect()
+      window.removeEventListener('scroll', read)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('resize', size)
+      document.removeEventListener('visibilitychange', awake)
+      loom?.dispose()
+    }
+  }, [flat])
+
+  const chapters = [
+    <div key="0" className="l-hero">{hero}</div>,
+    <div key="1">
+      <h2>It never arrives in order.</h2>
+      <p>A screenshot at midnight. A sign you photographed from the bus. A PDF from the first call. By the time you sit down to design, half of it is in a folder called “refs new”.</p>
+    </div>,
+    <div key="2">
+      <h2>So give it one wall.</h2>
+      <p>Save from the browser, paste, drop, or send it from your phone. It goes straight to the project it’s for, and stays where you put it.</p>
+    </div>,
+    <div key="3">
+      <h2>Then see what it has in common.</h2>
+      <p>These references came from everywhere. Moodloom reads the colours in every one, and these four came out on top.</p>
+      <ul className="l-shades">
+        {[['#132831', 'navy'], ['#a74d2b', 'red'], ['#d19848', 'amber'], ['#e1ddcf', 'off-white']].map(([hex, name]) => <li key={hex}><i style={{ background: hex }} />{name}</li>)}
+      </ul>
+    </div>,
+  ]
+  return (
+    <section ref={root} className={`l-story ${flat ? 'is-flat' : ''}`}>
+      {!flat && <div className="l-stage" aria-hidden="true"><canvas ref={canvas} className={ready ? 'is-on' : ''} /></div>}
+      {chapters.map((c, i) => (
+        <div key={i} data-chapter={i} className="l-chapter">
+          {c}
+          {flat && <img src={`/landing/still-${i}.webp`} alt="" width="1200" height="900" loading={i ? 'lazy' : 'eager'} />}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+// ── the guide, pulled sideways ─────────────────────────────────────────
+const PAGES = [
+  ['g1', 'Cover', 1.15, 0], ['g10', 'Logo, section opener', 0.62, 12], ['g13', 'Clear space and smallest size', 0.9, -8], ['g14', 'What not to do to the logo', 0.72, 10],
+  ['g16', 'Palette with print values', 1.1, -4], ['g18', 'Which colours can sit on which', 0.7, 12], ['g20', 'Headline typeface', 0.95, -8], ['g23', 'Grid for page, poster and phone', 0.66, 11],
+  ['g30', 'Website and phone', 1.1, -3], ['g33', 'Packaging', 0.8, 9], ['g32', 'Posters', 0.95, -8], ['g34', 'Shopfront', 0.85, 6],
+]
+function GuideRun() {
+  const root = useRef(null)
+  const track = useRef(null)
+  const head = useRef(null)
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 860px)')
+    const pages = [...track.current.children]
+    const read = () => {
+      if (!wide.matches || calm()) {
+        track.current.style.transform = ''
+        head.current.style.opacity = ''
+        root.current.style.height = ''
+        return
+      }
+      const run = track.current.scrollWidth - window.innerWidth
+      root.current.style.height = `${run + window.innerHeight}px`
+      const p = clamp(-root.current.getBoundingClientRect().top / Math.max(1, run))
+      track.current.style.transform = `translate3d(${-p * run}px,0,0)`
+      head.current.style.opacity = clamp(1 - p * 9)
+      pages.forEach((el, i) => {
+        const b = el.getBoundingClientRect()
+        const at = (b.left + b.width / 2) / window.innerWidth - 0.5
+        // Smaller pages hang further back, so they move a little slower.
+        if (Math.abs(at) < 1.4) el.firstElementChild.style.transform = `translate3d(${at * (1.2 - (PAGES[i]?.[2] || 1)) * 130}px,0,0)`
+      })
+    }
+    read()
+    window.addEventListener('scroll', read, { passive: true })
+    window.addEventListener('resize', read)
+    return () => {
+      window.removeEventListener('scroll', read)
+      window.removeEventListener('resize', read)
+    }
+  }, [])
+  return (
+    <section ref={root} className="l-run">
+      <div className="l-run-in">
+        <div className="l-run-head" ref={head}>
+          <h2>And leave with a brand guide.</h2>
+          <p>Thirty-seven pages from the same project, set in its own typefaces and colours. Present it, share a link, or save the PDF.</p>
+        </div>
+        <div className="l-track" ref={track} tabIndex={0} aria-label="Pages from a finished brand guide">
+          {PAGES.map(([src, alt, scale, dy]) => (
+            <figure key={src} style={{ '--s': scale, '--dy': `${dy}vh` }}>
+              <div><img src={`/landing/${src}.webp`} alt={alt} loading="lazy" width="1100" height="619" /></div>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ── what a wall can hold ───────────────────────────────────────────────
+const HOLDS = [
+  ['Pictures', 'Colours read, similar ones found'],
+  ['Typefaces', 'Shown set, not as a file name'],
+  ['PDFs', 'Readable on the board'],
+  ['Films', 'With the second you meant'],
+  ['3D and motion', 'Turn it, play it'],
+  ['Pages from the web', 'One press from the browser'],
+  ['Things people said', 'As quotes, with who said them'],
+]
+function Holds() {
+  return (
+    <section className="l-holds">
+      <h2>What goes on the wall</h2>
+      <ul>
+        {HOLDS.map(([what, how], i) => (
+          <li key={what} style={{ '--c': ['#d9a300', '#c4472e', '#2f5fa8', '#5e8b3a', '#b5578a', '#d9793a', '#6a5aa0'][i] }}>
+            <span className="display">{what}</span>
+            <svg viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12 C40 0 60 24 100 12 S160 0 200 12 S260 24 300 12 S360 0 400 12" pathLength="1" /></svg>
+            <p>{how}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function BigMark() {
+  const ref = useRef(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setOn(true), { threshold: 0.45 })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <svg ref={ref} viewBox="0 0 32 32" className={`l-mark ${on ? 'is-on' : ''}`} aria-hidden="true" fill="none" strokeWidth="4.2" strokeLinecap="round">
+      <g stroke="#fcfcfa" className="l-warp"><path pathLength="1" d="M8 4v24" /><path pathLength="1" d="M16 4v24" /><path pathLength="1" d="M24 4v24" /></g>
+      <path pathLength="1" className="l-weft" d="M2 16C6 6 10 6 16 16s10 10 14 0" stroke="#f0b90b" />
+      <path className="l-over" stroke="#fcfcfa" d="M8 4v8.2M8 19.5V28M16 4v24M24 4v8.5M24 19.8V28" />
+      <path className="l-over" d="M12.6 10.4c1.2 1.6 2.2 3.4 3.4 5.6s2.3 4 3.5 5.6" stroke="#f0b90b" strokeLinecap="butt" />
+    </svg>
+  )
+}
+
+export default function Landing({ onSession, next }) {
+  const [auth, setAuth] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  async function start() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.start()
+      onSession()
+      window.scrollTo(0, 0)
+      if (next) navigate(next, { replace: true })
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+  const startButton = <button className="btn btn-weld l-start" onClick={start} disabled={busy}>{busy ? 'Setting up…' : 'Start a board'}</button>
+
+  return (
+    <div className="landing">
+      <header className="l-top">
+        <Wordmark />
+        <nav>
+          <a {...linkProps('/learn')} className="btn btn-quiet">How it works</a>
+          <button className="btn btn-quiet" onClick={() => setAuth(true)}>Log in</button>
+        </nav>
+      </header>
+      <main>
+        <Story
+          hero={
+            <>
+              <h1>Everything for the project, already on the wall.</h1>
+              <p>Moodloom keeps a project’s references, notes and decisions together, from the first screenshot to the finished brand guide.</p>
+              <div className="l-act">
+                {startButton}
+                <span className="hint">No sign-up. Save your account when there’s something worth keeping.</span>
+              </div>
+              <ErrorNote>{error}</ErrorNote>
+            </>
+          }
+        />
+        <GuideRun />
+        <Holds />
+        <section className="l-word">
+          <h2>It holds the work. It doesn’t do it for you.</h2>
+          <div>
+            <p>The designing stays in Figma, Illustrator, Blender, on paper. Moodloom is for the thinking around it: what you collected, why, and what you decided.</p>
+            <p>There’s AI if you want a second read. It works from your own references and says which ones. It never makes images, it’s off until you switch it on for a project, and anything it drafts is marked until you’ve checked it.</p>
+          </div>
+        </section>
+        <section className="l-end">
+          <BigMark />
+          <h2>Start with the thing you saved this morning.</h2>
+          <div className="l-act">
+            {startButton}
+            <a {...linkProps('/learn')} className="l-link">Watch how it works</a>
+          </div>
+          <p>Free to start. No card.</p>
+          <ErrorNote>{error}</ErrorNote>
+        </section>
+      </main>
+      <footer className="l-foot">
+        <span>Moodloom, made by Stedan.</span>
+        <button className="underline" onClick={() => setAuth(true)}>Log in to an account</button>
+      </footer>
+      {auth && (
+        <AuthDialog
+          mode="login"
+          allowSave={false}
+          onClose={() => setAuth(false)}
+          onDone={() => {
+            setAuth(false)
+            onSession()
+            window.scrollTo(0, 0)
+            if (next) navigate(next, { replace: true })
+          }}
+        />
+      )}
+    </div>
+  )
+}

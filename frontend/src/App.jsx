@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from './api'
 import { match, navigate, useLocation } from './router'
 import { Spinner, ToastProvider } from './ui'
-import Welcome from './pages/Welcome'
+import Landing from './landing/Landing'
 import Home from './pages/Home'
 
 // Everything past the first two screens loads when it's needed.
@@ -39,7 +39,7 @@ function Screen({ path, query }) {
     // Deep links (a project, a share from the phone) land on the welcome
     // screen first; after starting or logging in they carry on to where
     // they were going.
-    return <Welcome key={sessionKey} onSession={refresh} next={path === '/' ? null : path + window.location.search} />
+    return <Landing key={sessionKey} onSession={refresh} next={path === '/' ? null : path + window.location.search} />
   }
   if ((m = match('/p/:id/:tab?', path))) return <Project key={`${m.id}-${sessionKey}`} projectId={m.id} tab={m.tab || 'board'} openItemId={query.get('item')} />
   if (match('/account', path)) return <Account key={sessionKey} onSession={refresh} />
