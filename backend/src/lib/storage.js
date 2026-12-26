@@ -29,8 +29,30 @@ export function filePath(key) {
   return path.join(config.uploadsDir, key);
 }
 
-export function publicUrl(key) {
-  return `${config.publicBaseUrl}/uploads/${key}`;
+// Links to stored files are signed and expire, so an address that leaks (a
+// forwarded screenshot, browser history, a proxy log) stops working by itself.
+// Expiry is rounded to a fixed window: everyone asking within the same twelve
+// hours gets the same address, which keeps browser caching useful and stops
+// the board's polling from seeing a "changed" URL every five seconds.
+const URL_WINDOW_S = 12 * 60 * 60;
+const urlKey = crypto.createHmac('sha256', config.jwtSecret).update('moodloom upload urls v1').digest();
+
+function signature(key, expires) {
+  return crypto.createHmac('sha256', urlKey).update(`${key}:${expires}`).digest('base64url').slice(0, 32);
+}
+
+export function publicUrl(key, now = Date.now()) {
+  // Between 12 and 24 hours from now, depending on where in the window we are.
+  const expires = (Math.floor(now / 1000 / URL_WINDOW_S) + 2) * URL_WINDOW_S;
+  return `${config.publicBaseUrl}/uploads/${key}?e=${expires}&s=${signature(key, expires)}`;
+}
+
+export function verifyUrl(key, expires, given, now = Date.now()) {
+  if (!isValidKey(key) || !/^\d{9,12}$/.test(String(expires)) || typeof given !== 'string') return false;
+  if (Number(expires) * 1000 < now) return false;
+  const expected = Buffer.from(signature(key, expires));
+  const actual = Buffer.from(given);
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
 export async function save(key, buffer) {

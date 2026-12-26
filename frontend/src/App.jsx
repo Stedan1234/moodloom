@@ -11,6 +11,7 @@ const Account = lazy(() => import('./pages/Account'))
 const Shared = lazy(() => import('./pages/Shared'))
 const Invite = lazy(() => import('./pages/Invite'))
 const Reset = lazy(() => import('./pages/Reset'))
+const Verify = lazy(() => import('./pages/Verify'))
 const ShareTarget = lazy(() => import('./pages/ShareTarget'))
 
 function Screen({ path, query }) {
@@ -30,6 +31,7 @@ function Screen({ path, query }) {
   if ((m = match('/s/:token', path))) return <Shared token={m.token} />
   if ((m = match('/invite/:token', path))) return <Invite token={m.token} onSession={refresh} />
   if (match('/reset', path)) return <Reset token={query.get('token') || ''} onSession={refresh} />
+  if (match('/verify', path)) return <Verify token={query.get('token') || ''} />
   // Links emailed before the app had real paths.
   if (path === '/' && query.get('reset_token')) return <Reset token={query.get('reset_token')} onSession={refresh} />
 

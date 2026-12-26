@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { pool, withTransaction } from '../db/pool.js';
 import { config } from '../config.js';
-import { signToken, requireAuth } from '../middleware/auth.js';
+import { requireAuth, sendSession, clearSession } from '../middleware/auth.js';
 import { authLimiter } from '../middleware/rateLimit.js';
 import { HttpError } from '../lib/errors.js';
 import { parse, z, newPasswordSchema, text } from '../lib/validate.js';
@@ -22,6 +22,7 @@ accountRouter.get('/', async (req, res) => {
     email: req.user.email,
     displayName: req.user.display_name,
     claimed: Boolean(req.user.email),
+    emailVerified: Boolean(req.user.email_verified_at),
     plan: req.user.plan,
     planLabel: limits.label,
     limitsEnforced: config.plans.enforce,
@@ -68,7 +69,7 @@ accountRouter.post('/password', authLimiter, async (req, res) => {
     'UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2 RETURNING id, token_version',
     [hash, req.userId]
   );
-  res.json({ token: signToken(updated.rows[0]) });
+  sendSession(req, res, updated.rows[0]);
 });
 
 // POST /account/logout-all — every token already issued stops working,
@@ -79,7 +80,7 @@ accountRouter.post('/logout-all', async (req, res) => {
     [req.userId]
   );
   await pool.query('DELETE FROM pairing_codes WHERE user_id = $1', [req.userId]);
-  res.json({ token: signToken(updated.rows[0]) });
+  sendSession(req, res, updated.rows[0]);
 });
 
 // GET /account/export — everything the account owns, as one ZIP.
@@ -104,5 +105,6 @@ accountRouter.delete('/', authLimiter, async (req, res) => {
     return files.rows.flatMap((r) => [r.storage_key, r.thumb_key]);
   });
   await storage.removeMany(keys);
+  clearSession(res);
   res.status(204).send();
 });

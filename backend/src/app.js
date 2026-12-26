@@ -8,6 +8,7 @@ import { config } from './config.js';
 import { pool } from './db/pool.js';
 import { HttpError } from './lib/errors.js';
 import { apiLimiter } from './middleware/rateLimit.js';
+import { verifyUrl } from './lib/storage.js';
 import { INLINE_EXTENSIONS } from './services/files.js';
 import { authRouter } from './routes/auth.js';
 import { accountRouter } from './routes/account.js';
@@ -22,9 +23,10 @@ import { projectSharingRouter, publicSharingRouter } from './routes/sharing.js';
 
 function corsOptions() {
   // The web app's origin(s) come from ALLOWED_ORIGINS. The browser extension
-  // calls from chrome-extension://<id>, allowed generically: this API has no
-  // cookies or other ambient credentials to hand over, only bearer tokens a
-  // caller already holds, so allowing the scheme grants nothing by itself.
+  // calls from chrome-extension://<id>, allowed generically: cross-origin
+  // callers authenticate with a bearer token they already hold. The web app's
+  // session cookie is never usable from another origin, because credentials
+  // are not allowed here and middleware/auth.js checks where writes come from.
   return {
     origin(origin, callback) {
       if (!origin) return callback(null, true); // curl, same-origin, server-to-server
@@ -113,13 +115,20 @@ export function createApp() {
   app.use(
     '/uploads',
     cors(),
+    (req, res, next) => {
+      const key = req.path.slice(1);
+      if (verifyUrl(key, req.query.e, req.query.s)) return next();
+      res.status(404).json({ error: 'Not found' });
+    },
     express.static(config.uploadsDir, {
       dotfiles: 'ignore',
       index: false,
       fallthrough: false,
-      maxAge: '365d',
-      immutable: true,
+      cacheControl: false,
       setHeaders(res, filePath) {
+        // The bytes behind a key never change, but the address expires within
+        // a day, and shared caches have no business keeping client work.
+        res.setHeader('Cache-Control', 'private, max-age=86400, immutable');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
         const ext = path.extname(filePath).slice(1).toLowerCase();

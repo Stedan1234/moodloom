@@ -1,6 +1,6 @@
 {
   "name": "moodloom-backend",
-  "version": "3.0.2",
+  "version": "4.0.0",
   "description": "Moodloom API: projects, references, analysis, AI direction, sharing",
   "type": "module",
   "main": "src/server.js",
@@ -36,5 +36,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "overrides": {
+    "minimatch": "^11.0.27"
   }
 }

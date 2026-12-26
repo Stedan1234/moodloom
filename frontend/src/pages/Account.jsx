@@ -78,7 +78,7 @@ export default function Account({ onSession }) {
 
   async function logout() {
     if (!a.claimed && !window.confirm('This account has no email or password, so logging out means you can’t get back to its projects. Log out anyway?')) return
-    api.logout()
+    await api.logout()
     onSession()
     navigate('/', { replace: true })
   }
@@ -94,7 +94,15 @@ export default function Account({ onSession }) {
         <div className="sheet px-5 sm:px-8">
           <Row title="You" hint={a.claimed ? null : 'Not saved yet. This account exists only in this browser.'}>
             {a.claimed ? (
-              <p className="mb-4">Signed in as <strong>{a.email}</strong></p>
+              <div className="mb-4">
+                <p>Signed in as <strong>{a.email}</strong></p>
+                {!a.emailVerified && (
+                  <p className="hint mt-1">
+                    That address isn’t confirmed yet. Open the link we emailed you, or{' '}
+                    <button className="underline" onClick={async () => { try { await api.resendVerification(); toast('Sent. The link works for three days.') } catch (err) { toast(err.message, 'error') } }}>send a new one</button>.
+                  </p>
+                )}
+              </div>
             ) : (
               <div className="bg-weld-soft rounded-lg p-4 mb-4">
                 <p className="mb-3">Add an email and password to open your projects on other devices, accept invitations, and get back in if this browser forgets you.</p>
@@ -165,7 +173,7 @@ export default function Account({ onSession }) {
           }}
         />
       )}
-      {deleting && <DeleteAccount claimed={a.claimed} onClose={() => setDeleting(false)} onDone={() => { api.logout(); onSession(); navigate('/', { replace: true }) }} />}
+      {deleting && <DeleteAccount claimed={a.claimed} onClose={() => setDeleting(false)} onDone={async () => { await api.logout(); onSession(); navigate('/', { replace: true }) }} />}
     </div>
   )
 }

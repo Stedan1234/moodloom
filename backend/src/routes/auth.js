@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
 import { pool } from '../db/pool.js';
 import { config } from '../config.js';
-import { signToken, requireAuth } from '../middleware/auth.js';
+import { signToken, requireAuth, sendSession, clearSession, isWebClient, userFromRequest } from '../middleware/auth.js';
 import { authLimiter, pairLimiter, resetLimiter } from '../middleware/rateLimit.js';
 import { sendMail } from '../services/mailer.js';
 import { HttpError } from '../lib/errors.js';
@@ -28,9 +29,73 @@ export function hashToken(token) {
  * without signing up.
  */
 authRouter.post('/anonymous', authLimiter, async (req, res) => {
+  if (isWebClient(req)) {
+    // This browser already holds a working session cookie (its local storage
+    // was cleared, say): carry on with that account instead of losing it.
+    const { user } = await userFromRequest(req);
+    if (user) return sendSession(req, res, user);
+  }
   const result = await pool.query('INSERT INTO users DEFAULT VALUES RETURNING id, token_version');
-  res.status(201).json({ token: signToken(result.rows[0]) });
+  sendSession(req, res, result.rows[0], 201);
 });
+
+/**
+ * POST /auth/session
+ * Moves a browser that still holds a bearer token (Moodloom 3 kept it in
+ * local storage) on to the cookie.
+ */
+authRouter.post('/session', requireAuth, (req, res) => sendSession(req, res, req.user));
+
+// POST /auth/logout — this browser only; "sign out everywhere" is under /account.
+authRouter.post('/logout', (req, res) => {
+  clearSession(res);
+  res.status(204).send();
+});
+
+const VERIFY_TTL = '3d';
+
+// The link carries a signed statement ("this account, this address"), so
+// there is nothing to store, and changing the address voids older links.
+async function sendVerification(user, email) {
+  const token = jwt.sign({ purpose: 'verify-email', uid: user.id, email }, config.jwtSecret, { expiresIn: VERIFY_TTL, algorithm: 'HS256' });
+  try {
+    await sendMail({
+      to: email,
+      subject: 'Confirm your email for Moodloom',
+      text:
+        `This address was used to save a Moodloom account.\n\n` +
+        `Open this link to confirm it's yours (valid for 3 days):\n` +
+        `${config.appUrl}/verify?token=${token}\n\n` +
+        `If that wasn't you, ignore this email.`,
+    });
+  } catch (err) {
+    console.error('Failed to send confirmation email:', err.message);
+  }
+}
+
+authRouter.post('/resend-verification', requireAuth, resetLimiter, async (req, res) => {
+  if (!req.user.email) throw new HttpError(400, 'Save your account with an email first.', 'CLAIM_REQUIRED');
+  if (!req.user.email_verified_at) await sendVerification(req.user, req.user.email);
+  res.json({ ok: true });
+});
+
+authRouter.post('/verify-email', resetLimiter, async (req, res) => {
+  const { token } = parse(z.object({ token: z.string({ error: 'token is required' }).min(1).max(2000) }), req.body);
+  let claim = null;
+  try {
+    claim = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+  } catch {
+    /* handled below */
+  }
+  const updated =
+    claim?.purpose === 'verify-email' &&
+    (await pool.query('UPDATE users SET email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $1 AND email = $2 RETURNING id', [claim.uid, claim.email]));
+  if (!updated || updated.rows.length === 0) {
+    throw new HttpError(400, 'This link is invalid or has expired. Send a new one from your account page.', 'BAD_VERIFY_TOKEN');
+  }
+  res.json({ ok: true });
+});
+
 
 /**
  * POST /auth/claim
@@ -48,6 +113,7 @@ authRouter.post('/claim', requireAuth, authLimiter, async (req, res) => {
     if (err.code === '23505') throw new HttpError(409, 'An account with this email already exists', 'EMAIL_TAKEN');
     throw err;
   }
+  await sendVerification(req.user, email);
   res.json({ ok: true, email });
 });
 
@@ -66,7 +132,7 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   if (!user || !user.password_hash || !valid) {
     throw new HttpError(401, 'Invalid email or password', 'BAD_CREDENTIALS');
   }
-  res.json({ token: signToken(user) });
+  sendSession(req, res, user);
 });
 
 const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -129,11 +195,11 @@ authRouter.post('/reset-password', resetLimiter, async (req, res) => {
   const userId = consumed.rows[0].user_id;
   const passwordHash = await bcrypt.hash(password, 10);
   const updated = await pool.query(
-    'UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2 RETURNING id, token_version',
+    'UPDATE users SET password_hash = $1, token_version = token_version + 1, email_verified_at = COALESCE(email_verified_at, now()) WHERE id = $2 RETURNING id, token_version',
     [passwordHash, userId]
   );
   await pool.query('DELETE FROM password_reset_tokens WHERE user_id = $1', [userId]);
-  res.json({ token: signToken(updated.rows[0]) });
+  sendSession(req, res, updated.rows[0]);
 });
 
 // Unambiguous alphabet (no 0/O, 1/I/L) so a code can be read aloud or typed

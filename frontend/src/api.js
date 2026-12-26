@@ -1,7 +1,6 @@
 // API client. One origin: in development Vite proxies /api and /uploads to
 // the backend, in production the backend serves this app itself.
 const API = (import.meta.env.VITE_API_BASE || '') + '/api'
-const TOKEN_KEY = 'moodloom_token'
 
 export class ApiError extends Error {
   constructor(message, status, code) {
@@ -11,54 +10,64 @@ export class ApiError extends Error {
   }
 }
 
-export const session = {
-  get token() {
+// The session itself is an httpOnly cookie this code can't read. All that is
+// kept here is a flag saying "this browser has signed in", so the first paint
+// knows whether to show the front door or the projects.
+const FLAG_KEY = 'moodloom_session'
+const LEGACY_TOKEN_KEY = 'moodloom_token'
+let signedIn = false
+const store = {
+  get: (key) => {
     try {
-      return localStorage.getItem(TOKEN_KEY)
+      return localStorage.getItem(key)
     } catch {
       return null
     }
   },
-  set(token) {
+  set: (key, value) => {
     try {
-      localStorage.setItem(TOKEN_KEY, token)
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
     } catch {
-      /* private mode: the session lasts for this page only */
+      /* storage is blocked: the flag lasts for this page only */
     }
-    memoryToken = token
-  },
-  clear() {
-    try {
-      localStorage.removeItem(TOKEN_KEY)
-    } catch {
-      /* nothing to clear */
-    }
-    memoryToken = null
   },
 }
-let memoryToken = null
-const currentToken = () => session.token || memoryToken
+function markSignedIn(yes) {
+  signedIn = yes
+  store.set(FLAG_KEY, yes ? '1' : null)
+}
+const hasSession = () => signedIn || Boolean(store.get(FLAG_KEY)) || Boolean(store.get(LEGACY_TOKEN_KEY))
 
-let creating = null
+// The header marks a request as coming from this app. Another site can't add
+// it without permission, which is what stops it from using the cookie.
+const CLIENT = { 'X-Moodloom-Client': 'web' }
+
+let starting = null
 // Accounts are anonymous until someone chooses to save theirs, so the first
 // call that needs one makes it. Shared promise: ten parallel calls on first
 // load must not create ten accounts.
-async function ensureToken() {
-  const existing = currentToken()
-  if (existing) return existing
-  if (!creating) {
-    creating = fetch(`${API}/auth/anonymous`, { method: 'POST' })
-      .then(async (res) => {
-        if (!res.ok) throw new ApiError('Moodloom could not start a session. Is the server running?', res.status)
-        const data = await res.json()
-        session.set(data.token)
-        return data.token
-      })
-      .finally(() => {
-        creating = null
-      })
+async function ensureSession() {
+  const legacy = store.get(LEGACY_TOKEN_KEY)
+  if (!legacy && hasSession()) return
+  if (!starting) {
+    starting = (async () => {
+      if (legacy) {
+        // Moodloom 3 kept the token itself in local storage. Trade it in.
+        const res = await fetch(`${API}/auth/session`, { method: 'POST', headers: { ...CLIENT, Authorization: `Bearer ${legacy}` } })
+        if (res.ok || res.status === 401) store.set(LEGACY_TOKEN_KEY, null)
+        // An expired one is left to the next call, which reports it properly.
+        markSignedIn(true)
+        return
+      }
+      const res = await fetch(`${API}/auth/anonymous`, { method: 'POST', headers: CLIENT })
+      if (!res.ok) throw new ApiError('Moodloom could not start a session. Is the server running?', res.status)
+      markSignedIn(true)
+    })().finally(() => {
+      starting = null
+    })
   }
-  return creating
+  return starting
 }
 
 async function readError(res) {
@@ -67,8 +76,8 @@ async function readError(res) {
 }
 
 async function request(path, { method = 'GET', body, auth = true, form } = {}) {
-  const headers = {}
-  if (auth) headers.Authorization = `Bearer ${await ensureToken()}`
+  const headers = { ...CLIENT }
+  if (auth) await ensureSession()
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   let res
   try {
@@ -77,9 +86,9 @@ async function request(path, { method = 'GET', body, auth = true, form } = {}) {
     throw new ApiError('Can’t reach Moodloom. Check your connection, or that the server is running.', 0, 'NETWORK')
   }
   if (res.status === 401 && auth) {
-    // The stored token no longer verifies (signed out everywhere, password
+    // The session no longer verifies (signed out everywhere, password
     // changed elsewhere). Drop it and tell the app, which decides what to show.
-    session.clear()
+    markSignedIn(false)
     window.dispatchEvent(new Event('moodloom:signed-out'))
     throw new ApiError('You’ve been signed out. Log in again to carry on.', 401, 'SIGNED_OUT')
   }
@@ -94,10 +103,11 @@ const patch = (path, body) => request(path, { method: 'PATCH', body })
 const put = (path, body) => request(path, { method: 'PUT', body })
 const del = (path, body) => request(path, { method: 'DELETE', body })
 
-// Downloads go through fetch (the token lives in a header, not a cookie),
-// then are handed to the browser as a file.
+// Downloads go through fetch so a refusal can be shown as a message, then are
+// handed to the browser as a file.
 async function download(path, fallbackName) {
-  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${await ensureToken()}` } })
+  await ensureSession()
+  const res = await fetch(`${API}${path}`, { headers: CLIENT })
   if (!res.ok) throw await readError(res)
   const name = /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') || '')?.[1] || fallbackName
   const url = URL.createObjectURL(await res.blob())
@@ -111,31 +121,37 @@ async function download(path, fallbackName) {
 }
 
 export const api = {
-  hasSession: () => Boolean(currentToken()),
-  start: ensureToken,
+  hasSession,
+  start: ensureSession,
 
   // account
   account: () => get('/account'),
   updateAccount: (displayName) => patch('/account', { displayName }),
   claim: (email, password) => post('/auth/claim', { email, password }),
   login: async (email, password) => {
-    const data = await request('/auth/login', { method: 'POST', body: { email, password }, auth: false })
-    session.set(data.token)
+    await request('/auth/login', { method: 'POST', body: { email, password }, auth: false })
+    markSignedIn(true)
   },
   forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
   resetPassword: async (token, password) => {
-    const data = await request('/auth/reset-password', { method: 'POST', body: { token, password }, auth: false })
-    session.set(data.token)
+    await request('/auth/reset-password', { method: 'POST', body: { token, password }, auth: false })
+    markSignedIn(true)
   },
   changePassword: async (currentPassword, newPassword) => {
-    const data = await post('/account/password', { currentPassword, newPassword })
-    session.set(data.token)
+    await post('/account/password', { currentPassword, newPassword })
+    markSignedIn(true)
   },
   logoutEverywhere: async () => {
-    const data = await post('/account/logout-all')
-    session.set(data.token)
+    await post('/account/logout-all')
+    markSignedIn(true)
   },
-  logout: () => session.clear(),
+  logout: async () => {
+    // Even if the server can't be reached, this browser stops acting signed in.
+    await request('/auth/logout', { method: 'POST', auth: false }).catch(() => {})
+    markSignedIn(false)
+  },
+  verifyEmail: (token) => request('/auth/verify-email', { method: 'POST', body: { token }, auth: false }),
+  resendVerification: () => post('/auth/resend-verification'),
   deleteAccount: (password) => del('/account', { password, confirm: 'DELETE' }),
   exportAccount: () => download('/account/export', 'moodloom-export.zip'),
   pairingCode: () => post('/auth/pairing-code'),

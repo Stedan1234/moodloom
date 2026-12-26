@@ -7,6 +7,7 @@ import { api, newUser, newProject, stop, upload, blockImage, jobs, uploadsDir, s
 
 after(stop);
 
+const urlPath = (url) => { const u = new URL(url); return u.pathname + u.search; };
 const storedFiles = () => fs.readdirSync(uploadsDir).filter((f) => !f.startsWith('.'));
 
 test('capturing a URL: validation, media detection and the duplicate guard', async () => {
@@ -73,7 +74,7 @@ test('uploading an image: stored under a generated name, measured, analysed in t
   assert.equal(res.body.file_name, 'passwd.png', 'any path in the client file name is discarded');
   assert.equal(res.body.width, 1600);
   assert.equal(res.body.height, 900);
-  assert.match(res.body.source_url, /^http:\/\/files\.test\/uploads\/[a-f0-9-]{36}\.png$/);
+  assert.match(res.body.source_url, /^http:\/\/files\.test\/uploads\/[a-f0-9-]{36}\.png(\?|$)/);
   assert.equal(res.body.storage_key, undefined, 'internal storage keys are not exposed');
 
   await jobs.idle();
@@ -83,11 +84,11 @@ test('uploading an image: stored under a generated name, measured, analysed in t
   assert.equal(item.palette[0].name, 'near black');
   assert.ok(Math.abs(item.palette[0].pct - 60) < 3, `dominant share ≈ 60% (got ${item.palette[0].pct})`);
   assert.ok(item.palette.some((s) => s.name === 'red'));
-  assert.match(item.thumbnail_url, /\.thumb\.webp$/, 'a large image gets a smaller thumbnail');
+  assert.match(item.thumbnail_url, /\.thumb\.webp\?/, 'a large image gets a smaller thumbnail');
   assert.equal(storedFiles().length, 2);
 
   // Served back with locked-down headers.
-  const file = await api('GET', new URL(item.source_url).pathname, { raw: true });
+  const file = await api('GET', urlPath(item.source_url), { raw: true });
   assert.equal(file.status, 200);
   assert.equal(file.headers.get('x-content-type-options'), 'nosniff');
   assert.match(file.headers.get('content-security-policy'), /sandbox/);
@@ -115,7 +116,7 @@ test('file types are decided by the bytes, not the name', async () => {
   const disguised = await upload(token, project.id, png, 'report.pdf');
   assert.equal(disguised.status, 201);
   assert.equal(disguised.body.media_type, 'image');
-  assert.match(disguised.body.source_url, /\.png$/);
+  assert.match(disguised.body.source_url, /\.png(\?|$)/);
 
   const pdf = await upload(token, project.id, Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF'), 'Brief.pdf');
   assert.equal(pdf.status, 201);
@@ -125,13 +126,13 @@ test('file types are decided by the bytes, not the name', async () => {
   const svg = await upload(token, project.id, Buffer.from('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'), 'logo.svg');
   assert.equal(svg.status, 201);
   assert.equal(svg.body.media_type, 'image');
-  const served = await api('GET', new URL(svg.body.source_url).pathname, { raw: true });
+  const served = await api('GET', urlPath(svg.body.source_url), { raw: true });
   assert.match(served.headers.get('content-security-policy'), /sandbox/, 'an SVG opened directly cannot run its script');
 
   const source = await upload(token, project.id, Buffer.from('8BPS' + '\0'.repeat(60)), 'layout.psd');
   assert.equal(source.status, 201);
   assert.equal(source.body.media_type, 'file');
-  const download = await api('GET', new URL(source.body.source_url).pathname, { raw: true });
+  const download = await api('GET', urlPath(source.body.source_url), { raw: true });
   assert.equal(download.headers.get('content-disposition'), 'attachment', 'source files are downloads, never rendered');
   await jobs.idle();
 });
