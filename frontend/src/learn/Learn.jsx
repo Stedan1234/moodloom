@@ -206,7 +206,8 @@ export default function Learn({ id }) {
             <div><dt>Working with someone</dt><dd>Share makes an invitation link that lets one person in, to view or to edit. Each reference has its own comments.</dd></div>
             <div><dt>Asking a client</dt><dd>Switch on “Ask yes or no” for a view link and whoever opens it can mark each picture “More like this” or “Not this”, with a reason. No account needed. It shows up on your board.</dd></div>
             <div><dt>Changing your mind</dt><dd>Anything you take off the board can be put back for a few seconds. After that it’s gone, file and all.</dd></div>
-            <div><dt>Into Figma</dt><dd>Copy for Figma, above the guide, copies the colours and typeface names as shapes. Paste them into Figma or Illustrator and they stay editable.</dd></div>
+            <div><dt>Asking for changes</dt><dd>Say what to change, above the guide, takes a sentence, typed or spoken. It edits the guide, tells you what it touched, and puts it back if you don’t like it. Needs AI on for the project.</dd></div>
+            <div><dt>Into Figma</dt><dd>Take it to Figma, above the guide, copies the page you’re on, or downloads every page as one SVG to drag onto a canvas. The words stay words. Install the same typefaces on your computer first, or Figma will swap them.</dd></div>
             <div><dt>Taking it with you</dt><dd>The menu at the top right of a project downloads everything in it as a zip.</dd></div>
           </dl>
           {VOICED && <p className="hint mt-8">The voice in the films is a copy of Stedan’s, made with ElevenLabs.</p>}

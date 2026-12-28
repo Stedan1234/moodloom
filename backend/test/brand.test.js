@@ -2,6 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { api, newUser, newProject, stop, upload, blockImage, jobs } from './helpers.js';
 import { assignRoles, readBrandDraft } from '../src/services/ai/brandDraft.js';
+import { readBrandEdit } from '../src/services/ai/brandEdit.js';
 
 after(stop);
 
@@ -73,4 +74,41 @@ test('colour roles: darkest leads, lightest is the ground, most vivid is the acc
   assert.deepEqual(roles, { '#12303a': 'primary', '#c4472e': 'accent', '#51693a': 'secondary', '#e9d8b9': 'neutral' });
   assert.deepEqual(assignRoles([]), []);
   assert.equal(readBrandDraft('not json', {}), null);
+});
+
+test('the assistant changes only what was asked, needs consent, and saves nothing', async () => {
+  const { token, project, logo, p } = await filledProject();
+  const data = { name: 'Tide & Timber', tagline: 'Old line', voice: { summary: 'Dry.', weSay: ['Open from six.'] }, logos: [{ itemId: logo.id }] };
+  const ask = (request, as = token) => api('POST', `${p}/edit`, { token: as, body: { data, request } });
+  assert.equal((await ask('Make it warmer')).body.code, 'AI_CONSENT_REQUIRED');
+  await api('PATCH', `/projects/${project.id}`, { token, body: { aiEnabled: true } });
+  assert.equal((await ask('Make it warmer', await newUser())).status, 404);
+  assert.equal((await ask('')).status, 400);
+  const { status, body } = await ask('Make it warmer');
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(Object.keys(body.changes).sort(), ['tagline', 'voice'], 'fields out of its reach and bad values are dropped');
+  assert.deepEqual(body.changes.voice.weSay, ['Open from six.'], 'the rest of the voice is kept');
+  assert.ok(body.reply);
+  assert.deepEqual((await ask('Add my logo')).body.changes, {});
+  assert.deepEqual((await api('GET', p, { token })).body.data, {}, 'nothing is saved');
+  assert.equal((await api('PUT', p, { token, body: { data: { ...data, ...body.changes } } })).status, 200, 'the result is a valid guide');
+});
+
+test('an edit keeps the details the model never saw', () => {
+  const kit = {
+    colors: [{ hex: '#12303a', name: 'Harbour', role: 'primary', print: 'PMS 303', share: 30 }, { hex: '#f0b90b', name: 'Lamp', role: 'accent', share: 8 }],
+    typography: [{ family: 'Fraunces', role: 'display', itemId: 7 }, { family: 'Inter', role: 'body', itemId: 8 }],
+    imagery: { description: 'Old', itemIds: [1, 2] },
+  };
+  const say = (changes) => readBrandEdit(JSON.stringify({ reply: 'Done.', changes }), kit).changes;
+  const { colors } = say({ colors: [{ hex: '#12303A', name: 'Harbour' }, { hex: '#b83f27', name: 'Brick' }] });
+  assert.equal(colors[0].print, 'PMS 303');
+  assert.deepEqual(colors[1], { hex: '#b83f27', name: 'Brick', role: 'accent', share: 8 });
+  const { typography } = say({ typography: [{ family: 'Fraunces', usage: 'Big' }, { family: 'Work Sans' }] });
+  assert.equal(typography[0].itemId, 7);
+  assert.deepEqual(typography[1], { family: 'Work Sans', role: 'body' });
+  assert.deepEqual(say({ imagery: { description: 'New' } }).imagery.itemIds, [1, 2]);
+  assert.deepEqual(say({ colors: [{ hex: 'red' }] }), {}, 'a colour that isn’t one is dropped');
+  assert.deepEqual(say({ imagery: { description: 'Old' } }), {}, 'no change is no change');
+  assert.equal(readBrandEdit('sorry, no', kit), null);
 });

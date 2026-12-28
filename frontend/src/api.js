@@ -277,6 +277,7 @@ export const api = {
   saveSketch: (pid, scene) => saveDoc(`/projects/${pid}/canvas`, { scene }),
   brand: (pid) => readDoc(`/projects/${pid}/brand`),
   draftBrand: (pid, ai) => post(`/projects/${pid}/brand/draft`, { ai: Boolean(ai) }),
+  editBrand: (pid, data, request, earlier) => post(`/projects/${pid}/brand/edit`, { data, request, earlier: earlier?.length ? earlier : undefined }),
   saveBrand: (pid, data) => saveDoc(`/projects/${pid}/brand`, { data }),
 
   // direction

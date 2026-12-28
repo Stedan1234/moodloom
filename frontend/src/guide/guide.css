@@ -331,3 +331,14 @@ figure:hover .g-dl, .g-dl:focus-visible { opacity: 1; }
   .gp { height: 720px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .gp *, .gp { animation: none !important; transition: none !important; } .g-say .g-dont p span { background-size: 100% 0.09em; }
 }
+
+/* ── copying into Figma ── */
+.g-offstage { position: fixed; left: -20000px; top: 0; width: 1280px; z-index: -1; }
+.g-offstage *, .g-offstage *::before, .g-offstage *::after { animation: none !important; transition: none !important; }
+.g-send { position: relative; }
+.g-send-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(21rem, 86vw); background: var(--color-paper); border: 1.5px solid var(--color-line); border-radius: 12px; box-shadow: 0 14px 40px rgb(22 32 29 / 0.18); padding: 6px; }
+.g-send-menu button { display: block; width: 100%; text-align: left; padding: 0.6rem 0.75rem; border-radius: 8px; }
+.g-send-menu button:hover:not(:disabled) { background: rgb(22 32 29 / 0.06); }
+.g-send-menu button:disabled { opacity: 0.55; }
+.g-send-menu b { display: block; font-weight: 600; }
+.g-send-menu span { display: block; color: var(--color-mute); font-size: 0.84rem; line-height: 1.35; }

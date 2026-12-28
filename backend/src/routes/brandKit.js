@@ -8,6 +8,7 @@ import { baseSchema, saveVersioned } from '../lib/versioned.js';
 import { assertCanRunDirection, recordUsage } from '../services/plans.js';
 import { assertAiAllowed } from '../services/ai/direction.js';
 import { draftFromProject, writeBrandDraft } from '../services/ai/brandDraft.js';
+import { editBrand } from '../services/ai/brandEdit.js';
 
 // The brand guide: a structured brand-guidelines document built from a
 // project's own references. The web app lays it out as designed pages (see
@@ -117,6 +118,24 @@ brandKitRouter.post('/draft', projectAccess('editor'), aiLimiter, async (req, re
   const written = await writeBrandDraft({ project: req.project, base: draft.kit });
   await recordUsage(req.project.user_id, 'direction_note');
   res.json({ ...draft, kit: { ...draft.kit, ...written.kit }, model: written.model, drafted: Object.keys(written.kit) });
+});
+
+// POST edit — change the guide by asking. The editor sends the guide as it
+// stands on screen (it may be a moment ahead of what's saved) with what was
+// typed or said, and gets back whole new values for the parts that change.
+// Nothing is saved here either: the editor applies them and can undo them.
+const editSchema = z.object({
+  data: brandKitSchema,
+  request: z.string().trim().min(2, 'Say what you’d like to change').max(1500),
+  earlier: z.array(z.string().trim().min(1).max(400)).max(4).optional(),
+});
+brandKitRouter.post('/edit', projectAccess('editor'), aiLimiter, async (req, res) => {
+  const { data, request, earlier } = parse(editSchema, req.body);
+  assertAiAllowed(req.project);
+  await assertCanRunDirection(req.project.user_id);
+  const edit = await editBrand({ project: req.project, kit: data, request, earlier });
+  await recordUsage(req.project.user_id, 'direction_note');
+  res.json(edit);
 });
 
 brandKitRouter.get('/', projectAccess('viewer'), async (req, res) => {

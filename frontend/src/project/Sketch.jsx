@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getStroke } from 'perfect-freehand'
-import { Circle, Eraser, Frame, Hand, Highlighter, ImagePlus, Minus, MousePointer2, MoveUpRight, PenLine, Pin, Plus, Redo2, Square, Trash2, Type, Undo2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpToLine, Circle, CopyPlus, Download, Eraser, Frame, Hand, Highlighter, ImagePlus, Maximize, Minus, MousePointer2, MoveUpRight, PenLine, Pin, Plus, Redo2, Slash, Square, StickyNote, Trash2, Type, Undo2 } from 'lucide-react'
 import { api } from '../api'
 import { Modal, useToast } from '../ui'
 import { mergeById } from '../lib/merge'
 import { useElsewhere } from '../lib/elsewhere'
-import { itemLabel } from '../lib/util'
+import { inkOn, itemLabel } from '../lib/util'
 
 // A sketch pad for thinking with a pen, next to the references. Deliberately
-// small: freehand strokes, a marker, text, and references pulled in to draw
-// over. Finished design happens elsewhere; a sketch worth keeping gets
+// small: freehand strokes, a marker, shapes, notes, text, and references pulled
+// in to draw over. Finished design happens elsewhere; a sketch worth keeping gets
 // pinned to the board as an image.
 //
 // The drawing is a list of plain elements in "paper" coordinates:
@@ -17,6 +17,8 @@ import { itemLabel } from '../lib/util'
 //   { id, type: 'text', x, y, text, color, size }
 //   { id, type: 'image', x, y, w, h, itemId }
 //   { id, type: 'rect' | 'ellipse' | 'arrow', x, y, w, h, color, size }   (w/h may be negative)
+//   { id, type: 'line', x, y, w, h, color, size }
+//   { id, type: 'note', x, y, w, h, text, fill }
 //   { id, type: 'frame', x, y, w, h, name }   an artboard to lay a screen out in
 // Frames, rectangles and ellipses may also carry `fill` (a hex colour).
 // A frame holds what sits inside it: move the frame and its contents come too.
@@ -25,8 +27,13 @@ const INK = '#16201d'
 const BASE_COLORS = [INK, '#c4472e', '#2f5fa8', '#5e8b3a', '#d9a300', '#b5578a']
 const SIZES = [4, 8, 14]
 const uid = () => Math.random().toString(36).slice(2, 10)
-const TYPES = ['stroke', 'text', 'image', 'rect', 'ellipse', 'arrow', 'frame']
-const SHAPES = ['rect', 'ellipse', 'arrow']
+const TYPES = ['stroke', 'text', 'image', 'rect', 'ellipse', 'arrow', 'line', 'note', 'frame']
+const SHAPES = ['rect', 'ellipse', 'arrow', 'line']
+const ENDED = ['arrow', 'line'] // held by their two ends, not by corners
+const COPIED = 'Copied from a Moodloom sketch'
+const NOTE = '#ffe9a3'
+const NOTE_PAD = 14
+const NOTE_SIZE = 18
 // Artboard sizes worth sketching into, in real pixels.
 const FRAMES = [
   ['Phone', 390, 844],
@@ -34,7 +41,31 @@ const FRAMES = [
   ['Square post', 1080, 1080],
   ['Story', 1080, 1920],
   ['A4', 595, 842],
+  ['Business card', 850, 550],
 ]
+// Somewhere to begin, for anyone who freezes in front of empty paper.
+const STARTERS = [
+  ['Six quick layouts', 'Small on purpose. Fill all six before you judge one.', () => Array.from({ length: 6 }, (_, i) => ({ type: 'frame', name: `Idea ${i + 1}`, x: (i % 3) * 300, y: Math.floor(i / 3) * 260, w: 260, h: 195 }))],
+  ['A logo, nine ways', 'One idea in each box. Bad ones count.', () => Array.from({ length: 9 }, (_, i) => ({ type: 'frame', name: `${i + 1}`, x: (i % 3) * 210, y: Math.floor(i / 3) * 220, w: 175, h: 175 }))],
+  ['A post and a phone', 'What people will see first, side by side.', () => [{ type: 'frame', name: 'Square post', x: 0, y: 80, w: 1080, h: 1080 }, { type: 'frame', name: 'Phone', x: 1220, y: 80, w: 580, h: 1255 }]],
+]
+
+// Words broken to fit a note. Measured with the canvas that will draw them.
+function wrapped(ctx, text, width) {
+  const out = []
+  for (const para of text.split('\n')) {
+    let line = ''
+    for (const word of para.split(' ')) {
+      const next = line ? `${line} ${word}` : word
+      if (line && ctx.measureText(next).width > width) {
+        out.push(line)
+        line = word
+      } else line = next
+    }
+    out.push(line)
+  }
+  return out
+}
 
 const pathCache = new WeakMap()
 function strokePath(el) {
@@ -104,6 +135,21 @@ function drawElement(ctx, el, images) {
       ctx.fillStyle = '#d9dcd6'
       ctx.fillRect(el.x, el.y, el.w, el.h)
     }
+  } else if (el.type === 'note') {
+    const [x, y, w, h] = [Math.min(el.x, el.x + el.w), Math.min(el.y, el.y + el.h), Math.abs(el.w), Math.abs(el.h)]
+    ctx.fillStyle = 'rgb(22 32 29 / 0.12)'
+    ctx.fillRect(x + 2, y + 4, w, h)
+    ctx.fillStyle = el.fill || NOTE
+    ctx.fillRect(x, y, w, h)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(x, y, w, h)
+    ctx.clip()
+    ctx.fillStyle = inkOn(el.fill || NOTE)
+    ctx.font = `${NOTE_SIZE}px "Instrument Sans Variable", sans-serif`
+    ctx.textBaseline = 'top'
+    wrapped(ctx, el.text || '', w - NOTE_PAD * 2).forEach((line, i) => ctx.fillText(line, x + NOTE_PAD, y + NOTE_PAD + i * NOTE_SIZE * 1.3))
+    ctx.restore()
   } else if (el.type === 'frame') {
     ctx.fillStyle = el.fill || '#ffffff'
     ctx.fillRect(el.x, el.y, el.w, el.h)
@@ -122,7 +168,10 @@ function drawElement(ctx, el, images) {
     ctx.beginPath()
     if (el.type === 'rect') ctx.roundRect(Math.min(el.x, el.x + el.w), Math.min(el.y, el.y + el.h), Math.abs(el.w), Math.abs(el.h), 4)
     else if (el.type === 'ellipse') ctx.ellipse(el.x + el.w / 2, el.y + el.h / 2, Math.abs(el.w / 2), Math.abs(el.h / 2), 0, 0, Math.PI * 2)
-    else {
+    else if (el.type === 'line') {
+      ctx.moveTo(el.x, el.y)
+      ctx.lineTo(el.x + el.w, el.y + el.h)
+    } else {
       const x2 = el.x + el.w
       const y2 = el.y + el.h
       const angle = Math.atan2(el.h, el.w)
@@ -133,7 +182,7 @@ function drawElement(ctx, el, images) {
       ctx.lineTo(x2, y2)
       ctx.lineTo(x2 - head * Math.cos(angle + 0.45), y2 - head * Math.sin(angle + 0.45))
     }
-    if (el.fill && el.type !== 'arrow') {
+    if (el.fill && !ENDED.includes(el.type)) {
       ctx.fillStyle = el.fill
       ctx.fill()
     }
@@ -147,15 +196,15 @@ function drawAll(ctx, list, images) {
   for (let layer = 0; layer < 3; layer++) for (const el of list) if (layerOf(el) === layer) drawElement(ctx, el, images)
 }
 // Things with a box can be resized from their corners; an arrow from its two ends.
-const RESIZABLE = ['frame', 'image', 'rect', 'ellipse', 'arrow']
+const RESIZABLE = ['frame', 'image', 'rect', 'ellipse', 'arrow', 'line', 'note']
 function handlesOf(el) {
-  if (el.type === 'arrow') return [['start', el.x, el.y], ['end', el.x + el.w, el.y + el.h]]
+  if (ENDED.includes(el.type)) return [['start', el.x, el.y], ['end', el.x + el.w, el.y + el.h]]
   const x0 = Math.min(el.x, el.x + el.w), x1 = Math.max(el.x, el.x + el.w)
   const y0 = Math.min(el.y, el.y + el.h), y1 = Math.max(el.y, el.y + el.h)
   return [['nw', x0, y0], ['ne', x1, y0], ['sw', x0, y1], ['se', x1, y1]]
 }
 function resized(el, corner, px, py) {
-  if (el.type === 'arrow') {
+  if (ENDED.includes(el.type)) {
     if (corner === 'start') return { ...el, x: px, y: py, w: el.x + el.w - px, h: el.y + el.h - py }
     return { ...el, w: px - el.x, h: py - el.y }
   }
@@ -188,6 +237,46 @@ function heldBy(frame, list, ctx) {
     return cx >= frame.x && cx <= frame.x + frame.w && cy >= frame.y && cy <= frame.y + frame.h
   })
 }
+// Shift holds a shape square, a circle round and a line to the nearest 45°.
+function squared(el) {
+  const { w, h } = el
+  if (ENDED.includes(el.type)) {
+    const step = Math.PI / 4
+    const a = Math.round(Math.atan2(h, w) / step) * step
+    const d = Math.hypot(w, h)
+    return { ...el, w: Math.cos(a) * d, h: Math.sin(a) * d }
+  }
+  const d = Math.max(Math.abs(w), Math.abs(h))
+  return { ...el, w: d * (Math.sign(w) || 1), h: d * (Math.sign(h) || 1) }
+}
+function around(list, ctx) {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const el of list) {
+    const b = boundsOf(el, ctx)
+    x0 = Math.min(x0, b.x)
+    y0 = Math.min(y0, b.y)
+    x1 = Math.max(x1, b.x + b.w)
+    y1 = Math.max(y1, b.y + b.h)
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+}
+// Is the point on the thing itself? An empty box or a line is only there
+// where its ink is, so what's inside it can still be picked.
+function touches(el, px, py, ctx, reach) {
+  const b = boundsOf(el, ctx)
+  if (px < b.x - reach || px > b.x + b.w + reach || py < b.y - reach || py > b.y + b.h + reach) return false
+  if (el.type === 'stroke') return el.points.some(([x, y], i) => {
+    const [x2, y2] = el.points[i + 1] || [x, y]
+    return toSegment(px, py, x, y, x2, y2) < reach + el.size
+  })
+  if (ENDED.includes(el.type)) return toSegment(px, py, el.x, el.y, el.x + el.w, el.y + el.h) < reach + el.size
+  return true
+}
+function toSegment(px, py, x, y, x2, y2) {
+  const [dx, dy] = [x2 - x, y2 - y]
+  const t = Math.max(0, Math.min(1, ((px - x) * dx + (py - y) * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(px - x - t * dx, py - y - t * dy)
+}
 function moveBy(el, dx, dy) {
   if (el.type === 'stroke') return { ...el, points: el.points.map(([x, y, p]) => [x + dx, y + dy, p]) }
   return { ...el, x: el.x + dx, y: el.y + dy }
@@ -207,7 +296,10 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
   const dirty = useRef(false)
   const synced = useRef([])
   const raf = useRef(0)
-  const selected = useRef(null)
+  const selected = useRef([]) // ids
+  const lasso = useRef(null)
+  const clip = useRef([])
+  const spaced = useRef(false)
   // Undo keeps whole snapshots, so it restores deletions and moves, not only the last stroke.
   const past = useRef([])
   const future = useRef([])
@@ -253,15 +345,24 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
       // references sit under the ink
       drawAll(ctx, elements.current, images.current)
       if (drawing.current) drawElement(ctx, drawing.current, images.current)
-      const picked = selected.current && elements.current.find((el) => el.id === selected.current)
-      if (picked) {
-        const b = boundsOf(picked, ctx)
+      const chosen = elements.current.filter((el) => selected.current.includes(el.id))
+      const picked = chosen.length === 1 ? chosen[0] : null
+      if (lasso.current) {
+        const l = lasso.current
+        ctx.fillStyle = 'rgb(240 185 11 / 0.14)'
+        ctx.strokeStyle = '#f0b90b'
+        ctx.lineWidth = 1.5 / zoom
+        ctx.fillRect(l.x, l.y, l.w, l.h)
+        ctx.strokeRect(l.x, l.y, l.w, l.h)
+      }
+      if (chosen.length) {
+        const b = around(chosen, ctx)
         ctx.strokeStyle = '#f0b90b'
         ctx.lineWidth = 2 / zoom
         ctx.setLineDash([7 / zoom, 5 / zoom])
         ctx.strokeRect(b.x - 4 / zoom, b.y - 4 / zoom, b.w + 8 / zoom, b.h + 8 / zoom)
         ctx.setLineDash([])
-        if (RESIZABLE.includes(picked.type)) {
+        if (picked && RESIZABLE.includes(picked.type)) {
           const r = 5 / zoom
           ctx.fillStyle = '#fcfcfa'
           ctx.lineWidth = 2 / zoom
@@ -417,6 +518,7 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     elements.current = elements.current.filter((el) => {
       if (el.type === 'stroke') return !el.points.some(([x, y]) => Math.hypot(x - px, y - py) < reach + el.size)
       const b = boundsOf(el, ctx)
+      if (ENDED.includes(el.type)) return !touches(el, px, py, ctx, reach)
       return !(px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h)
     })
     if (elements.current.length !== before) {
@@ -435,7 +537,7 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
       return
     }
     const [px, py] = toPaper(e)
-    if (tool === 'hand' || e.button === 1 || !canEdit) {
+    if (tool === 'hand' || spaced.current || e.button === 1 || !canEdit) {
       drawing.current = null
       pinch.current = { pan: true, sx: e.clientX, sy: e.clientY, view: { ...view.current } }
     } else if (tool === 'pen' || tool === 'marker') {
@@ -448,21 +550,30 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
       e.preventDefault()
       const rect = wrapRef.current.getBoundingClientRect()
       pendingText.current = { px, py, left: e.clientX - rect.left, top: e.clientY - rect.top, value: '' }
+    } else if (tool === 'note') {
+      e.preventDefault()
+      const note = { id: uid(), type: 'note', x: px - 100, y: py - 24, w: 200, h: 150, text: '', ...(fill ? { fill } : {}) }
+      elements.current = [...elements.current, note]
+      selected.current = [note.id]
+      setTool('select')
+      moving.current = null
+      pendingText.current = { editing: note.id, fresh: true }
+      render()
     } else if (SHAPES.includes(tool)) {
-      drawing.current = { id: uid(), type: tool, x: px, y: py, w: 0, h: 0, color, size, ...(fill && tool !== 'arrow' ? { fill } : {}) }
+      drawing.current = { id: uid(), type: tool, x: px, y: py, w: 0, h: 0, color, size, ...(fill && !ENDED.includes(tool) ? { fill } : {}) }
     } else if (tool === 'frame') {
       const [name, w, h] = FRAMES[framePreset]
       const frame = { id: uid(), type: 'frame', name, x: Math.round(px - w / 2), y: Math.round(py - h / 2), w, h }
       elements.current = [...elements.current, frame]
-      selected.current = frame.id
+      selected.current = [frame.id]
       setTool('select')
       changed()
     } else if (tool === 'select') {
       const ctx = canvasRef.current.getContext('2d')
       // A corner of what's already selected takes priority over picking something else.
-      const current = selected.current && elements.current.find((el) => el.id === selected.current)
+      const current = selected.current.length === 1 && elements.current.find((el) => el.id === selected.current[0])
+      const reach = (e.pointerType === 'touch' ? 18 : 9) / view.current.zoom
       if (current && RESIZABLE.includes(current.type)) {
-        const reach = 9 / view.current.zoom
         const grabbed = handlesOf(current).find(([, hx, hy]) => Math.abs(px - hx) <= reach && Math.abs(py - hy) <= reach)
         if (grabbed) {
           moving.current = { id: current.id, corner: grabbed[0], original: current, moved: false }
@@ -472,12 +583,19 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
       // topmost first: later layers, then later elements
       const hit = [...elements.current]
         .sort((a, b) => layerOf(b) - layerOf(a) || elements.current.indexOf(b) - elements.current.indexOf(a))
-        .find((el) => {
-          const b = boundsOf(el, ctx)
-          return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h
-        })
-      selected.current = hit?.id || null
-      moving.current = hit ? { id: hit.id, sx: px, sy: py, original: hit, moved: false, held: hit.type === 'frame' ? heldBy(hit, elements.current, ctx) : [] } : null
+        .find((el) => touches(el, px, py, ctx, reach / 2))
+      if (!hit) {
+        // empty paper: drag a box round several things
+        if (!e.shiftKey) selected.current = []
+        lasso.current = { x: px, y: py, w: 0, h: 0, keep: selected.current }
+      } else {
+        const on = selected.current.includes(hit.id)
+        if (e.shiftKey) selected.current = on ? selected.current.filter((id) => id !== hit.id) : [...selected.current, hit.id]
+        else if (!on) selected.current = [hit.id]
+        const ids = new Set(selected.current)
+        for (const f of elements.current) if (f.type === 'frame' && ids.has(f.id)) for (const el of heldBy(f, elements.current, ctx)) ids.add(el.id)
+        moving.current = { sx: px, sy: py, held: new Map(elements.current.filter((el) => ids.has(el.id)).map((el) => [el.id, el])), moved: false }
+      }
       bump((n) => n + 1)
       render()
     }
@@ -495,22 +613,42 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
       const [a, b] = [...pointers.current.values()]
       const p = pinch.current
       const dist = Math.hypot(a.x - b.x, a.y - b.y)
-      zoomTo(Math.min(4, Math.max(0.2, p.view.zoom * (dist / p.dist))), (a.x + b.x) / 2, (a.y + b.y) / 2, p)
+      zoomTo(Math.min(4, Math.max(0.05, p.view.zoom * (dist / p.dist))), (a.x + b.x) / 2, (a.y + b.y) / 2, p)
       return
     }
     const [px, py] = toPaper(e)
+    if (lasso.current) {
+      const l = lasso.current
+      l.w = px - l.x
+      l.h = py - l.y
+      const [x0, x1, y0, y1] = [Math.min(l.x, px), Math.max(l.x, px), Math.min(l.y, py), Math.max(l.y, py)]
+      const ctx = canvasRef.current.getContext('2d')
+      const inside = elements.current.filter((el) => {
+        const b = boundsOf(el, ctx)
+        // a frame has to be fully inside, or it would swallow every box drawn in it
+        return el.type === 'frame' ? b.x >= x0 && b.x + b.w <= x1 && b.y >= y0 && b.y + b.h <= y1 : b.x < x1 && b.x + b.w > x0 && b.y < y1 && b.y + b.h > y0
+      })
+      selected.current = [...new Set([...l.keep, ...inside.map((el) => el.id)])]
+      return render()
+    }
     if (moving.current) {
       const m = moving.current
+      let [dx, dy] = [px - m.sx, py - m.sy]
+      if (!m.corner && !m.moved && Math.hypot(dx, dy) * view.current.zoom < 3) return
       m.moved = true
-      const next = m.corner ? resized(m.original, m.corner, px, py) : moveBy(m.original, px - m.sx, py - m.sy)
-      // a frame takes what it holds with it
-      const carried = m.corner ? new Map() : new Map((m.held || []).map((el) => [el.id, moveBy(el, px - m.sx, py - m.sy)]))
-      elements.current = elements.current.map((el) => (el.id === m.id ? next : carried.get(el.id) || el))
+      if (m.corner) {
+        const next = resized(m.original, m.corner, px, py)
+        elements.current = elements.current.map((el) => (el.id === m.id ? next : el))
+      } else {
+        if (e.shiftKey) [dx, dy] = Math.abs(dx) > Math.abs(dy) ? [dx, 0] : [0, dy]
+        elements.current = elements.current.map((el) => (m.held.has(el.id) ? moveBy(m.held.get(el.id), dx, dy) : el))
+      }
       return render()
     }
     if (drawing.current && drawing.current.type !== 'stroke') {
       drawing.current.w = px - drawing.current.x
       drawing.current.h = py - drawing.current.y
+      if (e.shiftKey) drawing.current = squared(drawing.current)
       return render()
     }
     if (drawing.current) {
@@ -528,6 +666,16 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     pointers.current.delete(e.pointerId)
     if (pointers.current.size < 2 && pinch.current && !pinch.current.pan) pinch.current = null
     if (pinch.current?.pan) pinch.current = null
+    if (lasso.current) {
+      lasso.current = null
+      bump((n) => n + 1)
+      return render()
+    }
+    if (pendingText.current?.editing) {
+      const { editing } = pendingText.current
+      pendingText.current = null
+      return editText(editing, true)
+    }
     if (pendingText.current) {
       // Pressing somewhere else finishes the note you were writing.
       if (textAt) {
@@ -580,7 +728,7 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     const onWheel = (e) => {
       e.preventDefault()
       if (e.ctrlKey || e.metaKey) {
-        zoomTo(Math.min(4, Math.max(0.2, view.current.zoom * Math.exp(-e.deltaY * 0.0022))), e.clientX, e.clientY)
+        zoomTo(Math.min(4, Math.max(0.05, view.current.zoom * Math.exp(-e.deltaY * 0.0022))), e.clientX, e.clientY)
       } else {
         view.current = { ...view.current, x: view.current.x - e.deltaX / view.current.zoom, y: view.current.y - e.deltaY / view.current.zoom }
         render()
@@ -595,39 +743,175 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     if (!past.current.length) return
     future.current.push(elements.current)
     elements.current = past.current.pop()
-    selected.current = null
+    selected.current = []
     changed(true)
   }, [changed])
   const redo = useCallback(() => {
     if (!future.current.length) return
     past.current.push(elements.current)
     elements.current = future.current.pop()
+    selected.current = []
     changed(true)
   }, [changed])
 
+  // What can be done to whatever is selected.
+  const chosen = () => elements.current.filter((el) => selected.current.includes(el.id))
+  function removeChosen() {
+    elements.current = elements.current.filter((el) => !selected.current.includes(el.id))
+    selected.current = []
+    changed()
+  }
+  function placeCopies(list, dx, dy) {
+    if (!list.length) return
+    const copies = list.map((el) => ({ ...moveBy(el, dx, dy), id: uid() }))
+    elements.current = [...elements.current, ...copies]
+    selected.current = copies.map((el) => el.id)
+    setTool('select')
+    changed()
+  }
+  function duplicate() {
+    const ctx = canvasRef.current.getContext('2d')
+    const ids = new Set(selected.current)
+    for (const f of chosen()) if (f.type === 'frame') for (const el of heldBy(f, elements.current, ctx)) ids.add(el.id)
+    const list = elements.current.filter((el) => ids.has(el.id))
+    const frame = list.find((el) => el.type === 'frame')
+    placeCopies(list, frame ? around(list, ctx).w + 40 : 24, frame ? 0 : 24)
+  }
+  function reorder(front) {
+    const mine = chosen()
+    const rest = elements.current.filter((el) => !selected.current.includes(el.id))
+    elements.current = front ? [...rest, ...mine] : [...mine, ...rest]
+    changed()
+  }
+  function nudge(dx, dy) {
+    elements.current = elements.current.map((el) => (selected.current.includes(el.id) ? moveBy(el, dx, dy) : el))
+    changed()
+  }
+  function fit(list = elements.current) {
+    if (!list.length || !wrapRef.current) return
+    const b = around(list, canvasRef.current.getContext('2d'))
+    const { clientWidth: w, clientHeight: h } = wrapRef.current
+    const left = canEdit ? 110 : 20 // the tools' side
+    const zoom = Math.min(1.5, Math.max(0.05, Math.min((w - left - 30) / b.w, (h - 130) / b.h)))
+    view.current = { zoom, x: (left + (w - left - 20) / 2) / zoom - b.x - b.w / 2, y: (h / 2 + 10) / zoom - b.y - b.h / 2 }
+    bump((n) => n + 1)
+    render()
+  }
+  function begin(make) {
+    elements.current = [...elements.current, ...make().map((el) => ({ id: uid(), ...el }))]
+    changed()
+    fit()
+    setTool('pen')
+  }
+
+  // Keys always act on the sketch as it is now.
+  const keys = useRef(null)
+  useEffect(() => {
+    keys.current = (e) => {
+      const k = e.key.toLowerCase()
+      const some = selected.current.length > 0
+      if (e.metaKey || e.ctrlKey) {
+        if (k === 'z') return e.shiftKey ? redo() : undo()
+        if (k === 'y') return redo()
+        if (k === 'a') {
+          selected.current = elements.current.map((el) => el.id)
+          setTool('select')
+          return render()
+        }
+        if (k === 'd' && some) return duplicate()
+        if ((k === 'c' || k === 'x') && some && !window.getSelection()?.toString()) {
+          clip.current = chosen()
+          // Marks the clipboard, so pasting knows which of the two came last.
+          navigator.clipboard?.writeText(COPIED).catch(() => {})
+          if (k === 'x') removeChosen()
+          return
+        }
+        return false
+      }
+      if (e.altKey) return false
+      const tools = { v: 'select', p: 'pen', m: 'marker', e: 'eraser', t: 'text', n: 'note', h: 'hand', r: 'rect', o: 'ellipse', a: 'arrow', l: 'line', f: 'frame' }
+      if (tools[k]) return setTool(tools[k])
+      if (k === ' ') {
+        spaced.current = true
+        return
+      }
+      if (e.key === '!' || (e.shiftKey && e.code === 'Digit1')) return fit()
+      if (some && (k === 'delete' || k === 'backspace')) return removeChosen()
+      if (some && k === ']') return reorder(true)
+      if (some && k === '[') return reorder(false)
+      if (some && k === 'escape') {
+        selected.current = []
+        return bump((n) => n + 1), render()
+      }
+      const step = e.shiftKey ? 10 : 1
+      const arrows = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] }
+      if (some && arrows[k]) return nudge(...arrows[k])
+      return false
+    }
+  })
   useEffect(() => {
     if (!canEdit) return
-    const onKey = (e) => {
-      const t = e.target
-      if (t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA') return
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault()
-        if (e.shiftKey) redo()
-        else undo()
-      } else if (!e.metaKey && !e.ctrlKey) {
-        const map = { v: 'select', p: 'pen', m: 'marker', e: 'eraser', t: 'text', h: 'hand', r: 'rect', o: 'ellipse', a: 'arrow', f: 'frame' }
-        if (map[e.key.toLowerCase()]) setTool(map[e.key.toLowerCase()])
-        if ((e.key === 'Delete' || e.key === 'Backspace') && selected.current) {
-          e.preventDefault()
-          elements.current = elements.current.filter((el) => el.id !== selected.current)
-          selected.current = null
-              changed()
+    const typing = (t) => t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA' || t?.isContentEditable
+    const down = (e) => {
+      if (typing(e.target) || document.querySelector('[role=dialog]')) return
+      if (e.key === ' ' && e.target.tagName === 'BUTTON') return
+      if (keys.current(e) !== false) e.preventDefault()
+    }
+    const up = (e) => e.key === ' ' && (spaced.current = false)
+    document.addEventListener('keydown', down)
+    document.addEventListener('keyup', up)
+    return () => {
+      document.removeEventListener('keydown', down)
+      document.removeEventListener('keyup', up)
+    }
+  }, [canEdit])
+
+  // Pasting: a picture goes up to the board and lands here; words become text;
+  // otherwise, what was copied from the sketch itself.
+  const paste = useRef(null)
+  useEffect(() => {
+    paste.current = async (files, words, at) => {
+      const pictures = [...files].filter((f) => f.type.startsWith('image/'))
+      if (pictures.length) {
+        for (const file of pictures.slice(0, 6)) {
+          try {
+            toast('Adding the picture to the board, then here…')
+            const item = await api.upload(projectId, file, {})
+            placeReference(item)
+          } catch (err) {
+            toast(err.message, 'error')
+          }
         }
+        return loadItems()
+      }
+      if (words === COPIED) {
+        clip.current = clip.current.map((el) => moveBy(el, 24, 24))
+        return placeCopies(clip.current, 0, 0)
+      }
+      if (words?.trim()) {
+        const rect = wrapRef.current.getBoundingClientRect()
+        const { x, y, zoom } = view.current
+        const el = { id: uid(), type: 'text', x: at ? at[0] : rect.width / 2 / zoom - x - 80, y: at ? at[1] : rect.height / 2 / zoom - y, text: words.trim().slice(0, 600), color, size: 14 + size * 2 }
+        elements.current = [...elements.current, el]
+        selected.current = [el.id]
+        setTool('select')
+        changed()
       }
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [canEdit, undo, redo])
+  })
+  useEffect(() => {
+    if (!canEdit) return
+    const onPaste = (e) => {
+      const t = e.target
+      if (t?.tagName === 'INPUT' || t?.tagName === 'TEXTAREA' || document.querySelector('[role=dialog]')) return
+      e.preventDefault()
+      e.stopPropagation()
+      paste.current(e.clipboardData?.files || [], e.clipboardData?.getData('text/plain'))
+    }
+    // first in line, so the board's own paste doesn't also take it
+    window.addEventListener('paste', onPaste, true)
+    return () => window.removeEventListener('paste', onPaste, true)
+  }, [canEdit])
 
   // Focus the text box once it exists (after the click that opened it is over).
   useEffect(() => {
@@ -642,20 +926,40 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
   function pickColour(c) {
     if (paintMode === 'fill') setFill(c)
     else setColor(c)
-    const el = selected.current && elements.current.find((e) => e.id === selected.current)
-    if (!el) return
-    let next = null
-    if (paintMode === 'fill' && ['frame', 'rect', 'ellipse'].includes(el.type)) {
-      next = { ...el }
-      if (c) next.fill = c
-      else delete next.fill
-    } else if (paintMode === 'line' && c && el.type !== 'frame' && el.type !== 'image') {
-      next = { ...el, color: c }
+    const repaint = (el) => {
+      if (!selected.current.includes(el.id)) return el
+      // a note is all ground, so either kind of click colours it
+      if (el.type === 'note' || (paintMode === 'fill' && ['frame', 'rect', 'ellipse'].includes(el.type))) {
+        const next = { ...el, fill: c }
+        if (!c) delete next.fill
+        return next
+      }
+      return paintMode === 'line' && c && el.type !== 'frame' && el.type !== 'image' ? { ...el, color: c } : el
     }
-    if (next) {
-      elements.current = elements.current.map((e) => (e.id === el.id ? next : e))
+    const next = elements.current.map(repaint)
+    if (next.some((el, i) => el !== elements.current[i])) {
+      elements.current = next
       changed()
     }
+  }
+
+  // The same goes for the width: thicker lines, bigger words.
+  function pickSize(n) {
+    setSize(n)
+    const next = elements.current.map((el) => (!selected.current.includes(el.id) || ['frame', 'image', 'note'].includes(el.type) ? el : { ...el, size: el.type === 'text' ? 14 + n * 2 : n }))
+    if (next.some((el, i) => el !== elements.current[i])) {
+      elements.current = next
+      changed()
+    }
+  }
+
+  // Open words that are already on the paper.
+  function editText(id, fresh = false) {
+    const el = elements.current.find((x) => x.id === id)
+    if (!el || !['text', 'note', 'frame'].includes(el.type)) return
+    const { x, y, zoom } = view.current
+    textOpened.current = Date.now()
+    setTextAt({ id, fresh, kind: el.type, px: el.x, py: el.y, left: (el.x + x) * zoom, top: (el.y + y - (el.type === 'frame' ? 24 : 0)) * zoom, value: el.type === 'frame' ? el.name : el.text })
   }
 
   function commitText() {
@@ -664,7 +968,26 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
       textRef.current?.focus()
       return
     }
-    if (textAt?.value.trim()) {
+    if (textAt?.id) {
+      const words = textAt.value.trim().slice(0, 600)
+      const was = elements.current.find((el) => el.id === textAt.id)
+      const key = textAt.kind === 'frame' ? 'name' : 'text'
+      if (was && !words && textAt.kind !== 'frame') {
+        elements.current = elements.current.filter((el) => el.id !== textAt.id)
+        selected.current = []
+        changed()
+      } else if (was && words && (textAt.fresh || words !== was[key])) {
+        const ctx = canvasRef.current.getContext('2d')
+        ctx.font = `${NOTE_SIZE}px "Instrument Sans Variable", sans-serif`
+        elements.current = elements.current.map((el) => {
+          if (el.id !== textAt.id) return el
+          if (key === 'name') return { ...el, name: words.slice(0, 60) }
+          // a note grows to hold what's written on it
+          return el.type === 'note' ? { ...el, text: words, h: Math.max(el.h, wrapped(ctx, words, el.w - NOTE_PAD * 2).length * NOTE_SIZE * 1.3 + NOTE_PAD * 2) } : { ...el, text: words }
+        })
+        changed()
+      }
+    } else if (textAt?.value.trim()) {
       elements.current = [...elements.current, { id: uid(), type: 'text', x: textAt.px, y: textAt.py, text: textAt.value.trim().slice(0, 600), color, size: 14 + size * 2 }]
       changed()
     }
@@ -689,35 +1012,56 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     img.src = src
   }
 
+  // The sketch, or only what's selected, as a picture. One frame on its own
+  // comes out trimmed to its edge.
+  async function asPicture() {
+    const probe = canvasRef.current.getContext('2d')
+    let list = elements.current
+    let trim = null
+    if (selected.current.length) {
+      const ids = new Set(selected.current)
+      for (const f of chosen()) if (f.type === 'frame') for (const el of heldBy(f, elements.current, probe)) ids.add(el.id)
+      list = elements.current.filter((el) => ids.has(el.id))
+      const only = chosen()
+      if (only.length === 1 && only[0].type === 'frame') trim = only[0]
+    }
+    const pad = trim ? 0 : 32
+    const b = trim || around(list, probe)
+    const scale = Math.min(trim ? Math.max(1, 1600 / Math.max(b.w, b.h)) : 2, 4000 / Math.max(b.w + pad * 2, b.h + pad * 2))
+    const out = document.createElement('canvas')
+    out.width = Math.ceil((b.w + pad * 2) * scale)
+    out.height = Math.ceil((b.h + pad * 2) * scale)
+    const ctx = out.getContext('2d')
+    ctx.fillStyle = '#fcfcfa'
+    ctx.fillRect(0, 0, out.width, out.height)
+    ctx.setTransform(scale, 0, 0, scale, (pad - b.x) * scale, (pad - b.y) * scale)
+    drawAll(ctx, list, images.current)
+    const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/png'))
+    if (!blob) throw new Error('The sketch couldn’t be turned into an image.')
+    return { blob, name: trim?.name }
+  }
+  async function saveImage() {
+    try {
+      const { blob, name } = await asPicture()
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `${(name || 'sketch').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+    } catch (err) {
+      toast(err.message, 'error')
+    }
+  }
+
   async function pinToBoard() {
     if (!elements.current.length) return
     setPinning(true)
     try {
-      const probe = canvasRef.current.getContext('2d')
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-      for (const el of elements.current) {
-        const b = boundsOf(el, probe)
-        minX = Math.min(minX, b.x)
-        minY = Math.min(minY, b.y)
-        maxX = Math.max(maxX, b.x + b.w)
-        maxY = Math.max(maxY, b.y + b.h)
-      }
-      const pad = 32
-      const scale = Math.min(2, 4000 / Math.max(maxX - minX + pad * 2, maxY - minY + pad * 2))
-      const out = document.createElement('canvas')
-      out.width = Math.ceil((maxX - minX + pad * 2) * scale)
-      out.height = Math.ceil((maxY - minY + pad * 2) * scale)
-      const ctx = out.getContext('2d')
-      ctx.fillStyle = '#fcfcfa'
-      ctx.fillRect(0, 0, out.width, out.height)
-      ctx.setTransform(scale, 0, 0, scale, (pad - minX) * scale, (pad - minY) * scale)
-      drawAll(ctx, elements.current, images.current)
-      const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/png'))
-      if (!blob) throw new Error('The sketch couldn’t be turned into an image.')
+      const { blob, name } = await asPicture()
       const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ')
-      await api.upload(projectId, new File([blob], `sketch ${stamp.replace(':', '.')}.png`, { type: 'image/png' }), { title: `Sketch, ${stamp}` })
+      await api.upload(projectId, new File([blob], `sketch ${stamp.replace(':', '.')}.png`, { type: 'image/png' }), { title: name ? `${name}, sketched ${stamp}` : `Sketch, ${stamp}` })
       await loadItems()
-      toast('Sketch pinned to the board.')
+      toast(some ? 'That part is pinned to the board.' : 'Sketch pinned to the board.')
     } catch (err) {
       toast(err.message, 'error')
     } finally {
@@ -725,15 +1069,18 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     }
   }
 
+  const some = selected.current.length
   const tools = [
-    ['select', MousePointer2, 'Select, move and resize (V). Drag a corner to resize; Delete removes.'],
+    ['select', MousePointer2, 'Select and move (V). Drag round several things to take them together.'],
     ['pen', PenLine, 'Pen (P)'],
     ['marker', Highlighter, 'Marker (M)'],
     ['eraser', Eraser, 'Eraser (E)'],
     ['text', Type, 'Text (T)'],
+    ['note', StickyNote, 'Sticky note (N)'],
     ['rect', Square, 'Rectangle (R)'],
     ['ellipse', Circle, 'Ellipse (O)'],
     ['arrow', MoveUpRight, 'Arrow (A)'],
+    ['line', Slash, 'Line (L). Hold Shift for a straight one.'],
     ['frame', Frame, 'Frame: an artboard to lay a screen out in (F)'],
     ['hand', Hand, 'Move the paper (H)'],
   ]
@@ -752,14 +1099,38 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onDoubleClick={(e) => {
+            if (!canEdit || tool !== 'select') return
+            const [px, py] = toPaper(e)
+            const ctx = canvasRef.current.getContext('2d')
+            const hit = [...elements.current].sort((a, b) => layerOf(b) - layerOf(a) || elements.current.indexOf(b) - elements.current.indexOf(a)).find((el) => touches(el, px, py, ctx, 4))
+            if (hit && (hit.type !== 'frame' || py < hit.y)) editText(hit.id)
+          }}
+          onDragOver={(e) => canEdit && e.preventDefault()}
+          onDrop={(e) => {
+            if (!canEdit || !e.dataTransfer.files.length) return
+            e.preventDefault()
+            e.stopPropagation()
+            paste.current(e.dataTransfer.files)
+          }}
           aria-label="Sketch pad"
         />
 
         {status !== 'loading' && elements.current.length === 0 && !drawing.current && (
           <div className="absolute inset-0 grid place-items-center pointer-events-none pl-28 pr-5 sm:px-6">
-            <div className="sm:text-center max-w-sm">
+            <div className="sm:text-center max-w-xl">
               <p className="display text-2xl mb-1.5">Think with a pen</p>
-              <p className="text-mute">{canEdit ? 'Thumbnails, layouts, a logo idea at 2am. Draw here, pull in a reference to sketch over, and pin anything worth keeping to the board.' : 'Nothing has been sketched here yet.'}</p>
+              <p className="text-mute max-w-sm sm:mx-auto">{canEdit ? 'It doesn’t have to be good. Draw, write on a note, paste a picture and scribble over it. Pin what’s worth keeping to the board.' : 'Nothing has been sketched here yet.'}</p>
+              {canEdit && (
+                <div className="grid sm:grid-cols-3 gap-2 mt-5 pointer-events-auto text-left">
+                  {STARTERS.map(([name, why, make]) => (
+                    <button key={name} onClick={() => begin(make)} className="sheet p-3 hover:border-ink transition-colors">
+                      <span className="block font-semibold">{name}</span>
+                      <span className="block text-sm text-mute leading-snug mt-0.5">{why}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -778,7 +1149,7 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
             </div>
             {tool === 'frame' && (
               <div className="sheet p-1.5 pointer-events-auto text-sm" role="group" aria-label="Frame size">
-                <p className="text-xs text-mute px-1 pb-1 max-w-36">Click the paper to place. Resize it with the arrow tool.</p>
+                <p className="text-xs text-mute px-1 pb-1 max-w-36">Click the paper to place. Then drag a corner to resize it.</p>
                 {FRAMES.map(([name, w, h], i) => (
                   <button key={name} onClick={() => setFramePreset(i)} aria-pressed={framePreset === i} className={`block w-full text-left px-2 py-1 rounded-md ${framePreset === i ? 'bg-weld' : 'hover:bg-ink/7'}`}>
                     {name} <span className="text-xs opacity-70">{w}×{h}</span>
@@ -800,7 +1171,7 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
                 <button key={c} title={c.toUpperCase()} aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => pickColour(c)} className={`w-6 h-6 rounded-full border border-ink/15 ${(paintMode === 'fill' ? fill : color) === c ? 'ring-2 ring-offset-2 ring-offset-paper ring-ink' : ''}`} style={{ background: c }} />
               ))}
               {SIZES.map((s) => (
-                <button key={s} title={`Pen width ${s}`} aria-label={`Pen width ${s}`} aria-pressed={size === s} onClick={() => setSize(s)} className={`w-7 h-7 rounded-md grid place-items-center ${size === s ? 'bg-ink/10' : 'hover:bg-ink/7'}`}>
+                <button key={s} title={`Pen width ${s}`} aria-label={`Pen width ${s}`} aria-pressed={size === s} onClick={() => pickSize(s)} className={`w-7 h-7 rounded-md grid place-items-center ${size === s ? 'bg-ink/10' : 'hover:bg-ink/7'}`}>
                   <span className="rounded-full bg-ink" style={{ width: s + 3, height: s + 3 }} />
                 </button>
               ))}
@@ -833,23 +1204,43 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
           )}
           {canEdit && (
             <button className="btn btn-primary btn-sm !min-h-10" onClick={pinToBoard} disabled={pinning || !elements.current.length}>
-              <Pin size={15} /> {pinning ? 'Pinning…' : 'Pin to board'}
+              <Pin size={15} /> <span className="max-sm:sr-only">{pinning ? 'Pinning…' : some ? 'Pin this part' : 'Pin to board'}</span>
             </button>
           )}
         </div>
 
+        {canEdit && some > 0 && !textAt && (
+          <div className="absolute left-1/2 -translate-x-1/2 bottom-3 max-sm:bottom-16 sheet p-1 flex items-center gap-0.5 anim-rise" role="toolbar" aria-label="What’s selected">
+            <span className="text-xs text-mute px-2 whitespace-nowrap">{some === 1 ? '1 thing' : `${some} things`}</span>
+            {[
+              [CopyPlus, 'Duplicate (Ctrl D)', duplicate],
+              [ArrowUpToLine, 'Bring to front ( ] )', () => reorder(true)],
+              [ArrowDownToLine, 'Send to back ( [ )', () => reorder(false)],
+              [Download, 'Save as a picture', saveImage],
+              [Trash2, 'Delete', removeChosen],
+            ].map(([Icon, label, act]) => (
+              <button key={label} onClick={act} title={label} aria-label={label} className="w-9 h-9 rounded-md grid place-items-center hover:bg-ink/7"><Icon size={16} /></button>
+            ))}
+          </div>
+        )}
+
         <div className="absolute right-3 bottom-3 sheet p-1 flex items-center gap-0.5">
-          <button className="w-8 h-8 rounded-md grid place-items-center hover:bg-ink/7" onClick={() => { const r = wrapRef.current.getBoundingClientRect(); zoomTo(Math.max(0.2, zoom / 1.25), r.left + r.width / 2, r.top + r.height / 2) }} aria-label="Zoom out"><Minus size={15} /></button>
+          <button className="w-8 h-8 rounded-md grid place-items-center hover:bg-ink/7" onClick={() => { const r = wrapRef.current.getBoundingClientRect(); zoomTo(Math.max(0.05, zoom / 1.25), r.left + r.width / 2, r.top + r.height / 2) }} aria-label="Zoom out"><Minus size={15} /></button>
           <button className="text-xs w-12 h-8 tabular-nums hover:bg-ink/7 rounded-md" onClick={() => { view.current = { x: 0, y: 0, zoom: 1 }; bump((n) => n + 1); render() }} title="Back to 100%">{Math.round(zoom * 100)}%</button>
           <button className="w-8 h-8 rounded-md grid place-items-center hover:bg-ink/7" onClick={() => { const r = wrapRef.current.getBoundingClientRect(); zoomTo(Math.min(4, zoom * 1.25), r.left + r.width / 2, r.top + r.height / 2) }} aria-label="Zoom in"><Plus size={15} /></button>
+          <button className="w-8 h-8 rounded-md grid place-items-center hover:bg-ink/7 disabled:opacity-30" onClick={() => fit()} disabled={!elements.current.length} title="See everything (Shift 1)" aria-label="See everything"><Maximize size={15} /></button>
         </div>
 
         {textAt && (
           <textarea
             ref={textRef}
             className="absolute bg-paper/95 border-2 border-weld rounded px-1.5 py-1 outline-none min-w-40 display"
-            style={{ left: textAt.left, top: textAt.top, color, fontSize: (14 + size * 2) * zoom, lineHeight: 1.25 }}
-            rows={2}
+            style={
+              textAt.kind === 'note'
+                ? { left: textAt.left, top: textAt.top, width: 200 * zoom, minWidth: 150, minHeight: 90, fontFamily: 'inherit', fontWeight: 400, fontSize: Math.max(13, NOTE_SIZE * zoom), lineHeight: 1.3 }
+                : textAt.kind === 'frame' ? { left: textAt.left, top: textAt.top, fontSize: 14 } : { left: textAt.left, top: textAt.top, color, fontSize: Math.max(12, (elements.current.find((el) => el.id === textAt.id)?.size || 14 + size * 2) * zoom), lineHeight: 1.25 }
+            }
+            rows={textAt.kind === 'frame' ? 1 : textAt.kind === 'note' ? 4 : 2}
             value={textAt.value}
             maxLength={600}
             placeholder="Type, then press Enter"
@@ -857,7 +1248,11 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
             onBlur={commitText}
             onKeyDown={(e) => {
               e.stopPropagation()
-              if (e.key === 'Escape') setTextAt(null)
+              if (e.key === 'Escape') {
+                textOpened.current = 0
+                if (textAt.fresh) commitText()
+                else setTextAt(null)
+              }
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
                 textOpened.current = 0

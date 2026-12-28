@@ -10,6 +10,7 @@ export const mockProvider = {
   async complete(request) {
     mockProvider.lastRequest = request;
     if (request.task === 'brand') return { text: JSON.stringify(mockBrand(request.prompt)), usage: null, model: 'mock' };
+    if (request.task === 'edit') return { text: JSON.stringify(mockEdit(request.prompt)), usage: null, model: 'mock' };
     const ids = [...request.prompt.matchAll(/<reference id="(\d+)"/g)].map((m) => Number(m[1]));
     const colors = [...new Set([...request.prompt.matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0].toLowerCase()))];
     const half = Math.max(1, Math.ceil(ids.length / 2));
@@ -52,4 +53,14 @@ function mockBrand(prompt) {
     imagery: { description: 'Mock imagery. Natural light, hands and objects.', avoid: 'Mock: filters.' },
     rules: [{ kind: 'do', text: 'Mock: leave the material showing.' }, { kind: 'dont', text: 'Mock: use two accents at once.' }],
   };
+}
+
+// Understands a handful of requests, enough to try the editor without a key.
+function mockEdit(prompt) {
+  const ask = (prompt.match(/<request>\n([\s\S]*?)\n<\/request>/)?.[1] || '').toLowerCase();
+  const hex = ask.match(/#[0-9a-f]{6}/)?.[0];
+  if (/logo|picture|photo/.test(ask)) return { reply: 'Mock: upload that to the board first, then pick it in the Logo part.', changes: {} };
+  if (hex) return { reply: `Mock: the lead colour is now ${hex}.`, changes: { colors: [{ hex, name: 'Mock red', role: 'primary' }, { hex: '#f6efe1', name: 'Paper', role: 'neutral' }] } };
+  if (/loud|quiet/.test(ask)) return { reply: 'Mock: changed the look of the pages.', changes: { style: /loud/.test(ask) ? 'loud' : 'quiet' } };
+  return { reply: 'Mock: a warmer voice and a new line.', changes: { tagline: 'Come in, it’s warm', voice: { summary: 'Mock: warm, like someone who saved you a seat.' }, logos: [{ itemId: 1 }], style: 'nonsense' } };
 }

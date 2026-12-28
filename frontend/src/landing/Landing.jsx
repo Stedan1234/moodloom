@@ -81,7 +81,7 @@ function Story({ hero }) {
     <div key="0" className="l-hero">{hero}</div>,
     <div key="1">
       <h2>It’s never in one place, is it?</h2>
-      <p>A screenshot at midnight. A sign you photographed from the bus. A PDF from the first call. Then you sit down to design, and half of it’s in a folder called “refs new”. The other half’s in a group chat.</p>
+      <p>A screenshot at midnight. A sign you photographed from the bus. A PDF from the first call. Then you sit down to start, and half of it’s in a folder called “refs new”. The other half’s in a group chat.</p>
     </div>,
     <div key="2">
       <h2>So put it all on one wall.</h2>
@@ -153,7 +153,7 @@ function GuideRun() {
       <div className="l-run-in">
         <div className="l-run-head" ref={head}>
           <h2>Then turn it into a brand guide.</h2>
-          <p>This one came to thirty-seven pages, set in the project’s own typefaces and colours. For a café or a small shop, send it as it is. For a bigger client, it’s your building block: the thinking’s done, and you draw the final one your way.</p>
+          <p>This one came to thirty-seven pages, set in the project’s own typefaces and colours. For a café or a small shop, use it as it is. For something bigger, it’s your building block: the thinking’s done, and you or your designer draw the final one.</p>
         </div>
         <div className="l-track" ref={track} tabIndex={0} aria-label="Pages from a finished brand guide">
           {PAGES.map(([src, alt, scale, dy]) => (
@@ -199,11 +199,13 @@ const ASKS = [
   ['Do I need this if I’ve got Figma?', 'Maybe not. If a project is ten pictures and you’ll finish it this week, a Figma page is fine. This is for when references come from everywhere, the job runs for weeks, and someone will ask you why.'],
   ['How does it make me quicker?', 'You save things as you find them, so there’s no hunting later. It reads the colours for you, finds the words that keep coming up, and fills a first draft of the guide from what’s already on the wall.'],
   ['Isn’t this Pinterest?', 'Pinterest is for finding. This is for deciding. Your pictures sit beside the client’s PDF, the brief and your notes, and nobody else’s pins or ads get in.'],
-  ['How does my work get into Figma?', 'By copy and paste. Copy for Figma puts your colours and typeface names on the canvas as shapes you can edit. Pictures and files download together as a zip. There’s no live link between the two yet.'],
+  ['How does my work get into Figma?', 'Copy a page of the guide and paste it, or download every page as one file and drag it in. The words stay words and the shapes stay shapes, so you can edit them. There’s no live link between the two yet: change something here and you’d send it again.'],
+  ['I’m not a designer. Is this for me?', 'Yes. If you’re starting a business or launching something, it’s a way to work out how it should look and sound before you spend money on it. The guide asks plain questions and you can fill it a bit at a time.'],
+  ['Does it replace hiring a designer?', 'No. It gets you to the conversation sooner. You can make a decent guide for something small by yourself. When you do hire someone, the guide is a brief they can work from.'],
   ['How do I get things in?', 'Paste a link or a screenshot, drop in files, take a photo with your phone, or press the button in the browser extension.'],
   ['Can my client see it?', 'If you send them a link. You choose what’s on it, they don’t need an account, and you can turn it off. They can mark pictures “More like this” or “Not this”.'],
   ['Is the guide good enough to send?', 'For a small client, yes. It covers logo, colour, type, voice and how it looks on real things. For a big brand it’s where you start, not where you stop.'],
-  ['Does AI look at my work?', 'Not unless you turn it on for that project. Reading colours and sorting pictures happens on our own server. If you do turn it on, your brief, your notes and some of the pictures go to Anthropic, to draft a note or some guide text.'],
+  ['Does AI look at my work?', 'Not unless you turn it on for that project. Reading colours and sorting pictures happens on our own server. If you do turn it on, your brief, your notes and some of the pictures go to Anthropic, to draft a note, write some guide text, or make a change you asked for.'],
   ['Can I leave?', 'Yes, and take it with you. Every project downloads as a zip that makes sense without Moodloom.'],
 ]
 function Asks() {
@@ -280,7 +282,7 @@ export default function Landing({ onSession, next, inside = false }) {
           hero={
             <>
               <h1>You saved it for a reason. Keep the reason.</h1>
-              <p>You know that picture you saved three weeks ago and can’t remember why? Moodloom keeps your references, and what you were thinking, on one wall. Then it helps you turn them into a brand guide.</p>
+              <p>You know that picture you saved three weeks ago and can’t remember why? Moodloom keeps your ideas, and what you were thinking, on one wall. Then it helps you turn them into a brand guide, whether you’re a designer or you’re starting something and need one.</p>
               <div className="l-act">
                 {startButton}
                 {!inside && <span className="hint">Opens straight away, no account needed. <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a> to keep your work and open it anywhere.</span>}
@@ -292,10 +294,17 @@ export default function Landing({ onSession, next, inside = false }) {
         <GuideRun />
         <Holds />
         <section className="l-word">
-          <h2>You’re still the designer.</h2>
+          <h2>Starting something? You don’t have to be a designer.</h2>
+          <div>
+            <p>A bakery, an app, a market stall. You know what you like, you may not know how to say it. Collect what feels right, say why in your own words, and Moodloom helps you turn it into colours, type and a voice.</p>
+            <p>If you can pay for a designer later, send them the link. They get your taste, your brief and your reasons on day one, so nobody’s guessing and less of your money goes on finding out what you meant.</p>
+          </div>
+        </section>
+        <section className="l-word">
+          <h2>Already a designer? You still are.</h2>
           <div>
             <p>The designing stays in Figma, Illustrator, Blender, on paper. Moodloom is for the bit before and around it: what you collected, why, and what you decided. So when a client asks “why this blue?”, you’ve got the answer.</p>
-            <p>There’s AI if you want a second read. It works from your own references and says which ones. It never makes images, it’s off until you switch it on for a project, and anything it drafts is marked until you’ve checked it.</p>
+            <p>There’s AI if you want a hand. Ask for a second read of your references, or say “make this friendlier” and it changes the guide. It never makes images, it’s off until you switch it on for a project, and anything it drafts is marked until you’ve checked it.</p>
           </div>
         </section>
         <section className="l-why">

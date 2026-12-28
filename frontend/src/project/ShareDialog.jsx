@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Link2, Trash2, UserPlus } from 'lucide-react'
+import { Copy, Link2, Send, Trash2, UserPlus } from 'lucide-react'
 import { api } from '../api'
 import { ErrorNote, Modal, Spinner, Toggle, useAsync, useToast } from '../ui'
 import { copyText, timeAgo } from '../lib/util'
@@ -15,6 +15,7 @@ export default function ShareDialog({ project, onClose }) {
   const [error, setError] = useState(null)
   const [invite, setInvite] = useState(null)
   const [role, setRole] = useState('viewer')
+  const [handover, setHandover] = useState(null)
 
   const attempt = async (fn) => {
     setError(null)
@@ -60,6 +61,23 @@ export default function ShareDialog({ project, onClose }) {
           <button className="btn btn-plain btn-sm mt-3" onClick={() => attempt(async () => { const created = await api.createShareLink(pid, { includeBoard: true }); links.setData((prev) => [...(prev || []), created]) })}>
             <Link2 size={14} /> Create a view link
           </button>
+        </section>
+
+        <section>
+          <h3 className="text-[1.15rem] mb-1 flex items-center gap-2"><Send size={17} /> Give it to a designer</h3>
+          <p className="hint mb-3">Hiring someone to finish it? This makes a link with everything on it: the board, the brief, the guide and your notes. The message below goes with it. Change whatever you like.</p>
+          {!handover ? (
+            <button className="btn btn-plain btn-sm" onClick={() => attempt(async () => {
+              const link = await api.createShareLink(pid, { includeBoard: true, includeBrand: true, includeBrief: true, includeNotes: true })
+              links.setData((prev) => [...(prev || []), link])
+              setHandover(`Hi, I’m working on ${project.name} and I’m looking for a designer to take it further.\n\nThis link has the brief, the pictures I keep coming back to and why, and a first go at the brand guide: ${link.url}\n\nThe guide shows what I’m leaning towards, it isn’t final. Could you have a look and tell me what you’d keep, what you’d change, how long it would take and what it would cost?\n\nThank you`)
+            })}><Send size={14} /> Make the link and message</button>
+          ) : (
+            <>
+              <textarea className="field text-sm" rows={10} value={handover} onChange={(e) => setHandover(e.target.value)} aria-label="Message to the designer" />
+              <button className="btn btn-primary btn-sm mt-2" onClick={() => copy(handover, 'Message')}><Copy size={14} /> Copy the message</button>
+            </>
+          )}
         </section>
 
         <section>

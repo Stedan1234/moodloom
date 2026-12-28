@@ -1,10 +1,12 @@
 import './guide.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Copy, Maximize2, Printer, X } from 'lucide-react'
 import { useFontFace } from '../project/ItemCard'
 import { copyText } from '../lib/util'
 import { guideAsSvg, isHex, themeFor } from './color'
 import { buildPages } from './pages'
+import { PagesAsSvg } from './figma'
 import { GuideContext } from './parts'
 
 const NONE = { media_type: 'none' }
@@ -83,14 +85,13 @@ export default function Guide({ kit, itemsById, fallbackName, rail = true, tools
   const goTo = useCallback((i) => root.current?.querySelector(`[data-page="${i + 1}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), [])
 
   useEffect(() => {
-    if (!rail) return
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.isIntersecting && setHere(Number(e.target.dataset.page) - 1)),
       { rootMargin: '-40% 0px -55% 0px' }
     )
     root.current?.querySelectorAll('[data-page]').forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [rail, pages.length])
+  }, [pages.length])
 
   // The mockups are printed in the browser; a PDF has to wait for the last.
   const [saving, setSaving] = useState(false)
@@ -103,22 +104,13 @@ export default function Guide({ kit, itemsById, fallbackName, rail = true, tools
     window.print()
   }
 
-  const [copied, setCopied] = useState(false)
-  async function forFigma() {
-    if (!(await copyText(guideAsSvg(kit)))) return
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2600)
-  }
-
   const current = sections.reduce((acc, s, i) => (here >= s.at ? i : acc), -1)
   return (
     <div className="guide" ref={root}>
       {tools && (
         <div className="g-tools no-print">
           <span>{count}</span>
-          {kit.colors?.some((c) => isHex(c.hex)) && (
-            <button className="btn btn-plain btn-sm" onClick={forFigma} title="Copies the colours and typeface names as shapes you can paste into Figma or Illustrator"><Copy size={14} /> <span aria-live="polite">{copied ? 'Now paste it in Figma' : 'Copy for Figma'}</span></button>
-          )}
+          <ToFigma kit={kit} pages={pages} context={context} here={here} />
           <button className="btn btn-plain btn-sm" onClick={() => setPresenting(here)}><Maximize2 size={14} /> Present</button>
           <button className="btn btn-plain btn-sm" onClick={save} disabled={saving} title="Choose “Save as PDF” in the print window"><Printer size={14} /> {saving ? 'Getting ready' : 'Save as PDF'}</button>
         </div>
@@ -134,6 +126,72 @@ export default function Guide({ kit, itemsById, fallbackName, rail = true, tools
       </div>
       {presenting !== null && <Present pages={pages} context={context} start={presenting} onClose={() => setPresenting(null)} />}
       <style>{'@media print { @page { size: 1280px 720px; margin: 0 } }'}</style>
+    </div>
+  )
+}
+
+// Three ways to carry the guide into a drawing program.
+function ToFigma({ kit, pages, context, here }) {
+  const [open, setOpen] = useState(false)
+  const [job, setJob] = useState(null)
+  const [said, setSaid] = useState('')
+  const box = useRef(null)
+  const settle = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e) => (e.type === 'keydown' ? e.key === 'Escape' : !box.current?.contains(e.target)) && setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', away)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', away)
+    }
+  }, [open])
+  function tell(words) {
+    setSaid(words)
+    setTimeout(() => setSaid(''), 3200)
+  }
+  function draw(kind) {
+    setOpen(false)
+    const list = kind === 'page' ? [here] : pages.map((_, i) => i)
+    const svg = new Promise((resolve, reject) => { settle.current = { resolve, reject } })
+    setJob({ kind, pages: list.map((i) => pages[i]), numbers: list.map((i) => i + 1) })
+    if (kind === 'page') {
+      // The clipboard has to be claimed while the click is still fresh, so it
+      // is given a promise of the drawing instead of the drawing.
+      const later = window.ClipboardItem && navigator.clipboard?.write
+        ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': svg.then((t) => new Blob([t], { type: 'text/plain' })) })]).then(() => true, () => svg.then(copyText))
+        : svg.then(copyText)
+      later.then((ok) => tell(ok ? 'Now paste it in Figma' : 'Your browser wouldn’t copy it. Try the file.'), () => tell('That page couldn’t be drawn'))
+    } else {
+      svg.then((text) => {
+        const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }))
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `${(context.name || 'brand').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand'}-guide.svg`
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 60000)
+        tell('Drag the file into Figma')
+      }, () => tell('The guide couldn’t be drawn'))
+    }
+  }
+  const done = (how) => (value) => {
+    settle.current?.[how](value)
+    setJob(null)
+  }
+  return (
+    <div className="g-send" ref={box}>
+      <button className="btn btn-plain btn-sm" aria-expanded={open} onClick={() => setOpen(!open)} disabled={Boolean(job)}>
+        <Copy size={14} /> <span aria-live="polite">{job ? (job.kind === 'page' ? 'Drawing the page…' : `Drawing ${job.pages.length} pages…`) : said || 'Take it to Figma'}</span>
+      </button>
+      {open && (
+        <div className="g-send-menu">
+          <button onClick={() => draw('page')}><b>Copy this page</b><span>{pages[here]?.title}. Paste it in Figma or Illustrator: the words stay words.</span></button>
+          <button onClick={() => draw('all')}><b>Download every page</b><span>One SVG with all {pages.length} pages. Drag it onto a Figma canvas.</span></button>
+          {(kit.colors?.some((c) => isHex(c.hex))) && <button onClick={async () => { setOpen(false); tell((await copyText(guideAsSvg(kit))) ? 'Now paste it in Figma' : 'Your browser wouldn’t copy it') }}><b>Copy colours and type</b><span>Swatches with their names and codes, and the typeface names.</span></button>}
+        </div>
+      )}
+      {job && createPortal(<PagesAsSvg pages={job.pages} numbers={job.numbers} context={context} onDone={done('resolve')} onFail={done('reject')} />, document.body)}
     </div>
   )
 }

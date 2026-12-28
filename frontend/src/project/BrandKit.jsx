@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Eye, PencilLine, Pipette, Plus, Trash2, WandSparkles, X } from 'lucide-react'
+import { Check, Eye, Images, PencilLine, Pipette, Plus, Trash2, WandSparkles, X } from 'lucide-react'
 import { api } from '../api'
 import { mergeKeys } from '../lib/merge'
 import { useElsewhere } from '../lib/elsewhere'
@@ -11,6 +11,7 @@ import Guide from '../guide/Guide'
 import { DEFAULT_APPS, MISUSE_LABELS, shareOf } from '../guide/pages'
 import { ART } from '../guide/applications'
 import { isHex } from '../guide/color'
+import Assistant from './Assistant'
 
 // The editor's working copy keeps empty rows so there's something to type
 // into; this is what's actually saved and shown.
@@ -274,6 +275,7 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
   const [part, setPart] = useState('brand')
   const [picker, setPicker] = useState(null)
   const [drafting, setDrafting] = useState(false)
+  const [asking, setAsking] = useState(false)
   const timer = useRef(null)
   const latest = useRef(null)
   const synced = useRef({})
@@ -373,6 +375,15 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
     toast(model ? `Drafted ${listWords(names)}. Check each one before you share it.` : `Filled in ${listWords(names)}${from?.colors ? ', with colours read from the wall' : ''}.`)
   }
 
+  // The assistant's changes go in like anyone else's; what they replaced comes
+  // back so it can offer to undo.
+  function applyAsked(changes) {
+    const now = latest.current
+    const before = Object.fromEntries([...Object.keys(changes), 'drafts'].map((k) => [k, now[k]]))
+    save({ ...now, ...changes, drafts: 'drafts' in changes ? changes.drafts : [...new Set([...(now.drafts || []), ...Object.keys(changes).filter((k) => DRAFTABLE.includes(k))])] })
+    return before
+  }
+
   async function pullColours() {
     try {
       const digest = await api.digest(projectId)
@@ -401,7 +412,8 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
         <div className="flex-1" />
         {canEdit && (
           <>
-            <button className="btn btn-plain btn-sm" onClick={() => setDrafting(true)}><WandSparkles size={14} /> Fill from the board</button>
+            <button className="btn btn-plain btn-sm" onClick={() => setDrafting(true)}><Images size={14} /> Fill from the board</button>
+            <button className="btn btn-plain btn-sm" onClick={() => setAsking(!asking)} aria-pressed={asking}><WandSparkles size={14} /> Say what to change</button>
             <div className="flex rounded-full border-[1.5px] border-line overflow-hidden bg-paper text-sm" role="group" aria-label="View">
               <button className={`px-3 h-8 flex items-center gap-1.5 transition-colors ${mode === 'edit' ? 'bg-spruce text-paper' : 'text-mute'}`} onClick={() => setMode('edit')} aria-pressed={mode === 'edit'}><PencilLine size={14} /> Edit</button>
               <button className={`px-3 h-8 flex items-center gap-1.5 transition-colors ${mode === 'view' ? 'bg-spruce text-paper' : 'text-mute'}`} onClick={() => setMode('view')} aria-pressed={mode === 'view'}><Eye size={14} /> Read</button>
@@ -445,7 +457,7 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
                 <p className="hint mt-1 mb-4">{active.hint}</p>
                 {flagged(part).length > 0 && (
                   <div className="bg-weld-soft rounded-lg px-3 py-2.5 mb-4 text-sm flex items-start gap-3">
-                    <span className="flex-1">A language model drafted {listWords(flagged(part).map((d) => PART_NAMES[d]))} from your brief and notes. Read it as a suggestion.</span>
+                    <span className="flex-1">A language model wrote {listWords(flagged(part).map((d) => PART_NAMES[d]))}. Read it as a suggestion.</span>
                     <button className="btn btn-plain btn-sm shrink-0" onClick={() => save({ ...latest.current, drafts: kit.drafts.filter((d) => !flagged(part).includes(d)) })}><Check size={14} /> Checked</button>
                   </div>
                 )}
@@ -467,6 +479,19 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
         </div>
       )}
 
+      {asking && canEdit && (
+        <Assistant
+          project={project}
+          projectId={projectId}
+          current={() => clean(latest.current)}
+          onApply={applyAsked}
+          onShow={(id) => {
+            setPart(id)
+            setTimeout(() => document.querySelector(`.guide [data-part="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
       {drafting && <DraftDialog project={project} projectId={projectId} onClose={() => setDrafting(false)} onDraft={applyDraft} />}
       {picker && (
         <ItemPicker
