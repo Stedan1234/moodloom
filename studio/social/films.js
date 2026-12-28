@@ -506,7 +506,8 @@ const tester = {
     const layer = el(stage, 'panel', { zIndex: 50 }), him = figure(layer, 1040, lips(words, TL));
     const BIG = [-20, 1040], BY = [-60, 900], MID = [-30, 980];
     // [when, what he does, facing the app, how fast]
-    const does = [[0, 'cool', 0, 1.28], [4.95, 'talk'], [find('all over') - 0.2, 'think'], [tidy, 'talk'], [find('press start') - 0.5, 'point', 1], [find("that's it you're") + 0.3, 'talk'], [find('put them') - 0.2, 'squint', 1], [cut.ai - 0.1, 'talk'], [sw - 0.9, 'point', 1], [sw + 2.1, 'talk'], [find('press fill') - 0.3, 'point', 1], [find('if something'), 'talk'], [z1 + 0.75, 'hop'], [z1 + 3.4, 'wave']];
+    const point = (at) => [[at, 'point', 1], [at + 3.25, 'talk']]; // all the way through, so his arm comes down by itself
+    const does = [[0, 'cool', 0, 1.28], [4.95, 'talk'], [tidy - 4.05, 'think'], [tidy, 'talk'], ...point(find('press start') - 0.6), [cut.ai - 4.05, 'squint', 1], [cut.ai, 'talk'], ...point(sw - 0.9), ...point(find('press fill') - 0.3), [z1 + 0.75, 'hop'], [z1 + 3.75, 'wave']];
     const size = (t) => { const steps = [[0, BIG], [cut.why, BY], [cut.ask, MID], [cut.pdf, BY], [cut.bye, BIG]]; let v = steps[0][1]; for (let i = 1; i < steps.length; i++) { const g = smooth(steps[i][0] - 0.2, steps[i][0] + 0.5, t); v = v.map((q, j) => lerp(q, steps[i][1][j], g)); } return v; };
     return (t) => {
       panels.forEach((p) => p.move(t, H)); draw.forEach((d) => d(t)); says.forEach((s) => s(t));
