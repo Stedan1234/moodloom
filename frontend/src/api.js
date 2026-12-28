@@ -63,7 +63,7 @@ async function ensureSession() {
         return
       }
       const res = await fetch(`${API}/auth/anonymous`, { method: 'POST', headers: CLIENT })
-      if (!res.ok) throw new ApiError('Moodloom could not start a session. Is the server running?', res.status)
+      if (!res.ok) throw await readError(res)
       markSignedIn(true)
     })().finally(() => {
       starting = null
