@@ -129,6 +129,7 @@ const tools = { el, pic, place, keyed, captions, clip, yarn, pull, swap, clamp, 
 // whose clock is in clock.json. This carries a time over to a new recording.
 async function carry(voice, words, lead) {
   const flat = (await (await fetch('clock.json')).json())[voice];
+  if (!flat) return (t) => t; // this film takes every time from its own words
   const was = [0, ...flat.map((v) => v + lead)], now = [0, ...words.flatMap(([, a, b]) => [a + lead, b + lead])];
   if (was.length !== now.length) throw new Error(`${voice}: the script changed, so place its sounds again and update clock.json`);
   return (t) => {
@@ -161,10 +162,16 @@ function visits(list, { W, H }) {
       const g = spring(v.from, t, 12, 7), bye = smooth(v.to - 0.3, v.to, t); f.act('sit', t - v.from);
       return place(f.box, v.at, v.edge - f.h * 0.655 - (1 - g) * 160 - bye * 60, { s: 0.7 + 0.3 * g, o: Math.min(1, g * 3) * (1 - bye) });
     }
+    // one thing, or [[time, thing, flip], ...] one after another
+    const acting = (since) => { const [at, does, flip] = Array.isArray(v.does) ? v.does.filter((d) => d[0] <= t).at(-1) ?? v.does[0] : [since, v.does, v.flip]; f.act(does, t - at, flip); };
+    if (v.rise) { // hops up from below, and drops out again
+      const g = spring(v.from, t, 11, 7); acting(v.from);
+      return place(f.box, home, y + (1 - g) * f.h + smooth(v.to - 0.35, v.to, t) * H * 0.7, { o: Math.min(1, g * 4) });
+    }
     const pace = f.h * 1.02, near = Math.abs(home - gone) / pace, i = v.from + near, o = v.to - near;
     if (t < i) { f.act('walk', t - v.from, right); return place(f.box, lerp(gone, home, (t - v.from) / near), y); }
     if (t > o && !v.stay) { f.act('walk', t - o, !right); return place(f.box, lerp(home, gone, (t - o) / near), y); }
-    f.act(v.does, t - i, v.flip); place(f.box, home, y);
+    acting(i); place(f.box, home, y);
   });
 }
 
@@ -181,6 +188,7 @@ window.open_film = async (name, shape) => {
   window.seek = async (t) => { waits = []; draw(t); await Promise.all(waits.map((p) => p.catch?.(() => {}) ?? p)); };
   await Promise.all(waits.map((p) => p.catch(() => {})));
   await window.seek(0);
-  return { seconds: when(f.seconds), W, H, sounds: (f.sounds || []).map(([t, ...rest]) => [when(t), ...rest]), voice: f.voice, lead };
+  const sounds = typeof f.sounds === 'function' ? f.sounds(words) : f.sounds, seconds = typeof f.seconds === 'function' ? f.seconds(words) : f.seconds;
+  return { seconds: when(seconds), W, H, sounds: (sounds || []).map(([t, ...rest]) => [when(t), ...rest]), voice: f.voice, lead };
 };
 window.ready = true;

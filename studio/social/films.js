@@ -150,12 +150,18 @@ const explainer = {
 };
 
 const reveal = {
-  voice: 'reveal', lead: LEAD, seconds: 24.4,
-  sounds: [[0.1, 'rope', 1.6], [3.55, 'thud'], [3.55, 'pluck', 0], [4.75, 'thud'], [4.75, 'pluck', 1], [6.05, 'thud'], [6.05, 'pluck', 2], [10.6, 'rope', 1.2], [12.35, 'pluck', 2], [13.2, 'pluck', 3], [14.1, 'pluck', 4], [15.75, 'chord'], [18.0, 'paper'], [18.5, 'paper'], [19.0, 'paper'], [19.5, 'paper'], [20.4, 'chord']],
+  voice: 'reveal', lead: LEAD, seconds: 32.4,
+  sounds: [[0.05, 'thud'], ...Array.from({ length: 7 }, (_, i) => [2.6 + i * 0.16, 'paper', 0.6]), [5.3, 'pop'], [5.5, 'pop'], ...[[0.1, 'rope', 1.6], [3.55, 'thud'], [3.55, 'pluck', 0], [4.75, 'thud'], [4.75, 'pluck', 1], [6.05, 'thud'], [6.05, 'pluck', 2], [10.6, 'rope', 1.2], [12.35, 'pluck', 2], [13.2, 'pluck', 3], [14.1, 'pluck', 4], [15.75, 'chord'], [18.0, 'paper'], [18.5, 'paper'], [19.0, 'paper'], [19.5, 'paper'], [20.4, 'chord']].map(([t, ...rest]) => [t + 8, ...rest])],
   async make(k) {
     const { stage, el, place, V, W, H, words, clip, yarn, captions, spring, out, smooth, lerp, pic, wait } = k;
-    const T = timer(words);
-    const S = el(stage, 'panel', { background: 'var(--wall)' });
+    // First, what it is. Then what its mark means.
+    const first = words.findIndex((w) => w[0] === 'Every'), rest = words.slice(first), T = timer(rest), F = timer(words.slice(0, first)), o = T('every') - LEAD;
+    const O = el(stage, 'panel', { background: 'var(--spruce)' }), name = el(O, 'word', { color: 'var(--paper)', fontSize: (V ? 208 : 150) + 'px' }, 'moodloom');
+    const [gx, gy, cw, ch] = V ? [70, 610, 313, 330] : [800, 130, 350, 270];
+    const kept = ['harbour-poster', 'cup-overhead', 'wave-pattern', 'tote', 'awning', 'badge-marks', ...(V ? [] : ['night-window', 'colour-chips', 'kelp-illustration'])].map((n, i) => { const p = el(O, 'print', { width: cw - 18 + 'px', height: ch - 18 + 'px' }); pic(p, art(n)); return p; });
+    const whys = ['The sign could be this plain', 'Open the video on something this still'].map((n, i) => el(O, 'slip', { font: `600 ${V ? 36 : 32}px/1.2 Inst`, background: 'var(--weld)' }, n));
+    const intro = captions(O, words.slice(0, first), { ...spots(k).say, lead: LEAD, tone: 'paper' });
+    const P = k.pull(stage, 'var(--wall)', 'weld', o + LEAD - 0.1), S = P.inner;
     // loose threads: the landing page's own loom, before anything is woven
     const cv = document.createElement('canvas'); cv.style.cssText = 'width:100%;height:100%'; S.append(cv);
     const haze = el(S, 'panel', { background: V ? 'linear-gradient(#e7e9e5 27%, #e7e9e500 40%)' : 'linear-gradient(90deg, #e7e9e5 36%, #e7e9e500 48%)' });
@@ -177,17 +183,24 @@ const reveal = {
     const Z = el(stage, 'panel', { background: 'var(--wall)' }), z0 = T('moodloom'), y2 = yarn(Z, V ? 980 : 760);
     const word = el(Z, 'word', {}, 'moodloom'), line = el(Z, '', { font: `600 ${V ? 46 : 42}px/1.25 Inst`, width: '940px', textAlign: V ? 'center' : 'left' }, 'From loose references to a brand guide.');
     const big = V ? { x: 70, y: 210, w: 940, h: 350, size: 96 } : { x: 80, y: 240, w: 740, h: 600, size: 88, top: true };
-    const say = [captions(S, words, { ...big, lead: LEAD, to: w0 }), captions(app, words, { ...(V ? big : spots(k).say), lead: LEAD, tone: 'paper', from: w0 - 2, to: z0 - 0.02 })];
+    const say = [captions(S, rest, { ...big, lead: LEAD, to: w0 }), captions(app, rest, { ...(V ? big : spots(k).say), lead: LEAD, tone: 'paper', from: w0 - 2, to: z0 - 0.02 })];
     return (t) => {
-      const gone = smooth(2.5, 3.2, t);
+      P.move(t, H);
+      if (t < o + 1) {
+        const n = spring(-0.1, t, 11, 7); place(name, V ? (W - name.offsetWidth) / 2 : 80, (V ? 1390 : 800) + (1 - n) * 80, { s: 0.9 + 0.1 * n });
+        kept.forEach((p, i) => { const g = spring(F('everything') - 0.15 + i * 0.13, t, 11, 7), c = 3; place(p, gx + (i % c) * cw, gy + Math.floor(i / c) * ch + (1 - g) * 500, { r: Math.sin(i * 5.1) * 3 + (1 - g) * 14, o: Math.min(1, g * 2) }); });
+        whys.forEach((n, i) => { const g = spring(F('why') - 0.05 + i * 0.2, t); place(n, gx + (V ? [20, 260][i] : [40, 330][i]), gy + (V ? [235, 545][i] : [190, 460][i]), { r: [-3, 2][i], s: 0.7 + 0.3 * g, o: Math.min(1, g * 2) }); });
+        intro(t);
+      }
+      const gone = smooth(o + 2.5, o + 3.2, t);
       haze.style.opacity = 1 - gone; cv.style.opacity = 1 - gone; cv.style.transform = `translateY(${gone * 160}px)`;
-      if (t < 3.3) { loom.resize(); loom.still(V ? lerp(0.45, 1.05, t / 3.2) : lerp(0.3, 1.0, t / 3.2), 3 + t * 1.6); }
+      if (t < o + 3.3) { const u = Math.max(0, t - o); loom.resize(); loom.still(V ? lerp(0.45, 1.05, u / 3.2) : lerp(0.3, 1.0, u / 3.2), 3 + u * 1.6); }
       // three drops, each on its line; then a pull per crossing
       const f = t < tw[1] - 0.45 ? k.clamp((t - tw[0] + 0.35) * 26, 0, 20) : t < tw[2] - 0.45 ? 20 + k.clamp((t - tw[1] + 0.45) * 26, 0, 20) : t < T('then') ? 40 + k.clamp((t - tw[2] + 0.45) * 26, 0, 20)
         : k.keyed([[T('then'), 60], [T('runs'), 66], [T('over') + 0.15, 88], [T('under') + 0.2, 110], [T('over', 1) + 0.35, 146], [T('now'), 160], [T('holds') + 1, 165]], t);
       y.frame(f);
       const hold = spring(T('holds') - 0.05, t, 16, 6);
-      place(y.box, yx, yy, { s: 1 + 0.045 * hold + 0.0025 * t, o: t < tw[0] - 0.36 ? 0 : 1 });
+      place(y.box, yx, yy, { s: 1 + 0.045 * hold + 0.0025 * (t - o), o: t < tw[0] - 0.36 ? 0 : 1 });
       const away = smooth(T('then') - 0.2, T('then') + 0.25, t);
       tags.forEach((n, i) => { const g = spring(tw[i] + 0.12, t); const cx = yx + size * (0.324 + i * 0.176); n.style.transformOrigin = '50% 0';
         place(n, V ? 0 : 0, 0, { o: 0 }); const px = V ? [90, 330, 540][i] : cx - n.offsetWidth / 2 + [-120, 0, 120][i]; place(n, px, yy + size * 0.8 + i * (V ? 92 : 62) + (1 - g) * 50 + away * 60, { r: [-2, 1.5, -1][i], s: 0.7 + 0.3 * g, o: Math.min(1, g * 2) * (1 - away) }); });
@@ -203,6 +216,105 @@ const reveal = {
         if (V) { place(y2.box, 50, 330, { s: 0.92 + 0.08 * p }); place(word, (W - word.offsetWidth) / 2, 1130 + (1 - g) * 60, { o: g }); place(line, 70, 1310 + (1 - h) * 40, { o: h }); }
         else { place(y2.box, 130, 160, { s: 0.92 + 0.08 * p }); place(word, 960 + (1 - g) * 60, 420, { o: g }); place(line, 966, 600, { o: h }); }
       }
+      say.forEach((q) => q(t));
+    };
+  },
+};
+
+// Who made it and why: the maker's own story, then the thing itself.
+const DYES = ['#c4472e', '#2f5fa8', '#d9a300', '#5e8b3a', '#b5578a', '#6a5aa0', '#d9793a'];
+const TABS = ['Pinterest', 'YouTube', 'Instagram', 'poster ideas', 'shop signs', 'nice blue', 'serif fonts', 'packaging', 'this one!!', 'cup sleeves', 'that wave', 'saved'];
+function strip(k, parent, w, h) { // a browser's row of tabs, squeezed as they pile up
+  const row = k.el(parent, '', { width: w + 'px', height: h + 'px', overflow: 'hidden' }), all = Array.from({ length: 46 }, (_, i) => {
+    const n = k.el(row, '', { height: h + 'px', background: 'var(--paper)', borderRadius: '14px 14px 0 0', overflow: 'hidden', font: `600 ${h * 0.4}px/${h}px Inst`, whiteSpace: 'nowrap', color: 'var(--ink)' });
+    k.el(n, '', { left: h * 0.24 + 'px', top: h * 0.33 + 'px', width: h * 0.34 + 'px', height: h * 0.34 + 'px', borderRadius: '30%', background: DYES[i % 7] });
+    const label = k.el(n, '', { left: h * 0.78 + 'px' }, TABS[i % TABS.length]); return { n, label };
+  });
+  return { row, all, show(count) { const each = Math.min(h * 3.9, w / Math.max(count, 0.01)); all.forEach(({ n, label }, i) => { const g = k.clamp(count - i); n.style.transform = `translate(${i * each}px, ${(1 - g) * h}px)`; n.style.width = Math.max(4, each - 4) + 'px'; n.style.visibility = g ? '' : 'hidden'; n.style.opacity = i >= Math.ceil(count) - 1 ? 1 : 0.72; label.style.opacity = k.smooth(h, h * 2, each); }); } };
+}
+const intro = {
+  voice: 'intro', lead: LEAD, seconds: (words) => words.at(-1)[2] + LEAD + 3.6,
+  cast: ({ words, V }) => {
+    const T = timer(words);
+    return [
+      { side: 'left', x: V ? 0 : 60, floor: V ? 1840 : 1050, h: V ? 520 : 470, from: -9, to: T('this') + 0.35, does: [[0, 'talk'], [T('sit'), 'think', true], [T('it') - 0.1, 'squint', true], [T('so', 1) - 0.1, 'talk']] },
+      { side: 'right', x: V ? 230 : 180, floor: V ? 1800 : 1040, h: V ? 860 : 760, rise: true, from: T("i'm") - 0.05, to: T('come') + 0.2, does: [[T("i'm") - 0.15, 'wave'], [T('because'), 'talk']] },
+    ];
+  },
+  sounds: (words) => {
+    const T = timer(words), z = T('come') - 0.1;
+    return [[T('pinterest'), 'click'], [T('youtube'), 'click'], [T('instagram'), 'click'], [T('another'), 'click'], ...Array.from({ length: 14 }, (_, i) => [T('another', 1) + i * 0.1, 'click', 0.5]), [T('sit'), 'paper'], ...Array.from({ length: 12 }, (_, i) => [T('all') - 0.2 + i * 0.13, 'paper', 0.6]), [T('laptop') + 0.42, 'thud', 1.4], [T('this') - 0.1, 'rope', 1.2], [T('moodloom'), 'thud'], [T('on') - 0.1, 'rope'], [T("client's"), 'paper'], [T('and', 2), 'paper'], [T('see'), 'paper'], [T('and', 3), 'rope'], [T('decided'), 'paper'], [T('turn'), 'paper'], [T('into'), 'paper'], [T("i'm") - 0.1, 'rope'], [T('open', 1), 'thud'], ...endingSounds(z + 0.1)];
+  },
+  async make(k) {
+    const { stage, el, pic, place, V, W, H, words, clip, pull, captions, spring, out, smooth, lerp, yarn, clamp } = k;
+    const T = timer(words), at = spots(k), M = el(stage, 'panel', { background: '#d5dad6' }), dusk = el(M, 'panel', { background: 'var(--spruce)' });
+    // the laptop
+    const lap = V ? { x: 90, y: 660, w: 900, h: 760 } : { x: 760, y: 170, w: 1060, h: 690 };
+    const lid = el(M, '', { left: lap.x + 'px', top: lap.y + 'px', width: lap.w + 'px', height: lap.h + 'px', background: '#101715', borderRadius: '34px 34px 10px 10px', transformOrigin: '50% 100%', boxShadow: '0 40px 80px -30px #16201d80' });
+    const back = el(lid, '', { inset: '0', background: 'linear-gradient(#aeb6b1, #8d9791)', borderRadius: '34px 34px 10px 10px' });
+    const screen = el(lid, '', { left: '22px', top: '22px', width: lap.w - 44 + 'px', height: lap.h - 50 + 'px', background: '#c3cac5', borderRadius: '16px', overflow: 'hidden' });
+    const base = el(M, '', { left: lap.x - 60 + 'px', top: lap.y + lap.h - 4 + 'px', width: lap.w + 120 + 'px', height: '40px', background: 'linear-gradient(#dfe4e0, #9aa49e)', borderRadius: '6px 6px 30px 30px', boxShadow: '0 40px 50px -16px #16201d66' });
+    el(base, '', { left: '50%', width: '180px', marginLeft: '-90px', height: '12px', background: '#8d9791', borderRadius: '0 0 12px 12px' });
+    const sw = lap.w - 44, sh = lap.h - 50, tabs = strip(k, screen, sw - 24, V ? 62 : 58); tabs.row.style.left = '12px'; tabs.row.style.top = '14px';
+    const top = (V ? 62 : 58) + 14, page = el(screen, '', { left: 0, top: top + 'px', width: sw + 'px', height: sh - top + 'px', background: 'var(--paper)', overflow: 'hidden' });
+    const view = el(page, '', { left: '24px', top: '24px', width: sw - 48 + 'px', height: sh - top - 48 + 'px', borderRadius: '14px', overflow: 'hidden' }), seen = ART.map((n) => pic(view, art(n), { width: '100%', height: '100%', objectFit: 'cover' }));
+    const blank = el(page, '', { inset: 0, background: '#eceeea' }), sheet = el(blank, '', { left: '11%', top: '12%', width: '78%', height: '76%', background: '#fff', boxShadow: '0 6px 24px #16201d26' }), cursor = el(sheet, '', { left: '9%', top: '12%', width: '6px', height: '84px', background: 'var(--ink)' });
+    // tabs open slowly, then all at once
+    const opened = [[0, 1], [T('pinterest') - 0.2, 1], [T('pinterest') + 0.1, 2], [T('youtube') - 0.05, 2], [T('youtube') + 0.2, 3], [T('instagram') - 0.05, 3], [T('instagram') + 0.2, 4], [T('another') - 0.05, 4], [T('another') + 0.3, 6], [T('another', 1) - 0.05, 7], [T('then'), 24], [T('it') - 0.1, 26], [T('laptop'), 46]];
+    // everything he saved, off the screen and across the floor
+    const mess = Array.from({ length: V ? 16 : 14 }, (_, i) => { const p = el(M, 'print', { width: (V ? 250 : 236) + 'px', height: (V ? 300 : 270) + 'px', zIndex: 2 }); pic(p, art(ART[i % 14]));
+      const c = V ? 4 : 5; return { p, x: V ? 10 + (i % c) * 268 + Math.sin(i * 9) * 34 : 690 + (i % c) * 232 + Math.sin(i * 9) * 30, y: V ? 590 + Math.floor(i / c) * 290 + Math.cos(i * 7) * 40 : 60 + Math.floor(i / c) * 320 + Math.cos(i * 7) * 36, r: Math.sin(i * 4.7) * 17, at: (i < 8 ? T('all') - 0.2 + i * 0.13 : T('it') - 0.1 + (i - 8) * 0.13) }; });
+    // the name
+    const n0 = T('this') - 0.1, N = pull(stage, 'var(--wall)', 'weld', n0), ys = V ? 1000 : 780, y = yarn(N.inner, ys), word = el(N.inner, 'word', { fontSize: (V ? 208 : 190) + 'px' }, 'moodloom'), line = el(N.inner, '', { font: `600 ${V ? 50 : 44}px/1.25 Inst`, width: V ? '940px' : '820px', textAlign: V ? 'center' : 'left' }, 'Everything for one project, on one wall.');
+    // the thing itself
+    const a0 = T('on') - 0.05, p0 = T("client's") - 0.1, b0 = T('and', 2) - 0.05, c0 = T('see') - 0.05, d0 = T('and', 3), s0 = T("i'm") - 0.1, z0 = T('come') - 0.1;
+    const A = pull(stage, 'var(--wall)', 'woad', a0), f = { ...at.app, pointer: false };
+    const cuts = [
+      [a0, await clip(A.inner, 'wall' + at.s, { ...f, map: [[a0, 0.4], [p0, 4.4]] })],
+      [p0, await clip(A.inner, 'pdf' + at.s, { ...f, map: [[p0, 'select'], [b0, ['select', 1.2]]], look: [[0, V ? [0.5, 0.22, 1.3] : [0.36, 0.42, 1.3]]] })],
+      [b0, await clip(A.inner, 'note' + at.s, { ...f, map: [[b0, ['type', -0.2]], [T('it', 1), 'typed']], look: [[0, V ? [0.3, 0.66, 1.3] : [0.86, 0.2, 1.75]]] })],
+      [c0, await clip(A.inner, 'side' + at.s, { ...at.app, map: [[c0, ['side', 0.4]], [T('together'), ['grey', -0.5]], [T('see', 1), 'grey'], [T("doesn't") - 0.1, 'squint'], [d0 + 0.4, ['squint', 0.35]]], look: [[0, V ? [0.5, 0.42, 1] : [0.5, 0.5, 1]]] })],
+    ];
+    const G = pull(stage, 'var(--spruce)', 'weld', d0), table = deal(k, G.inner, [[1, d0 + 0.35, -3], [11, T('decided'), 2.5], [16, T('turn'), -2], [20, T('into'), 1.6]], V ? { cx: 540, cy: 1130, w: 980 } : { cx: 1300, cy: 560, w: 1060 });
+    const cup = el(G.inner, 'panel'), real = full(k, cup, PAGE(33), T('brand') - 0.05, 99, V ? [0.76, 0.3, 1.12] : [0.72, 0.6, 1.85], V ? [0.76, 0.4, 1.2] : [0.72, 0.6, 1.95]), dim = veil(k, cup);
+    if (!V) el(cup, '', { inset: 0, background: 'linear-gradient(90deg, #0b1512 26%, #0b151200 47%)' });
+    // the person
+    const Y = pull(stage, 'var(--weld)', 'spruce', s0), who = el(Y.inner, 'slip', { font: `650 ${V ? 40 : 36}px/1.2 Inst` }, 'Stedan Ampofo. Designer, Accra.'), tw = V ? 940 : 1000, many = strip(k, Y.inner, tw, 84), one = el(Y.inner, '', { width: '430px', height: '84px', background: 'var(--spruce)', color: 'var(--paper)', borderRadius: '18px 18px 0 0', font: '650 38px/84px Inst', textAlign: 'center' }, 'One wall');
+    const rule = el(Y.inner, '', { width: tw + 'px', height: '10px', background: 'var(--ink)', borderRadius: '5px' }), tx = V ? 70 : 80, ty = V ? 660 : 720;
+    const Z = pull(stage, 'var(--wall)', 'weld', z0), end = ending(k, Z.inner, z0 + 0.1, { line: 'One wall for everything you saved, and why.' });
+    const cap = (p, from, to, tone = 'ink') => captions(p, words, { ...at.say, lead: LEAD, from, to, tone });
+    const day = cap(M, 0, T('laptop') + 0.42), night = cap(M, T('so', 1) - 0.2, n0 + 0.5, 'paper');
+    const say = [day, night, cap(A.inner, a0 - 0.1, d0 + 0.4), cap(G.inner, d0 - 0.2, s0 + 0.4, 'paper'), cap(Y.inner, s0 - 0.2, z0 + 0.4)];
+    return (t) => {
+      if (t < n0 + 0.6) {
+        const count = k.keyed(opened, t); tabs.show(count);
+        const pick = Math.floor(count) % 14; seen.forEach((n, i) => { n.style.opacity = i === pick ? 1 : 0; });
+        const stuck = t > T('sit') - 0.1; blank.style.opacity = stuck ? 1 : 0; cursor.style.opacity = Math.floor(t * 2) % 2 ? 0 : 1;
+        const shut = clamp((t - T('laptop') - 0.02) / 0.42) ** 2.2; // it falls faster than he pushes
+        lid.style.transform = `perspective(2200px) rotateX(${-shut * 90}deg)`; lid.style.opacity = shut >= 1 ? 0 : 1; back.style.opacity = 0;
+        const thump = spring(T('laptop') + 0.44, t, 30, 14); base.style.transform = `translateY(${t > T('laptop') + 0.44 ? (1 - thump) * 14 : 0}px)`;
+        const fall = Math.max(0, t - T('laptop') - 0.3);
+        mess.forEach(({ p, x, y: py, r, at: a }, i) => { const g = spring(a, t, 10, 7); place(p, lerp(lap.x + lap.w / 2 - 120, x, g), lerp(lap.y + 260, py, g) + fall ** 2 * 5200 * (1 + (i % 4) * 0.12), { r: r * g + fall * (i % 2 ? 60 : -60), s: 0.3 + 0.7 * g, o: Math.min(1, g * 3) * (fall < 0.8 ? 1 : 0) }); });
+        dusk.style.opacity = smooth(T('laptop') + 0.3, T('laptop') + 0.7, t);
+      }
+      N.move(t, H);
+      if (t > n0 - 0.4 && t < a0 + 0.6) {
+        y.frame(50 + Math.max(0, t - n0) * 62); const p = spring(T('moodloom') - 0.1, t, 11, 7), g = out(T('everything', 1) - 0.1, 0.45, t);
+        if (V) { place(y.box, 40, 270); place(word, (W - word.offsetWidth) / 2, 1210 + (1 - p) * 80, { s: 0.85 + 0.15 * p, o: Math.min(1, p * 2) }); place(line, 70, 1460 + (1 - g) * 40, { o: g }); }
+        else { place(y.box, 90, 150); place(word, 890, 380 + (1 - p) * 70, { s: 0.85 + 0.15 * p, o: Math.min(1, p * 2) }); place(line, 902, 600 + (1 - g) * 40, { o: g }); }
+      }
+      A.move(t, H);
+      cuts.forEach(([a, c], i) => { const b = cuts[i + 1]?.[0] ?? d0 + 0.6, live = t >= a - (i ? 0 : 0.4) && t < b, g = i ? out(a, 0.28, t) : 1; place(c.win, at.app.x, at.app.y + (1 - g) * 120, { o: live ? 1 : 0, r: (1 - g) * 2 }); if (live) c.show(t); });
+      G.move(t, H); table(t); real(t); dim.style.opacity = 1; cup.style.visibility = t >= T('brand') - 0.05 ? '' : 'hidden';
+      Y.move(t, H);
+      if (t > s0 - 0.4) {
+        const w = spring(T('stedan') - 0.05, t); place(who, V ? 70 : 80, V ? 610 : 700, { r: -2 * w, s: 0.7 + 0.3 * w, o: Math.min(1, w * 2) * (1 - smooth(T('if') - 0.2, T('if') + 0.05, t)) });
+        // forty-six of them, then one
+        const n = lerp(0, 46, smooth(T('if') - 0.1, T('tabs') + 0.1, t)), fold = smooth(T('right') - 0.1, T('now') + 0.05, t), pop = spring(T('now') - 0.05, t, 14, 8);
+        many.show(n); place(many.row, tx, ty, { o: n > 0 ? 1 - smooth(0.85, 1, fold) : 0 }); many.row.style.transformOrigin = '0 100%'; many.row.style.transform += ` scaleX(${1 - fold * 0.57})`;
+        place(rule, tx, ty + 82, { o: clamp(n) }); place(one, tx, ty, { s: 0.85 + 0.15 * pop, o: Math.min(1, pop * 3) }); one.style.transformOrigin = '0 100%';
+      }
+      Z.move(t, H); if (t > z0 - 0.4) end(t);
       say.forEach((q) => q(t));
     };
   },
@@ -313,4 +425,4 @@ const link = part(6, 'link', 14, 'cochineal', 'weld', [[4.1, 'rope'], [4.6, 'cli
     place(c.win, app.x, app.y + (1 - h) * 1400, { o: h > 0 ? 1 : 0 }); if (h > 0) c.show(t); };
 }, ({ words }) => { const T = timer(words); return [{ ...LOW, does: 'wave', from: 0.1, to: T('send') + 0.7 }]; });
 
-export const films = { explainer, reveal, sting, why, squint, colour, pdf, guide, link };
+export const films = { intro, explainer, reveal, sting, why, squint, colour, pdf, guide, link };

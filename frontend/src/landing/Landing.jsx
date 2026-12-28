@@ -292,6 +292,14 @@ export default function Landing({ onSession, next }) {
             <p>There’s AI if you want a second read. It works from your own references and says which ones. It never makes images, it’s off until you switch it on for a project, and anything it drafts is marked until you’ve checked it.</p>
           </div>
         </section>
+        <section className="l-why">
+          <h2>I made this because I couldn’t start.</h2>
+          <div>
+            <p>I save everything. Pinterest, YouTube, Instagram, another tab, and another tab. Then I’d sit down to design and my ideas were spread across all of them. It got so messy, I didn’t even want to open the laptop.</p>
+            <p>So I built the place I needed. One wall for each project, with the reason next to every picture. If you’ve got too many tabs open right now, it’s for you too.</p>
+            <p className="l-by">Stedan Ampofo, designer, Accra</p>
+          </div>
+        </section>
         <Asks />
         <section className="l-end">
           <BigMark />
