@@ -12,7 +12,7 @@ import { createRequire } from 'module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url)), web = path.join(here, '../../frontend');
-const roots = { shots: process.env.SHOTS, weave: process.env.WEAVE, rope: process.env.ROPE, voice: process.env.VOICE, public: web + '/public', landing: web + '/public/landing', fonts: web + '/node_modules', src: web + '/src' };
+const roots = { shots: process.env.SHOTS, weave: process.env.WEAVE, rope: process.env.ROPE, voice: process.env.VOICE, figure: process.env.FIGURE || '/none', public: web + '/public', landing: web + '/public/landing', fonts: web + '/node_modules', src: web + '/src' };
 const TYPE = { js: 'text/javascript', html: 'text/html', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', svg: 'image/svg+xml' };
 const server = http.createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url, 'http://x').pathname), [, first, ...rest] = p.split('/');

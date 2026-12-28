@@ -52,10 +52,11 @@ if (isProd && env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET is too short for production (need 32+ characters of real entropy).');
 }
 
-// Render tells a service its own address, so a first deploy there works before
-// anyone has typed one in.
-const publicBaseUrl = stripSlash(env.PUBLIC_BASE_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${port}`);
-const appUrl = stripSlash(env.APP_URL || env.PUBLIC_BASE_URL || env.RENDER_EXTERNAL_URL || 'http://localhost:5173');
+// Render and Railway tell a service its own address, so a first deploy there
+// works before anyone has typed one in.
+const hostUrl = env.RENDER_EXTERNAL_URL || (env.RAILWAY_PUBLIC_DOMAIN ? `https://${env.RAILWAY_PUBLIC_DOMAIN}` : '');
+const publicBaseUrl = stripSlash(env.PUBLIC_BASE_URL || hostUrl || `http://localhost:${port}`);
+const appUrl = stripSlash(env.APP_URL || env.PUBLIC_BASE_URL || hostUrl || 'http://localhost:5173');
 
 if (isProd) {
   for (const [name, value] of [['PUBLIC_BASE_URL', publicBaseUrl], ['APP_URL', appUrl]]) {

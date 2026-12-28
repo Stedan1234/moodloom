@@ -61,6 +61,13 @@
 .l-word { padding: clamp(5rem, 11vw, 10rem) clamp(1.1rem, 4vw, 3.4rem); display: grid; grid-template-columns: 1.25fr 1fr; gap: 2.5rem 6vw; align-items: end; }
 .l-word p { font-size: 1.12rem; line-height: 1.55; max-width: 34rem; } .l-word p + p { margin-top: 1.1rem; }
 
+.l-asks { background: var(--color-paper); padding: clamp(4rem, 9vw, 8rem) clamp(1.1rem, 4vw, 3.4rem); display: grid; grid-template-columns: 1fr 1.5fr; gap: 2rem 6vw; align-items: start; }
+.l-asks details { border-top: 1.5px solid var(--color-line); } .l-asks details:last-child { border-bottom: 1.5px solid var(--color-line); }
+.l-asks summary { display: flex; justify-content: space-between; align-items: center; gap: 1.2rem; padding: 1.05rem 0; cursor: pointer; list-style: none; font-family: var(--font-display); font-weight: 650; font-size: clamp(1.15rem, 1.9vw, 1.5rem); line-height: 1.2; }
+.l-asks summary::-webkit-details-marker { display: none; }
+.l-asks summary svg { flex: none; transition: transform 0.25s; } .l-asks details[open] summary svg { transform: rotate(45deg); }
+.l-asks details p { padding: 0 3rem 1.4rem 0; max-width: 38rem; font-size: 1.08rem; line-height: 1.55; color: color-mix(in srgb, var(--color-ink) 82%, transparent); }
+
 .l-end { background: var(--color-spruce); color: var(--color-paper); padding: clamp(4rem, 9vw, 8rem) clamp(1.1rem, 4vw, 3.4rem) clamp(3rem, 6vw, 5rem); display: grid; justify-items: start; gap: 1.8rem; position: relative; overflow: hidden; }
 .l-end h2 { max-width: 13em; font-size: clamp(2.5rem, 6.4vw, 5.8rem); position: relative; }
 .l-end p { color: rgb(252 252 250 / 0.75); }
@@ -91,7 +98,7 @@
   .l-track { overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 1.1rem 1.5rem; gap: 1rem; transform: none !important; scrollbar-width: none; }
   .l-track figure { width: 82vw; transform: none; scroll-snap-align: center; } .l-track figure > div { transform: none !important; }
   .l-holds li { grid-template-columns: auto 1fr; } .l-holds p { grid-column: 1 / -1; margin-bottom: 0.9rem; }
-  .l-word { grid-template-columns: 1fr; }
+  .l-word, .l-asks { grid-template-columns: 1fr; }
 }
 @media (max-width: 859px) and (max-height: 800px) { .l-chapter { padding-bottom: 5vh; } }
 @media (max-width: 859px) and (max-height: 700px) { .l-hero h1 { font-size: 1.95rem; max-width: 20rem; } .l-hero p { font-size: 0.98rem; margin-top: 0.6rem; } .l-hero .l-act { margin-top: 0.9rem; } .l-chapter { padding-bottom: 3vh; } }

@@ -58,3 +58,20 @@ export function coloursAsCss(colors) {
   const slug = (c, i) => (c.name || `colour-${i + 1}`).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `colour-${i + 1}`
   return `:root {\n${colors.map((c, i) => `  --${slug(c, i)}: ${c.hex.toLowerCase()};`).join('\n')}\n}\n`
 }
+
+// The decisions as a drawing. Figma, Illustrator and Penpot turn pasted SVG
+// into shapes, so the swatches and names land on the canvas and stay editable.
+export function guideAsSvg(kit) {
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
+  const colors = (kit.colors || []).filter((c) => isHex(c.hex))
+  const type = (kit.typography || []).filter((t) => t.family)
+  const top = type.length ? 330 : 270
+  const text = (x, y, size, words, more = '') => `<text x="${x}" y="${y}" font-family="Inter, sans-serif" font-size="${size}" fill="#16201d"${more}>${esc(words)}</text>`
+  const swatches = colors.map((c, i) => {
+    const x = 40 + i * 180
+    return `<g id="${esc(c.name || c.hex)}"><rect x="${x}" y="40" width="160" height="160" rx="6" fill="${c.hex.toLowerCase()}"/>${text(x, 226, 15, c.name || 'Colour')}${text(x, 246, 13, c.hex.toUpperCase())}</g>`
+  })
+  const faces = type.map((t, i) => `<text x="${40 + i * 360}" y="310" font-family="${esc(t.family)}" font-size="30" fill="#16201d">${esc(t.family)}</text>`)
+  const width = Math.max(40 + colors.length * 180 + 20, 40 + type.length * 360, 400)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${top}" viewBox="0 0 ${width} ${top}"><g id="${esc(kit.name || 'Brand')}">${swatches.join('')}${faces.join('')}</g></svg>`
+}

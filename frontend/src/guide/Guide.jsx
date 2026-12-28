@@ -1,8 +1,9 @@
 import './guide.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Maximize2, Printer, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Copy, Maximize2, Printer, X } from 'lucide-react'
 import { useFontFace } from '../project/ItemCard'
-import { themeFor } from './color'
+import { copyText } from '../lib/util'
+import { guideAsSvg, isHex, themeFor } from './color'
 import { buildPages } from './pages'
 import { GuideContext } from './parts'
 
@@ -102,12 +103,22 @@ export default function Guide({ kit, itemsById, fallbackName, rail = true, tools
     window.print()
   }
 
+  const [copied, setCopied] = useState(false)
+  async function forFigma() {
+    if (!(await copyText(guideAsSvg(kit)))) return
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2600)
+  }
+
   const current = sections.reduce((acc, s, i) => (here >= s.at ? i : acc), -1)
   return (
     <div className="guide" ref={root}>
       {tools && (
         <div className="g-tools no-print">
           <span>{count}</span>
+          {kit.colors?.some((c) => isHex(c.hex)) && (
+            <button className="btn btn-plain btn-sm" onClick={forFigma} title="Copies the colours and typeface names as shapes you can paste into Figma or Illustrator"><Copy size={14} /> <span aria-live="polite">{copied ? 'Now paste it in Figma' : 'Copy for Figma'}</span></button>
+          )}
           <button className="btn btn-plain btn-sm" onClick={() => setPresenting(here)}><Maximize2 size={14} /> Present</button>
           <button className="btn btn-plain btn-sm" onClick={save} disabled={saving} title="Choose “Save as PDF” in the print window"><Printer size={14} /> {saving ? 'Getting ready' : 'Save as PDF'}</button>
         </div>

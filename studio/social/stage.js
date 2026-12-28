@@ -125,16 +125,62 @@ function pull(parent, colour, rope, at, bare) {
 
 const tools = { el, pic, place, keyed, captions, clip, yarn, pull, swap, clamp, smooth, out, lerp, spring, wait: (p) => waits.push(p) };
 
+// Sounds and lengths in films.js were placed by ear against one recording,
+// whose clock is in clock.json. This carries a time over to a new recording.
+async function carry(voice, words, lead) {
+  const flat = (await (await fetch('clock.json')).json())[voice];
+  const was = [0, ...flat.map((v) => v + lead)], now = [0, ...words.flatMap(([, a, b]) => [a + lead, b + lead])];
+  if (was.length !== now.length) throw new Error(`${voice}: the script changed, so place its sounds again and update clock.json`);
+  return (t) => {
+    if (t <= 0) return t;
+    let i = was.findIndex((v) => v >= t);
+    if (i < 0) return now.at(-1) + t - was.at(-1);
+    return lerp(now[i - 1], now[i], (t - was[i - 1]) / (was[i] - was[i - 1] || 1));
+  };
+}
+
+// A small figure who turns up now and then: folders of pictures with a clear
+// background, 15 a second (studio/figure makes them). Without FIGURE, nobody comes.
+const LOOPS = { walk: 16, sit: 36, talk: 48 }, LENGTH = { wave: 45, point: 49, think: 61, squint: 61, hop: 45 };
+function figure(parent, h) {
+  const box = el(parent, '', { width: (h * 600) / 720 + 'px', height: h + 'px', transformOrigin: '50% 95%', zIndex: 9 });
+  const img = new Image(); img.style.cssText = 'width:100%;height:100%'; box.append(img);
+  return { box, w: (h * 600) / 720, h, act(name, s, flip) {
+    const f = Math.max(0, Math.floor(s * 15)), n = LOOPS[name] ? f % LOOPS[name] : Math.min(f, LENGTH[name] - 1);
+    swap(img, `/figure/${name}/${String(n).padStart(3, '0')}.png`); img.style.transform = flip ? 'scaleX(-1)' : '';
+  } };
+}
+// Each visit: walks in from the nearer edge, does something, walks off.
+function visits(list, { W, H }) {
+  const layer = el(stage, 'panel', { zIndex: 50, pointerEvents: 'none' });
+  const made = list.map((v) => ({ side: 'right', h: 440, x: 0, floor: H, ...v, f: figure(layer, v.h || 440) }));
+  return (t) => made.forEach((v) => {
+    const { f } = v, right = v.side === 'right', home = right ? W - f.w + 40 - v.x : -40 + v.x, gone = right ? W + 30 : -f.w - 30, y = v.floor - f.h * 0.95;
+    if (t < v.from || t > v.to) return place(f.box, 0, 0, { o: 0 });
+    if (v.sit) { // drops onto an edge and swings his legs; the edge is where he sits, not the floor
+      const g = spring(v.from, t, 12, 7), bye = smooth(v.to - 0.3, v.to, t); f.act('sit', t - v.from);
+      return place(f.box, v.at, v.edge - f.h * 0.655 - (1 - g) * 160 - bye * 60, { s: 0.7 + 0.3 * g, o: Math.min(1, g * 3) * (1 - bye) });
+    }
+    const pace = f.h * 1.02, near = Math.abs(home - gone) / pace, i = v.from + near, o = v.to - near;
+    if (t < i) { f.act('walk', t - v.from, right); return place(f.box, lerp(gone, home, (t - v.from) / near), y); }
+    if (t > o && !v.stay) { f.act('walk', t - o, !right); return place(f.box, lerp(home, gone, (t - o) / near), y); }
+    f.act(v.does, t - i, v.flip); place(f.box, home, y);
+  });
+}
+
 window.open_film = async (name, shape) => {
   const [W, H] = { V: [1080, 1920], H: [1920, 1080], S: [1080, 1080] }[shape];
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
   const f = films[name];
   const words = f.voice ? await (await fetch(`/voice/${f.voice}.json`)).json() : [];
-  const draw = await f.make({ ...tools, stage, W, H, V: shape !== 'H', shape, words });
+  const lead = f.lead ?? 0, when = f.voice ? await carry(f.voice, words, lead) : (t) => t;
+  const picture = await f.make({ ...tools, stage, W, H, V: shape !== 'H', shape, words, when });
+  const cast = (await fetch('/figure/walk/000.png')).ok && f.cast ? visits(f.cast({ words, W, H, V: shape !== 'H', when }), { W, H }) : () => {};
+  const draw = (t) => { picture(t); cast(t); };
   await document.fonts.load('680 80px Bric'); await document.fonts.load('500 30px Inst'); await document.fonts.ready;
   window.seek = async (t) => { waits = []; draw(t); await Promise.all(waits.map((p) => p.catch?.(() => {}) ?? p)); };
   await Promise.all(waits.map((p) => p.catch(() => {})));
   await window.seek(0);
-  return { seconds: f.seconds, W, H, sounds: f.sounds || [], voice: f.voice, lead: f.lead ?? 0 };
+  return { seconds: when(f.seconds), W, H, sounds: (f.sounds || []).map(([t, ...rest]) => [when(t), ...rest]), voice: f.voice, lead };
 };
 window.ready = true;

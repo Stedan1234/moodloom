@@ -29,6 +29,34 @@ The container has been built and run for real, behind HTTPS, with a new database
 | `AI_MONTHLY_RUNS` | optional; the most AI runs the whole server pays for in a month (100) |
 | `AI_MODEL`, `AI_EFFORT` | optional; which model writes and how hard it thinks |
 
+## With Railway (the one to start with)
+
+It keeps the server running, so nobody waits for it to wake, and it has a data centre in Amsterdam, which is the closest it offers to Accra. The Hobby plan is $5 a month and includes $5 of use. The server starts in about half a second and has used up to about 210 MB of memory in tests, so expect somewhere between $5 and $15 a month while it's small; Railway's usage page shows the real figure after a day or two, and you can set a spending limit there.
+
+These steps come from Railway's documentation. They haven't been run on a Railway account yet, so a button may have moved.
+
+1. Sign up at railway.com with GitHub and choose **Hobby**.
+2. **New Project → Deploy from GitHub repo → moodloom**. In the service's settings, set the branch to `v3`. It finds the `Dockerfile` by itself. The first build fails or stops until step 4; that's fine.
+3. In the same project: **Create → Database → PostgreSQL**. Then on the Moodloom service, add a **volume** with the mount path `/data`.
+4. On the Moodloom service, open **Variables → Raw editor** and paste:
+
+   ```
+   DATABASE_URL=${{Postgres.DATABASE_URL}}
+   JWT_SECRET=<a new long random string>
+   TRUST_PROXY=1
+   ENFORCE_PLAN_LIMITS=true
+   PORT=3001
+   ```
+
+   Make the secret on your own computer with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Don't reuse the one in `backend/.env`.
+5. **Settings → Networking → Generate domain**, port 3001. The app reads that address by itself.
+6. **Settings → Deploy**: health check path `/api/health`, region **EU West (Amsterdam)**, one replica, and leave **serverless** (app sleeping) off. Put the database in the same region.
+7. Deploy. Open `/api/health`: it should say `"ok":true`. Then sign up, add a picture, redeploy, and check the picture is still there. That last step proves the volume works.
+8. Before you share the address: add `SMTP_*` and `MAIL_FROM`, or nobody can reset a password. Add `ANTHROPIC_API_KEY` if you want AI on.
+9. For your own domain, add it under **Networking**, then set `APP_URL` and `PUBLIC_BASE_URL` to it.
+
+Why not Vercel, where the portfolio lives: it runs short functions and has no disk for uploads, so Moodloom would need rewriting. Why not Render's free plan: it goes to sleep after 15 quiet minutes and takes about a minute to come back.
+
 ## With Render
 
 1. Push the repository to GitHub.

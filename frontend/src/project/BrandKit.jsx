@@ -414,7 +414,12 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
       {mode === 'view' ? (
         <div className="flex-1 min-h-0 overflow-y-auto scroll-thin print-flow">
           <div className="max-w-[1240px] mx-auto px-4 sm:px-8 py-6 print-bare">
-            {empty ? <p className="text-mute py-16 text-center">Nothing has been written into this guide yet.</p> : <Guide kit={shown} itemsById={itemsById} fallbackName={project.name} />}
+            {empty ? <p className="text-mute py-16 text-center">Nothing has been written into this guide yet.</p> : (
+              <>
+                {canEdit && <p className="hint mb-4 max-w-[46rem] no-print">For a small client this can be the guide you send. For a bigger one, treat it as the building block: agree the decisions here, then draw the final guide in your own layout.</p>}
+                <Guide kit={shown} itemsById={itemsById} fallbackName={project.name} />
+              </>
+            )}
           </div>
         </div>
       ) : (

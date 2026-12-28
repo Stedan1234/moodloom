@@ -68,8 +68,18 @@ function full(k, parent, src, at, until, from, to) {
 // Words over a picture need something to sit on.
 const veil = (k, parent) => k.el(parent, 'panel', { background: k.V ? 'linear-gradient(#0b1512cc 0%, #0b151299 26%, #0b151200 42%)' : 'linear-gradient(90deg, #0b1512dd 0%, #0b151299 34%, #0b151200 56%)' });
 
+// Who turns up, when, and what he does. Small, in a corner, and not for long.
+const LOW = { side: 'left', x: 10, floor: 1690, h: 460 };
 const explainer = {
   voice: 'explainer', lead: LEAD, seconds: 47.6,
+  cast: ({ words, V }) => {
+    const T = timer(words), spot = V ? LOW : { side: 'left', x: 150, floor: 1050, h: 400 };
+    return [
+      { ...spot, does: 'point', flip: true, from: T('open') + 0.3, to: T('lay') - 0.1 },
+      { ...spot, does: 'squint', flip: true, from: T('put') - 0.3, to: T('then') + 0.9 },
+      { side: 'right', x: V ? 60 : 90, floor: V ? 1830 : 1040, h: V ? 400 : 420, does: 'wave', stay: true, from: T('moodloom', 1) + 1.7, to: 99 },
+    ];
+  },
   sounds: [...Array.from({ length: 20 }, (_, i) => [0.02 + i * 0.075, 'paper', 0.5]), [4.6, 'rope'], [5.6, 'paper'], [6.5, 'paper'], [6.8, 'paper'], [7.2, 'pop'], [7.5, 'pop'], [7.8, 'pop'], [9.35, 'thud'], [10.25, 'rope'], [17.2, 'rope'], [22.95, 'rope'], [27.35, 'rope'], [32.2, 'rope'], [35.3, 'paper'], [36.1, 'paper'], [37, 'paper'], [37.7, 'rope'], ...endingSounds(40.45)],
   async make(k) {
     const { stage, el, pic, place, V, W, H, words, clip, pull, captions, spring, out, smooth, lerp } = k;
@@ -216,15 +226,16 @@ const sting = {
 
 // The series: one idea each, useful whether or not you ever open the app.
 const TINT = { weld: ['#f0b90b', 'ink'], madder: ['#b83f27', 'paper'], woad: ['#2f5fa8', 'paper'], moss: ['#41672a', 'paper'], cochineal: ['#96406f', 'paper'], verdigris: ['#1f6f6a', 'paper'] };
-const part = (n, voice, length, dye, rope, sounds, body) => ({
+const part = (n, voice, length, dye, rope, sounds, body, cast) => ({
+  cast,
   voice, lead: LEAD, seconds: length + LEAD + 3.1, sounds: [...sounds, ...endingSounds(length + LEAD + 0.25, 1.35)],
   async make(k) {
-    const [bg, tone] = TINT[dye], T = timer(k.words), S = k.el(k.stage, 'panel', { background: bg });
+    const [bg, tone] = TINT[dye], over = k.when(length + LEAD), T = timer(k.words), S = k.el(k.stage, 'panel', { background: bg });
     const app = { x: 70, y: 610, w: 940, h: 1060 };
     const tag = k.el(S, 'slip', { font: '650 34px/1.1 Inst', left: '70px', top: '128px', padding: '14px 24px' }, `Loose threads <span style="position:static;color:var(--mute)">${n} of 6</span>`);
     const run = await body({ ...k, S, T, app, bg, tone });
-    const say = k.captions(S, k.words, { x: 58, y: 210, w: 960, h: 350, size: 92, tone, lead: LEAD, to: length + LEAD + 0.6 });
-    const z0 = length + LEAD + 0.25, Z = k.pull(k.stage, 'var(--wall)', rope, z0), end = ending(k, Z.inner, z0, { fast: 1.35 });
+    const say = k.captions(S, k.words, { x: 58, y: 210, w: 960, h: 350, size: 92, tone, lead: LEAD, to: over + 0.6 });
+    const z0 = over + 0.25, Z = k.pull(k.stage, 'var(--wall)', rope, z0), end = ending(k, Z.inner, z0, { fast: 1.35 });
     return (t) => { run(t); say(t); tag.style.transform = `rotate(${-1.5 * k.spring(0, t)}deg)`; Z.move(t, k.H); if (t > z0 - 0.4) end(t); };
   },
 });
@@ -246,7 +257,7 @@ const why = part(1, 'why', 17.1, 'weld', 'spruce', [[0.05, 'paper'], [3.95, 'rop
     const dull = smooth(T('only') - 0.1, T('picture', 1) + 0.2, t); q.style.filter = `grayscale(${dull * 0.9}) brightness(${1 - dull * 0.12})`;
     const d = spring(T('the', 1) - 0.05, t, 11, 7); place(n, 110, 980 + (1 - d) * 900, { r: 2.5 * d, o: d > 0 ? 1 : 0 });
   };
-});
+}, ({ words }) => { const T = timer(words); return [{ ...LOW, does: 'think', flip: true, from: 0.25, to: T('so') + 0.5 }]; });
 
 const squint = part(2, 'squint', 15.8, 'woad', 'weld', [[4.7, 'paper'], [7.2, 'click'], [8.8, 'click'], [14.7, 'pluck', 4]], async (k) => {
   const { T, app, place, out, S, spring } = k;
@@ -254,7 +265,7 @@ const squint = part(2, 'squint', 15.8, 'woad', 'weld', [[4.7, 'paper'], [7.2, 'c
   const ring = k.el(S, '', { border: '12px solid var(--weld)', borderRadius: '30px' });
   return (t) => { const g = out(-0.3, 0.6, t); place(c.win, app.x, app.y + (1 - g) * 200); c.show(t);
     const r = spring(T('one', 0) - 0.05, t, 12, 7); place(ring, 545, 785, { w: 450, h: 230, s: 1.4 - 0.4 * r, o: Math.min(1, r * 2) }); };
-});
+}, ({ words }) => { const T = timer(words); return [{ ...LOW, does: 'squint', flip: true, from: T('take') - 0.6, to: T('direction') + 0.4 }]; });
 
 const colour = part(3, 'colour', 17.6, 'verdigris', 'weld', [[3.9, 'click'], [6.2, 'rope'], [8.2, 'thud'], [8.2, 'pluck', 0], [9.0, 'thud'], [9.0, 'pluck', 2], [13.3, 'paper']], async (k) => {
   const { T, app, place, out, S, smooth, el, spring } = k;
@@ -270,7 +281,7 @@ const colour = part(3, 'colour', 17.6, 'verdigris', 'weld', [[3.9, 'click'], [6.
     place(blue, 0, 640 + (1 - a) * 1400 + down * 1500, { o: a > 0 ? 1 : 0 }); place(rust, 0, 800 + (1 - b) * 1300 + down * 1500, { o: b > 0 ? 1 : 0 });
     const p = spring(T('so') + 0.05, t, 9, 6); place(page, 50, 820 + (1 - p) * 1300, { r: -2 * p, s: 1 + 0.004 * t, o: p > 0 ? 1 : 0 });
   };
-});
+}, ({ words }) => { const T = timer(words); return [{ ...LOW, does: 'point', flip: true, from: T('this') + 0.1, to: T('nobody') + 0.6 }]; });
 
 const pdf = part(4, 'pdf', 16.9, 'madder', 'weld', [[4.1, 'paper'], [7.0, 'pluck', 1], [8.1, 'click'], [8.9, 'thud'], [12.2, 'paper']], async (k) => {
   const { T, app, place, out, S, spring, smooth } = k;
@@ -278,7 +289,7 @@ const pdf = part(4, 'pdf', 16.9, 'madder', 'weld', [[4.1, 'paper'], [7.0, 'pluck
   const n = note(k, '“We want the place to feel like the harbour at six in the morning: quiet, a bit salty, warm when you step inside.”<div style="position:static;font:600 34px/1.3 Inst;letter-spacing:0;color:var(--mute);margin-top:34px">Notes from the first call, page 1</div>', 70);
   return (t) => { const g = out(-0.3, 0.6, t), away = smooth(T('later') - 0.2, T('later') + 0.3, t); place(c.win, app.x, app.y + (1 - g) * 200, { o: 1 - away * 0.75, s: 1 - away * 0.06 }); if (away < 1 || t < T('later') + 1) c.show(t);
     const d = spring(T('later') - 0.02, t, 10, 7); place(n, 110, 760 + (1 - d) * 1200, { r: -2 * d, o: d > 0 ? 1 : 0 }); };
-});
+}, ({ words }) => { const T = timer(words); return [{ sit: true, at: 640, edge: 772, h: 300, from: T('later') + 0.7, to: words.at(-1)[2] + LEAD + 0.15 }]; });
 
 const guide = part(5, 'guide', 17.9, 'moss', 'weld', [[0.05, 'paper'], ...Array.from({ length: 18 }, (_, i) => [1.0 + i * 0.16, 'paper', 0.35]), [6.2, 'paper'], [7.1, 'paper'], [7.9, 'paper'], [9.1, 'rope'], [11.1, 'pluck', 0], [11.7, 'pluck', 1], [12.4, 'pluck', 2], [13.5, 'paper']], async (k) => {
   const { T, place, S, spring, el, out } = k;
@@ -292,7 +303,7 @@ const guide = part(5, 'guide', 17.9, 'moss', 'weld', [[0.05, 'paper'], ...Array.
     bits.forEach((b) => b(t)); v.style.opacity = t > T('then') - 0.05 && t < T('and') - 0.05 ? 1 : 0;
     const on = t > T('and') - 0.05; if (on) for (const c of S.children) if (c.style.width === '980px' && c !== thick) c.style.visibility = 'hidden';
     const p = spring(T('and') - 0.02, t, 9, 6); place(page, 40, 850 + (1 - p) * 900, { r: -1.5 * p, s: 1 + 0.02 * out(T('person'), 2, t), o: p > 0 ? 1 : 0 }); };
-});
+}, ({ words }) => { const T = timer(words); return [{ side: 'right', x: -10, floor: 1830, h: 440, does: 'hop', stay: true, from: T('and') + 0.1, to: 99 }]; });
 
 const link = part(6, 'link', 14, 'cochineal', 'weld', [[4.1, 'rope'], [4.6, 'click'], [6.3, 'click'], [9.2, 'paper'], [13.2, 'click'], [13.6, 'thud']], async (k) => {
   const { T, app, place, out, S, smooth } = k;
@@ -300,6 +311,6 @@ const link = part(6, 'link', 14, 'cochineal', 'weld', [[4.1, 'rope'], [4.6, 'cli
   const c = await k.clip(S, 'shareP', { ...app, map: [[T('send') - 0.2, 0], [T('link'), 'made'], [T('brief'), ['guide', -0.7]], [T('guide'), 'guide'], [T('yourself'), 'copied'], [T('they') - 0.01, ['copied', 0.6]], [T('they'), 'client'], [T('finished') - 0.01, 'clientEnd'], [T('finished'), 'back'], [T('off') - 0.05, 'off'], [30, ['off', 1.8]]], look: [[0, [0.5, 0.45, 1]]] });
   return (t) => { const g = out(-0.3, 0.6, t), h = out(T('send') - 0.25, 0.5, t); place(a.win, app.x, app.y + (1 - g) * 200, { o: t < T('send') + 0.5 ? 1 : 0 }); if (t < T('send') + 0.5) a.show(t);
     place(c.win, app.x, app.y + (1 - h) * 1400, { o: h > 0 ? 1 : 0 }); if (h > 0) c.show(t); };
-});
+}, ({ words }) => { const T = timer(words); return [{ ...LOW, does: 'wave', from: 0.1, to: T('send') + 0.7 }]; });
 
 export const films = { explainer, reveal, sting, why, squint, colour, pdf, guide, link };

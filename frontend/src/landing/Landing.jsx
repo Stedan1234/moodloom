@@ -152,8 +152,8 @@ function GuideRun() {
     <section ref={root} className="l-run">
       <div className="l-run-in">
         <div className="l-run-head" ref={head}>
-          <h2>Then hand over a brand guide.</h2>
-          <p>Thirty-seven pages from the same project, set in its own typefaces and colours. Present it, share a link, or save the PDF.</p>
+          <h2>Then turn it into a brand guide.</h2>
+          <p>This one came to thirty-seven pages, set in the project’s own typefaces and colours. For a café or a small shop, send it as it is. For a bigger client, it’s your building block: the thinking’s done, and you draw the final one your way.</p>
         </div>
         <div className="l-track" ref={track} tabIndex={0} aria-label="Pages from a finished brand guide">
           {PAGES.map(([src, alt, scale, dy]) => (
@@ -190,6 +190,34 @@ function Holds() {
           </li>
         ))}
       </ul>
+    </section>
+  )
+}
+
+// ── the questions people ask before they bother ────────────────────────
+const ASKS = [
+  ['Do I need this if I’ve got Figma?', 'Maybe not. If a project is ten pictures and you’ll finish it this week, a Figma page is fine. This is for when references come from everywhere, the job runs for weeks, and someone will ask you why.'],
+  ['How does it make me quicker?', 'You save things as you find them, so there’s no hunting later. It reads the colours for you, finds the words that keep coming up, and fills a first draft of the guide from what’s already on the wall.'],
+  ['Isn’t this Pinterest?', 'Pinterest is for finding. This is for deciding. Your pictures sit beside the client’s PDF, the brief and your notes, and nobody else’s pins or ads get in.'],
+  ['How does my work get into Figma?', 'By copy and paste. Copy for Figma puts your colours and typeface names on the canvas as shapes you can edit. Pictures and files download together as a zip. There’s no live link between the two yet.'],
+  ['How do I get things in?', 'Paste a link or a screenshot, drop in files, take a photo with your phone, or press the button in the browser extension.'],
+  ['Can my client see it?', 'If you send them a link. You choose what’s on it, they don’t need an account, and you can turn it off. They can mark pictures “More like this” or “Not this”.'],
+  ['Is the guide good enough to send?', 'For a small client, yes. It covers logo, colour, type, voice and how it looks on real things. For a big brand it’s where you start, not where you stop.'],
+  ['Does AI look at my work?', 'Not unless you turn it on for that project. Reading colours and sorting pictures happens on our own server. If you do turn it on, your brief, your notes and some of the pictures go to Anthropic, to draft a note or some guide text.'],
+  ['Can I leave?', 'Yes, and take it with you. Every project downloads as a zip that makes sense without Moodloom.'],
+]
+function Asks() {
+  return (
+    <section className="l-asks">
+      <h2>Do I really need this?</h2>
+      <div>
+        {ASKS.map(([q, a]) => (
+          <details key={q} name="asks">
+            <summary>{q}<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg></summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
     </section>
   )
 }
@@ -264,6 +292,7 @@ export default function Landing({ onSession, next }) {
             <p>There’s AI if you want a second read. It works from your own references and says which ones. It never makes images, it’s off until you switch it on for a project, and anything it drafts is marked until you’ve checked it.</p>
           </div>
         </section>
+        <Asks />
         <section className="l-end">
           <BigMark />
           <h2>Start with the thing you saved this morning.</h2>

@@ -1,6 +1,6 @@
 {
  "start": {
-  "seconds": 31.3,
+  "seconds": 31.4,
   "voice": true,
   "steps": [
    {
@@ -20,13 +20,13 @@
     "text": "A screenshot you’ve copied pastes straight in with Ctrl or Cmd and V."
    },
    {
-    "t": 21.54,
+    "t": 21.66,
     "text": "Words count too. Add a line from an email or a call as a passage."
    }
   ]
  },
  "threads": {
-  "seconds": 37.3,
+  "seconds": 37.4,
   "voice": true,
   "steps": [
    {
@@ -38,25 +38,25 @@
     "text": "Say why it’s here while you still remember. In three weeks this is the useful part."
    },
    {
-    "t": 10.27,
+    "t": 10.51,
     "text": "Put it on a thread, which is a grouping with its own colour."
    },
    {
-    "t": 14.27,
+    "t": 14.51,
     "text": "The arrows take you through the wall, so sorting a batch is quick."
    },
    {
-    "t": 25.41,
+    "t": 25.65,
     "text": "Choose a thread to see only that. Anything you add while it’s selected lands on it."
    },
    {
-    "t": 31.1,
+    "t": 31.26,
     "text": "Double-click a thread to call it what you’d call it."
    }
   ]
  },
  "table": {
-  "seconds": 34.3,
+  "seconds": 34.4,
   "voice": true,
   "steps": [
    {
@@ -76,17 +76,17 @@
     "text": "Drag anything anywhere. The arrangement is saved for everyone on the project."
    },
    {
-    "t": 19.38,
+    "t": 19.49,
     "text": "Hold Shift to pick several, then compare them side by side."
    },
    {
-    "t": 25.61,
+    "t": 25.72,
     "text": "Take the colour away to judge the values, or squint to see only the shapes."
    }
   ]
  },
  "brief": {
-  "seconds": 22.6,
+  "seconds": 22.9,
   "voice": true,
   "steps": [
    {
@@ -102,7 +102,7 @@
     "text": "The brief has a page of its own, for what was asked, who it’s for and what it can’t be."
    },
    {
-    "t": 16.85,
+    "t": 17.18,
     "text": "Add the words you keep coming back to. Direction and the guide both read them."
    }
   ]
@@ -116,11 +116,11 @@
     "text": "When the wall is full, open Direction. It reads what you’ve pinned."
    },
    {
-    "t": 4.81,
+    "t": 4.73,
     "text": "First, the colours the references share, and how much of each. Click one to copy it."
    },
    {
-    "t": 10.62,
+    "t": 10.5,
     "text": "Then the words that keep turning up in the passages. Choose one to see where."
    },
    {
@@ -134,7 +134,7 @@
   ]
  },
  "sketch": {
-  "seconds": 29.9,
+  "seconds": 29.7,
   "voice": true,
   "steps": [
    {
@@ -142,21 +142,21 @@
     "text": "Sketch is a pad for thinking with a pen. Start from a reference if you want to draw over it."
    },
    {
-    "t": 6.33,
+    "t": 6.14,
     "text": "Draw with the pen. A tablet’s pressure works too."
    },
    {
-    "t": 15.81,
+    "t": 15.62,
     "text": "Write a note where it belongs."
    },
    {
-    "t": 21.85,
+    "t": 21.66,
     "text": "Worth keeping? Pin it, and it joins the other references."
    }
   ]
  },
  "guide": {
-  "seconds": 68.3,
+  "seconds": 68.8,
   "voice": true,
   "steps": [
    {
@@ -164,33 +164,33 @@
     "text": "Guide turns what you’ve decided into a brand guide. It offers to start from what’s already here."
    },
    {
-    "t": 6.49,
+    "t": 6.45,
     "text": "Colours, logos, fonts and your brief are in. The pages draw themselves on the right."
    },
    {
-    "t": 12.82,
+    "t": 13.06,
     "text": "Change anything on the left. Names, meanings and rules are yours to write."
    },
    {
-    "t": 18.43,
+    "t": 18.99,
     "text": "The parts still open are the ones with an empty dot. An empty part gets no page."
    },
    {
-    "t": 24.04,
+    "t": 24.56,
     "text": "Filled in, this one runs to thirty-odd pages. Read it through."
    },
    {
-    "t": 44.75,
-    "text": "Your logo, colours and pictures are printed onto 3D mockups, folds and shadows included."
+    "t": 45.27,
+    "text": "Your logo, colours and pictures are printed onto mockups, folds and shadows included."
    },
    {
-    "t": 56.34,
+    "t": 56.86,
     "text": "Present shows one page at a time for the meeting. Save as PDF is next to it, for afterwards."
    }
   ]
  },
  "share": {
-  "seconds": 23.5,
+  "seconds": 23.2,
   "voice": true,
   "steps": [
    {
@@ -202,11 +202,11 @@
     "text": "Choose what it shows. Your notes stay out unless you add them."
    },
    {
-    "t": 9.57,
+    "t": 9.29,
     "text": "This is what they see. No account needed, and nothing they can change."
    },
    {
-    "t": 17.31,
+    "t": 17.03,
     "text": "Turn a link off in the same place and it stops working at once."
    }
   ]

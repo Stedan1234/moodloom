@@ -117,7 +117,7 @@ if voice:
     v = np.frombuffer(raw, np.float32).astype(float); v = highpass(v, 75)
     v *= 0.11 / np.sqrt(np.mean(v[np.abs(v) > 0.02] ** 2))
     line = np.zeros(total); i = int(info['lead'] * R); m = min(len(v), total - i); line[i:i + m] = v[:m]
-    # everything else steps back while Jamie talks, and returns in the gaps
+    # everything else steps back while someone talks, and returns in the gaps
     loud = lowpass(np.abs(line), 3); duck = 1 / (1 + 40 * np.maximum(0, loud))
     under = mix * duck * 0.65; said = np.abs(lowpass(np.abs(line), 12)) > 0.02
     db = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9)
