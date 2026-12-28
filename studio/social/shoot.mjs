@@ -33,6 +33,10 @@ const roll = (a, by, s) => a.page.evaluate(([d, sec]) => new Promise((done) => {
   requestAnimationFrame(step);
 }), [by, s]);
 
+// The recordings run on the stand-in model, which signs everything it writes.
+const PLAIN = [[/MOCK OUTPUT\. /g, ''], [/ Mock theme built from [^"]*?\./g, ''], ['Mock: a warmer voice and a new line.', 'Warmer now. I changed the voice, and the line on the cover.'], ['Mock: changed the look of the pages.', 'Louder pages: big type and full colour.'], [/Mock: warm/g, 'Warm']];
+const unsigned = (a) => a.page.route(/\/api\/projects\/\d+\/(ai\/direction|brand\/edit)$/, async (r) => { const res = await r.fetch(); let b = await res.text(); for (const [x, y] of PLAIN) b = b.replace(x, y); await r.fulfill({ response: res, body: b }); });
+
 const shots = {
   wall: (w) => [(a) => board(a, w), async (a) => { a.mark('go'); await a.wait(0.4); await roll(a, w ? 620 : 1500, 5); await a.wait(0.6); }],
   note: (w) => [async (a) => {
@@ -96,6 +100,60 @@ const shots = {
     await a.skip(async () => { await board(a, w); await button(a, 'Share').click(); await a.wait(1); });
     a.mark('back'); await a.click(button(a, 'Turn this link off')); a.mark('off'); await a.wait(2);
   }],
+  // The five below are for the testers' film. Wide only.
+  start: () => [async (a) => {
+    await a.api('POST', '/auth/logout'); await a.page.evaluate(() => { localStorage.removeItem('moodloom_session'); });
+    await a.go('/'); await a.wait(2.5);
+  }, async (a) => {
+    a.mark('front'); await a.wait(1.6);
+    await a.click(button(a, 'Start a board')); a.mark('in'); await a.page.waitForSelector('input[aria-label="New project name"]'); await a.wait(1);
+    await a.click(a.page.getByLabel('New project name')); a.mark('name'); await a.type('My coffee shop', 70); await a.wait(0.4);
+    await a.click(button(a, 'Create')); await a.wait(1.6); a.mark('empty'); await a.wait(1.2);
+    const art = path.join(here, '../../backend/src/scripts/demo/art');
+    const some = ['harbour-poster', 'cup-overhead', 'colour-chips', 'tote', 'wave-pattern', 'label-sheet', 'type-specimen', 'awning', 'bag-front', 'night-window'].map((n) => path.join(art, n + '.jpg'));
+    a.mark('drop'); for (const f of [some.slice(0, 1), some.slice(1, 4), some.slice(4)]) { await a.page.locator('input[type=file][multiple]').first().setInputFiles(f); await a.wait(1.6); }
+    a.mark('full'); await a.wait(3.5);
+  }],
+  ai: () => [async (a) => {
+    await unsigned(a);
+    const p = await id(a); await a.api('PATCH', `/projects/${p}`, { aiEnabled: false });
+    for (const n of [].concat(await a.api('GET', `/projects/${p}/ai/direction`)).filter((x) => x.id)) await a.api('DELETE', `/projects/${p}/ai/direction/${n.id}`);
+    await a.go(`/p/${p}/direction`); await a.wait(2.2);
+  }, async (a) => {
+    a.mark('top'); await a.wait(1.2); const t = a.page.locator('label', { hasText: 'Allow this project' });
+    await t.evaluate((n) => n.scrollIntoView({ behavior: 'smooth', block: 'center' })); await a.wait(1.4); a.mark('switch'); await a.click(t); await a.wait(1.2); a.mark('on');
+    await a.wait(1.2); await a.click(button(a, 'Write a direction note')); a.mark('write'); await a.wait(2);
+    await a.page.locator('article, section.sheet').last().evaluate((n) => n.scrollIntoView({ behavior: 'smooth', block: 'start' })); a.mark('note'); await a.wait(4);
+  }],
+  ask: () => [async (a) => {
+    await unsigned(a);
+    const p = await id(a); await a.api('PATCH', `/projects/${p}`, { aiEnabled: true });
+    await a.go(`/p/${p}/brand`); await a.wait(1.6); await button(a, 'Read').click(); await a.wait(1.6);
+  }, async (a) => {
+    a.mark('open'); await a.wait(1.2); await a.click(button(a, 'Fill from the board')); a.mark('fill'); await a.wait(2.4); await a.page.keyboard.press('Escape'); await a.wait(0.5);
+    await a.click(button(a, 'Say what to change')); a.mark('panel'); await a.wait(0.8);
+    a.mark('type1'); await a.type('Make the voice warmer', 45); await a.page.keyboard.press('Enter'); a.mark('sent1'); await a.wait(2.4); a.mark('done1');
+    a.mark('type2'); await a.type('Make the pages louder', 45); await a.page.keyboard.press('Enter'); a.mark('sent2'); await a.wait(3); a.mark('done2');
+    await a.click(button(a, 'Put it back')); a.mark('back'); await a.wait(2); await button(a, 'Put it back').click(); await a.wait(0.8);
+    await a.click(a.page.locator('.asst').getByRole('button', { name: 'Close' })); await a.wait(0.3);
+    await a.move(button(a, 'Save as PDF')); a.mark('pdf'); await a.wait(1.2); await a.click(button(a, 'Take it to Figma')); a.mark('figma'); await a.wait(2.4);
+  }],
+  sketch: () => [async (a) => { const p = await a.api('POST', '/projects', { name: 'My coffee shop' }); await a.go(`/p/${p.id}/sketch`); await a.wait(1.8); }, async (a) => {
+    a.mark('blank'); await a.wait(0.8); await a.click(a.page.getByText('A logo, nine ways')); a.mark('boxes'); await a.wait(0.9);
+    const c = await a.page.locator('canvas').first().boundingBox(), at = (x, y) => [c.x + c.width * x, c.y + c.height * y];
+    const line = async (pts, s) => { await a.move(pts[0], 0.25); await a.page.mouse.down(); for (const q of pts.slice(1)) await a.move(q, s, true); await a.page.mouse.up(); };
+    const ring = (x, y, r) => Array.from({ length: 13 }, (_, i) => at(x + Math.cos(i / 12 * 6.4) * r * 0.62, y + Math.sin(i / 12 * 6.4) * r));
+    a.mark('draw'); await line(ring(0.41, 0.24, 0.07), 0.05); await line([at(0.36, 0.26), at(0.39, 0.22), at(0.41, 0.26), at(0.43, 0.22), at(0.46, 0.26)], 0.12);
+    await line([at(0.53, 0.18), at(0.6, 0.18)], 0.25); await line([at(0.565, 0.18), at(0.565, 0.31)], 0.25);
+    await a.page.keyboard.press('n'); await a.click(at(0.72, 0.5)); await a.wait(0.3); await a.type('The T could be a cup handle', 40); await a.page.keyboard.press('Enter'); a.mark('noted'); await a.wait(2);
+  }],
+  send: () => [async (a) => { await a.page.addInitScript(() => { const real = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'), r2 = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value'); setInterval(() => { document.querySelectorAll('input[aria-label="Share link"]').forEach((i) => { const v = real.get.call(i); if (v.startsWith('http')) real.set.call(i, 'moodloom/s/' + v.split('/s/')[1]); }); document.querySelectorAll('textarea[aria-label="Message to the designer"]').forEach((i) => { const v = r2.get.call(i); if (v.includes('http')) r2.set.call(i, v.replace(/https?:\/\/[^/]+/, 'moodloom')); }); }, 16); });
+    const p = await id(a); for (const l of await a.api('GET', `/projects/${p}/share-links`)) await a.api('DELETE', `/projects/${p}/share-links/${l.id}`);
+    await a.go(`/p/${p}/brand`); await a.wait(1.6); await button(a, 'Read').click(); await a.wait(1.2);
+  }, async (a) => {
+    a.mark('open'); await a.click(button(a, 'Share')); await a.wait(0.8); await a.click(button(a, 'Make the link and message')); a.mark('made'); await a.wait(1);
+    await a.page.getByRole('button', { name: 'Copy the message' }).evaluate((n) => n.scrollIntoView({ behavior: 'smooth', block: 'end' })); await a.wait(1); await a.click(button(a, 'Copy the message')); a.mark('copied'); await a.wait(2);
+  }],
 };
 
 const pick = process.argv.slice(2);
@@ -125,6 +183,7 @@ if (!pick.length || pick.includes('pages')) {
 }
 for (const name of Object.keys(shots)) {
   for (const v of ['P', 'W']) {
+    if (v === 'P' && !shots[name].length) continue;
     if (pick.length && !pick.includes(name) && !pick.includes(name + v)) continue;
     const [start, script] = shots[name](v === 'W');
     await film(name + v, { ...set, start, view: VIEWS[v], sharp: 2 }, script).catch((e) => console.log(e.message.split('\n').slice(0, 2).join(' ')));

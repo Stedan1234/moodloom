@@ -425,4 +425,97 @@ const link = part(6, 'link', 14, 'cochineal', 'weld', [[4.1, 'rope'], [4.6, 'cli
     place(c.win, app.x, app.y + (1 - h) * 1400, { o: h > 0 ? 1 : 0 }); if (h > 0) c.show(t); };
 }, ({ words }) => { const T = timer(words); return [{ ...LOW, does: 'wave', from: 0.1, to: T('send') + 0.7 }]; });
 
-export const films = { intro, explainer, reveal, sting, why, squint, colour, pdf, guide, link };
+// The long one, for the people testing it. He's there the whole way through,
+// with the app beside him. Wide only.
+const TL = 3.7;
+const tester = {
+  voice: 'tester', lead: TL, seconds: 167.6,
+  sounds: (words) => {
+    const T = timer(words, TL), at = [T('first'), T('and', 5), T('okay'), T('now'), T('then', 2), T('now', 1), T('okay', 1), T('next'), T("there's"), T('and', 14), T('so', 3), T("i've", 1), T("that's", 3)];
+    return [[0.3, 'thud', 0.5], [2.1, 'pop'], ...at.map((t) => [t - 0.15, 'rope', 0.8]), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [T('pinterest') + i * 0.3, 'paper', 0.5]), [T('where', 1), 'pop'], [T('what', 6), 'pop'], [T('and', 17), 'pop']];
+  },
+  async make(k) {
+    const { stage, el, pic, place, W, H, words, clip, pull, captions, spring, out, smooth, lerp, figure, lips } = k;
+    const T = timer(words, TL), find = (phrase, off = 0) => {
+      const p = phrase.split(' '), c = words.map((w) => w[0].toLowerCase().replace(/[^a-z']/g, '')), i = c.findIndex((_, j) => p.every((q, m) => c[j + m] === q));
+      if (i < 0) throw new Error('Not said: ' + phrase); return words[i + off][1] + TL;
+    };
+    const cut = { why: find('first why'), who: find("and you don't have"), in: find('okay getting in'), real: find('now make a'), line: find('then open one'), table: find('now press table'), ai: find('okay the'), guide: find('next open'), sketch: find("there's a sketch"), happy: find("and when you're happy"), ask: find('so here\'s what'), pdf: find("i've put the"), bye: find("that's it thank") };
+    const APP = { x: 690, y: 118, w: 1170, h: 658 }, SAY = { x: 690, y: 806, w: 1170, h: 210, size: 66, top: true };
+    const order = Object.values(cut);
+    const scene = (key, colour, rope) => { const t0 = cut[key], next = order.find((q) => q > t0) ?? 999, p = pull(stage, colour, rope, t0); return { ...p, t0, next, say: null }; };
+    const step = (s, n, text) => { const c = el(s.inner, 'slip', { font: '650 32px/1.1 Inst', left: APP.x + 'px', top: '40px', padding: '14px 24px', borderRadius: '99px', background: 'var(--spruce)', color: 'var(--paper)', boxShadow: 'none' }, `${n}. ${text}`); return c; };
+    const say = (s, o = {}) => captions(s.inner, words, { ...SAY, lead: TL, from: s.t0 - 0.2, to: s.next + 0.4, ...o });
+    const draw = [];
+    const app = async (s, name, map, look, o = {}) => { const c = await clip(s.inner, name, { ...APP, map, look }); draw.push((t) => { if (t < s.t0 - 0.3 || t > s.next + 0.6) return; const on = t >= (o.from ?? -1) && t < (o.to ?? 999); c.win.style.visibility = on ? 'inherit' : 'hidden'; if (on) { place(c.win, APP.x, APP.y); c.win.style.visibility = 'inherit'; c.show(t); } }); return c; };
+
+    // hello
+    const A = { inner: el(stage, 'panel', { background: 'var(--weld)' }), t0: 0, next: cut.why };
+    const big = el(A.inner, 'word', { font: '700 178px/.9 Bric', letterSpacing: '-.05em', left: '880px', top: '330px', color: 'var(--ink)' }, 'Got half<br>an hour?');
+    const hello = captions(A.inner, words, { x: 880, y: 300, w: 960, h: 480, size: 104, top: true, lead: TL, from: TL - 0.2, to: cut.why + 0.4 });
+    draw.push((t) => { const g = spring(0.7, t, 12, 8); place(big, 0, (1 - g) * 90, { o: Math.min(1, g * 2) * (1 - smooth(TL - 0.45, TL - 0.2, t)) }); });
+    // why: things everywhere, then one wall
+    const B = scene('why', 'var(--wall)', 'madder'), sayB = say(B), tidy = find('so i made'), from = find('pinterest');
+    const ten = ART.slice(0, 12).map((n, i) => { const p = el(B.inner, 'print', { width: '262px', height: '196px' }); pic(p, art(n)); return { p, i, x: 712 + (i % 4) * 284, y: 96 + Math.floor(i / 4) * 216, mx: 690 + ((i * 337) % 900), my: 60 + ((i * 211) % 470), r: ((i * 53) % 50) - 25, at: from - 0.3 + i * 0.28 }; });
+    draw.push((t) => ten.forEach(({ p, i, x, y, mx, my, r, at }) => { const g = out(at, 0.45, t), s = smooth(tidy + i * 0.05, tidy + 0.8 + i * 0.05, t); place(p, lerp(mx, x, s), lerp(my, y, s) - (1 - g) * 700, { r: lerp(r, 0, s) + (1 - g) * 40, o: g > 0 ? 1 : 0 }); }));
+    const pin = el(B.inner, 'slip', { font: '600 34px/1.2 Inst', background: 'var(--weld)' }, 'The green against the kraft bag.');
+    draw.push((t) => { const g = spring(find('and the reason'), t); place(pin, 1010, 480, { r: -2, s: 0.7 + 0.3 * g, o: Math.min(1, g * 2) }); });
+    // who
+    const C = scene('who', 'var(--wall)', 'weld'), sayC = say(C);
+    const who = [['A coffee shop', find('starting a business')], ['A new app', find('or launching')], ['A clothing line', find('launching something', 1)], ['A client’s rebrand', find('and you know')], ['Your church event', find('like but')], ['A podcast', find("can't quite")]].map(([n, at], i) => ({ n: el(C.inner, 'slip', { font: '700 62px/1 Bric', letterSpacing: '-.03em', padding: '30px 40px', background: ['var(--spruce)', 'var(--weld)', 'var(--paper)', 'var(--paper)', 'var(--spruce)', 'var(--weld)'][i], color: i === 0 || i === 4 ? 'var(--paper)' : '' }, n), at, x: [720, 1290, 760, 1220, 700, 1330][i], y: [130, 170, 340, 380, 560, 590][i], r: [-3, 2, 2, -2, 1.5, -3][i] }));
+    draw.push((t) => who.forEach(({ n, at, x, y, r }) => { const g = spring(at - 0.1, t); place(n, x, y + (1 - g) * 60, { r, s: 0.6 + 0.4 * g, o: Math.min(1, g * 2) }); }));
+    // the app, step by step
+    const D = scene('in', 'var(--wall)', 'woad'), sayD = say(D); step(D, 1, 'Get in');
+    await app(D, 'startW', [[cut.in, 0], [find('press start'), ['in', -2.2]], [find("that's it you're"), ['in', 0.3]], [cut.real, ['name', -0.6]]], [[0, [0.5, 0.5, 1]], [find('open the link'), [0.5, 0.5, 1]], [find('press start'), [0.2, 0.72, 1.5]], [find("that's it you're"), [0.2, 0.72, 1.5]], [find("that's it you're") + 0.9, [0.5, 0.5, 1]]]);
+    const E = scene('real', '#f1e8cf', 'moss'), sayE = say(E); step(E, 2, 'Fill the wall');
+    await app(E, 'startW', [[cut.real, ['name', -0.6]], [find('client anything'), ['empty', 0.2]], [find('then start filling'), ['drop', -0.3]], [find('drop in'), ['drop', 0.9]], [find("don't tidy"), 'full'], [cut.line, 'end']].map(([t, m]) => [t, m === 'end' ? ['full', 2.4] : m]), [[0, [0.72, 0.2, 1.4]], [find('your app') + 0.4, [0.72, 0.2, 1.4]], [find('client anything') + 0.4, [0.5, 0.5, 1]]]);
+    const F = scene('line', 'var(--wall)', 'cochineal'), sayF = say(F); step(F, 3, 'Say why');
+    await app(F, 'noteW', [[cut.line - 0.2, ['open', -0.9]], [cut.line + 0.7, 'open'], [find('and write'), ['type', -0.2]], [find('kept it') + 1.2, 'typed'], [cut.table + 0.3, 'end']], [[cut.line + 1, [0.5, 0.5, 1]], [find('and write') + 0.6, [0.86, 0.2, 1.7]]]);
+    const G = scene('table', '#f1e8cf', 'weld'), sayG = say(G), side = find('or pick'); step(G, 4, 'Look at them together');
+    await app(G, 'colourW', [[cut.table, 0], [find('line everything'), 'go'], [side, 99]].map(([t, m]) => [t, m === 99 ? ['go', 1.8] : m]), [[0, [0.5, 0.5, 1]]], { to: side });
+    await app(G, 'sideW', [[side, ['picked', -1.6]], [find('side by'), ['side', -0.2]], [cut.ai + 0.4, ['side', 2.6]]], [[0, [0.5, 0.5, 1]]], { from: side });
+    const I = scene('ai', 'var(--wall)', 'madder'), sayI = say(I); step(I, 5, 'Turn on the AI (save your account first)');
+    const sw = find('flip the switch');
+    await app(I, 'aiW', [[cut.ai, 0], [find('scroll down'), 1.2], [sw, 'switch'], [sw + 0.6, 'on'], [find('then press write') - 0.2, ['write', -0.9]], [find('direction note'), ['write', 0.1]], [find('tells you'), ['write', 1.6]], [find('sees and'), 'note'], [cut.guide + 0.4, ['note', 1.6]]], [[find('scroll down') + 0.4, [0.5, 0.5, 1]], [sw, [0.45, 0.76, 1.55]], [find('then press write') - 0.4, [0.45, 0.76, 1.55]], [find('direction note'), [0.55, 0.9, 1.4]], [find('tells you') + 0.5, [0.5, 0.5, 1]]]);
+    const warn = el(I.inner, 'slip', { font: '650 40px/1.25 Inst', background: 'var(--weld)', padding: '24px 32px' }, 'Your brief, notes and some pictures<br>go to Anthropic. Nothing secret, please.');
+    draw.push((t) => { const g = spring(find('your brief your'), t) * (1 - smooth(find('then press write') - 0.5, find('then press write') - 0.2, t)); place(warn, 1080, 170, { r: -1.5, s: 0.8 + 0.2 * g, o: Math.min(1, g * 2) }); });
+    const J = scene('guide', '#f1e8cf', 'woad'), sayJ = say(J), v1 = find('make the voice'), v2 = find('make the pages'); step(J, 6, 'Make the guide');
+    await app(J, 'askW', [[cut.guide, 0], [find('press fill'), ['fill', -0.7]], [find('fill from'), ['fill', 0.5]], [find('if something'), ['fill', 2.2]], [find('say what'), 'panel'], [v1, 'type1'], [v1 + 1, 'sent1'], [v2, 'type2'], [v2 + 1.1, 'sent2'], [find('if you don\'t like'), 'done2'], [find('put it back'), ['back', -0.3]], [cut.sketch + 0.4, ['back', 1.2]]], [[v1 - 0.7, [0.5, 0.5, 1]], [v1, [0.82, 0.72, 1.35]], [v2 - 0.1, [0.82, 0.72, 1.35]], [v2 + 1, [0.5, 0.5, 1]]]);
+    const Kk = scene('sketch', 'var(--wall)', 'moss'), sayK = say(Kk); step(Kk, 7, 'Sketch, if you like');
+    await app(Kk, 'sketchW', [[cut.sketch - 0.2, ['draw', 0.4]], [cut.happy - 0.25, ['noted', 0.5]], [cut.happy + 0.5, ['noted', 1.3]]], [[0, [0.5, 0.42, 1.12]]]);
+    const L = scene('happy', '#f1e8cf', 'weld'), sayL = say(L), snd = find('or send it'); step(L, 8, 'Take it with you');
+    await app(L, 'askW', [[cut.happy, ['pdf', -1.2]], [find('as a'), ['pdf', 0.5]], [find('take it to'), ['figma', -1]], [find('to figma', 1) + 0.1, 'figma'], [snd, ['figma', 0]]], [[0, [0.72, 0.2, 1.3]]], { to: snd });
+    await app(L, 'sendW', [[snd, ['made', -0.4]], [snd + 0.6, 'made'], [cut.ask + 0.4, ['copied', 0.2]]], [[0, [0.5, 0.5, 1.12]]], { from: snd });
+    // the ask
+    const M = scene('ask', 'var(--weld)', 'madder'), q0 = find('while you\'re');
+    const sayM = captions(M.inner, words, { x: 830, y: 260, w: 1000, h: 480, size: 104, top: true, lead: TL, from: cut.ask - 0.2, to: find('where did') - 0.1 });
+    const qs = [['Where did you get stuck?', find('where did')], ['What did you expect to happen, that didn’t?', find('what did you expect')], ['What would make you open it again tomorrow?', find('and what would')]].map(([q, at], i) => ({ at, i, n: el(M.inner, 'slip', { width: '1020px', whiteSpace: 'normal', font: '700 62px/1.04 Bric', letterSpacing: '-.03em', padding: '34px 44px 38px 132px', borderRadius: '26px' }, `<b style="left:44px;top:34px;color:#5c6762">${i + 1}</b>${q}`) }));
+    draw.push((t) => qs.forEach(({ n, at, i }) => { const g = spring(at - 0.1, t, 11, 8); place(n, 820, [150, 340, 596][i] + (1 - g) * 120, { r: [-1, 0.8, -0.6][i], s: 0.85 + 0.15 * g, o: Math.min(1, g * 2) }); }));
+    // the PDF
+    const N = scene('pdf', 'var(--wall)', 'woad'), sayN = say(N, { y: 850, h: 180 });
+    const sheets = [1, 2, 3, 4, 5].map((n, i) => { const c = el(N.inner, '', { width: '520px', height: '735px', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 30px 60px -20px #16201d88, 0 1px 3px #0004', background: '#fff' }); pic(c, `/shots/sheet/p-${n}.png`, { width: '100%' }); return { c, at: cut.pdf + [0.2, 0.9, 1.5, 2.1, 2.6][i], i }; });
+    draw.push((t) => sheets.forEach(({ c, at, i }) => { const g = out(at, 0.5, t), fan = smooth(find('type your'), find('type your') + 0.8, t); place(c, lerp(860 + i * 95, 720 + i * 145, fan), 60 + Math.abs(i - 2) * 14 + (1 - g) * 1100, { r: (i - 2) * 3.2 + (1 - g) * 14, o: g > 0 ? 1 : 0 }); }));
+    // bye
+    const Z = scene('bye', 'var(--weld)', 'weld'), z1 = find('now go and');
+    const sayZ = captions(Z.inner, words, { x: 880, y: 300, w: 960, h: 480, size: 112, top: true, lead: TL, from: cut.bye - 0.2, to: z1 + 2.4 });
+    const mark = el(Z.inner, 'word', { font: '700 150px/1 Bric', letterSpacing: '-.05em' }, 'moodloom'), note = el(Z.inner, '', { font: '600 44px/1.3 Inst' }, 'The link and the PDF came with this video.');
+    draw.push((t) => { const a = z1 + 2.5, g = out(a, 0.5, t), h = out(a + 0.25, 0.5, t); place(mark, 880, 400 + (1 - g) * 50, { o: g }); place(note, 888, 580 + (1 - h) * 40, { o: h }); });
+    const says = [hello, sayB, sayC, sayD, sayE, sayF, sayG, sayI, sayJ, sayK, sayL, sayM, sayN, sayZ], panels = [B, C, D, E, F, G, I, J, Kk, L, M, N, Z];
+
+    // him: big for hello and goodbye, beside the app in between
+    const layer = el(stage, 'panel', { zIndex: 50 }), him = figure(layer, 1040, lips(words, TL));
+    const BIG = [-20, 1040], BY = [-60, 900], MID = [-30, 980];
+    // [when, what he does, facing the app, how fast]
+    const does = [[0, 'cool', 0, 1.28], [4.95, 'talk'], [find('all over') - 0.2, 'think'], [tidy, 'talk'], [find('press start') - 0.5, 'point', 1], [find("that's it you're") + 0.3, 'talk'], [find('put them') - 0.2, 'squint', 1], [cut.ai - 0.1, 'talk'], [sw - 0.9, 'point', 1], [sw + 2.1, 'talk'], [find('press fill') - 0.3, 'point', 1], [find('if something'), 'talk'], [z1 + 0.75, 'hop'], [z1 + 3.4, 'wave']];
+    const size = (t) => { const steps = [[0, BIG], [cut.why, BY], [cut.ask, MID], [cut.pdf, BY], [cut.bye, BIG]]; let v = steps[0][1]; for (let i = 1; i < steps.length; i++) { const g = smooth(steps[i][0] - 0.2, steps[i][0] + 0.5, t); v = v.map((q, j) => lerp(q, steps[i][1][j], g)); } return v; };
+    return (t) => {
+      panels.forEach((p) => p.move(t, H)); draw.forEach((d) => d(t)); says.forEach((s) => s(t));
+      const [at, what, flip, fast = 1] = does.filter((d) => d[0] <= t).at(-1), [x, h] = size(t), s = h / 1040;
+      him.act(what, (t - at) * fast, flip, t);
+      const inn = out(0, 0.55, t);
+      place(him.box, x + (1 - inn) * -700 - (1 - s) * him.w / 2 , H - 1040 * 1.005, { s });
+    };
+  },
+};
+
+export const films = { tester, intro, explainer, reveal, sting, why, squint, colour, pdf, guide, link };

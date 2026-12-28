@@ -452,7 +452,7 @@ export default function Direction({ project, projectId, items, categories, canEd
                     <input className="field" value={focus} maxLength={300} placeholder="The logo, the launch film, the packaging…" onChange={(e) => setFocus(e.target.value)} />
                   </label>
                   <button className="btn btn-primary" disabled={writing || items.length === 0}>
-                    <Sparkles size={16} /> {writing ? 'Reading the wall…' : 'Draft a note'}
+                    <Sparkles size={16} /> {writing ? 'Reading the wall…' : 'Write a direction note'}
                   </button>
                 </form>
               )}

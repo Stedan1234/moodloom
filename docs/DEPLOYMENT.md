@@ -29,7 +29,21 @@ The container has been built and run for real, behind HTTPS, with a new database
 | `AI_MONTHLY_RUNS` | optional; the most AI runs the whole server pays for in a month (100) |
 | `AI_MODEL`, `AI_EFFORT` | optional; which model writes and how hard it thinks |
 
-## With Railway (the one to start with)
+## With Railway, for free (to collect opinions)
+
+Good for a couple of weeks of testers. Follow the steps under "With Railway" below, with these differences:
+
+- **Step 1:** don't choose Hobby. A new account gets a one-off $5 of credit for up to 30 days, with no card. After that, the Free plan includes $5 of use a month. That's what Railway's pricing pages said in December 2026; check them before you count on it.
+- **Step 4:** add `AI_MONTHLY_RUNS=60`. It caps AI writing for everybody together, so testers can’t run up your Anthropic bill. With `ENFORCE_PLAN_LIMITS=true` each tester also has to save their account before using AI, and gets five goes a month. Set a monthly limit in the Anthropic console too. The key goes in Railway's **Variables**, nowhere else.
+- **Step 6:** turn **serverless** on for the Moodloom service. It sleeps when nobody's using it, which saves the credit. The first visit after a quiet spell is slow.
+- **Step 8:** skip email. Tell testers to keep their password somewhere, because reset emails won't arrive.
+- **Step 9:** skip it. The Free plan has no custom domains, so you share the `something.up.railway.app` address.
+
+What the Free plan limits: one project, three services (you need two), 0.5 GB of memory each (Moodloom has used up to about 210 MB) and 0.5 GB of uploads. Add `MAX_VIDEO_MB=15` and `MAX_FILE_MB=15` so one video doesn't fill it.
+
+**If the credit runs out, the site stops.** Railway deletes the stored files 30 days after that, so move to Hobby or save what you need before then. Look at the usage page every few days.
+
+## With Railway (when you're ready to pay)
 
 It keeps the server running, so nobody waits for it to wake, and it has a data centre in Amsterdam, which is the closest it offers to Accra. The Hobby plan is $5 a month and includes $5 of use. The server starts in about half a second and has used up to about 210 MB of memory in tests, so expect somewhere between $5 and $15 a month while it's small; Railway's usage page shows the real figure after a day or two, and you can set a spending limit there.
 

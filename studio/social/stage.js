@@ -123,7 +123,7 @@ function pull(parent, colour, rope, at, bare) {
   } };
 }
 
-const tools = { el, pic, place, keyed, captions, clip, yarn, pull, swap, clamp, smooth, out, lerp, spring, wait: (p) => waits.push(p) };
+const tools = { el, pic, place, keyed, captions, clip, yarn, pull, swap, clamp, smooth, out, lerp, spring, figure, lips, wait: (p) => waits.push(p) };
 
 // Sounds and lengths in films.js were placed by ear against one recording,
 // whose clock is in clock.json. This carries a time over to a new recording.
@@ -142,19 +142,30 @@ async function carry(voice, words, lead) {
 
 // A small figure who turns up now and then: folders of pictures with a clear
 // background, 15 a second (studio/figure makes them). Without FIGURE, nobody comes.
-const LOOPS = { walk: 16, sit: 36, talk: 48 }, LENGTH = { wave: 45, point: 49, think: 61, squint: 61, hop: 45 };
-function figure(parent, h) {
-  const box = el(parent, '', { width: (h * 600) / 720 + 'px', height: h + 'px', transformOrigin: '50% 95%', zIndex: 9 });
+const LOOPS = { walk: 16, sit: 36, say: 64 }, LENGTH = { cool: 83, wave: 45, point: 49, think: 61, squint: 61, hop: 45 };
+// Talking is drawn three times over, once per mouth, so his lips can follow
+// the words: shut on m, b and p, wide on a and o, small on the rest.
+function lips(words, lead) {
+  return (t) => {
+    const w = words.find(([, a, b]) => t >= a + lead - 0.04 && t < b + lead + 0.03);
+    if (!w) return 'smile';
+    const s = w[0].toLowerCase().replace(/[^a-z]/g, '') || 'a', c = s[Math.min(s.length - 1, Math.floor(clamp((t - lead - w[1]) / (w[2] - w[1])) * s.length))];
+    return /[mbp]/.test(c) ? 'smile' : /[aoy]/.test(c) || (/[eiu]/.test(c) && w[2] - w[1] > 0.22) ? 'open' : 'small';
+  };
+}
+function figure(parent, h, mouth = () => 'smile') {
+  const w = (h * 5) / 6, box = el(parent, '', { width: w + 'px', height: h + 'px', transformOrigin: '50% 95%', zIndex: 9 });
   const img = new Image(); img.style.cssText = 'width:100%;height:100%'; box.append(img);
-  return { box, w: (h * 600) / 720, h, act(name, s, flip) {
-    const f = Math.max(0, Math.floor(s * 15)), n = LOOPS[name] ? f % LOOPS[name] : Math.min(f, LENGTH[name] - 1);
-    swap(img, `/figure/${name}/${String(n).padStart(3, '0')}.png`); img.style.transform = flip ? 'scaleX(-1)' : '';
+  return { box, w, h, act(name, s, flip, t = 0) {
+    const say = name === 'talk' || name === 'say', f = Math.max(0, Math.floor(s * 15)), n = say ? f % 64 : LOOPS[name] ? f % LOOPS[name] : Math.min(f, LENGTH[name] - 1);
+    // a mouth is held for two pictures, or it chatters
+    swap(img, `/figure/${say ? 'say-' + mouth(Math.floor(t * 7.5) / 7.5 + 0.06) : name}/${String(n).padStart(3, '0')}.png`); img.style.transform = flip ? 'scaleX(-1)' : '';
   } };
 }
 // Each visit: walks in from the nearer edge, does something, walks off.
-function visits(list, { W, H }) {
+function visits(list, { W, H, mouth }) {
   const layer = el(stage, 'panel', { zIndex: 50, pointerEvents: 'none' });
-  const made = list.map((v) => ({ side: 'right', h: 440, x: 0, floor: H, ...v, f: figure(layer, v.h || 440) }));
+  const made = list.map((v) => ({ side: 'right', h: 440, x: 0, floor: H, ...v, f: figure(layer, v.h || 440, mouth) }));
   return (t) => made.forEach((v) => {
     const { f } = v, right = v.side === 'right', home = right ? W - f.w + 40 - v.x : -40 + v.x, gone = right ? W + 30 : -f.w - 30, y = v.floor - f.h * 0.95;
     if (t < v.from || t > v.to) return place(f.box, 0, 0, { o: 0 });
@@ -163,7 +174,7 @@ function visits(list, { W, H }) {
       return place(f.box, v.at, v.edge - f.h * 0.655 - (1 - g) * 160 - bye * 60, { s: 0.7 + 0.3 * g, o: Math.min(1, g * 3) * (1 - bye) });
     }
     // one thing, or [[time, thing, flip], ...] one after another
-    const acting = (since) => { const [at, does, flip] = Array.isArray(v.does) ? v.does.filter((d) => d[0] <= t).at(-1) ?? v.does[0] : [since, v.does, v.flip]; f.act(does, t - at, flip); };
+    const acting = (since) => { const [at, does, flip] = Array.isArray(v.does) ? v.does.filter((d) => d[0] <= t).at(-1) ?? v.does[0] : [since, v.does, v.flip]; f.act(does, t - at, flip, t); };
     if (v.rise) { // hops up from below, and drops out again
       const g = spring(v.from, t, 11, 7); acting(v.from);
       return place(f.box, home, y + (1 - g) * f.h + smooth(v.to - 0.35, v.to, t) * H * 0.7, { o: Math.min(1, g * 4) });
@@ -182,7 +193,7 @@ window.open_film = async (name, shape) => {
   const words = f.voice ? await (await fetch(`/voice/${f.voice}.json`)).json() : [];
   const lead = f.lead ?? 0, when = f.voice ? await carry(f.voice, words, lead) : (t) => t;
   const picture = await f.make({ ...tools, stage, W, H, V: shape !== 'H', shape, words, when });
-  const cast = (await fetch('/figure/walk/000.png')).ok && f.cast ? visits(f.cast({ words, W, H, V: shape !== 'H', when }), { W, H }) : () => {};
+  const cast = (await fetch('/figure/walk/000.png')).ok && f.cast ? visits(f.cast({ words, W, H, V: shape !== 'H', when }), { W, H, mouth: lips(words, lead) }) : () => {};
   const draw = (t) => { picture(t); cast(t); };
   await document.fonts.load('680 80px Bric'); await document.fonts.load('500 30px Inst'); await document.fonts.ready;
   window.seek = async (t) => { waits = []; draw(t); await Promise.all(waits.map((p) => p.catch?.(() => {}) ?? p)); };

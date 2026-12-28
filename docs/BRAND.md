@@ -77,7 +77,7 @@ Plain, specific, a little dry. It sounds like a designer who has done this befor
 | "Pin this passage" | "Create quote card from selection" |
 | "Why it's here" | "Description" |
 | "Can't reach Moodloom. Check your connection, or that the server is running." | "Oops! Something went wrong." |
-| Say what a button does: "Save account", "Draft a note" | "Submit", "Continue" |
+| Say what a button does: "Save account", "Write a direction note" | "Submit", "Continue" |
 
 Never: "just", "simply", "unleash", "supercharge", "AI-powered". Errors say what happened and what to do; they don't apologise. The AI is described as what it does ("reads what you collected", "drafts a note"), never as magic, and every screen that uses a model says so.
 
