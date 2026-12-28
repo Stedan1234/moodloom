@@ -136,10 +136,10 @@ export default function Account({ onSession }) {
 
           <Row title="Browser extension"><Pairing /></Row>
 
-          <Row title="On your phone">
+          <Row title="Install it">
             <p className="flex gap-3">
               <Smartphone size={20} className="shrink-0 mt-0.5 text-mute" />
-              <span>Open Moodloom in your phone’s browser, log in, and choose “Add to Home Screen”. On Android, Moodloom then shows up in the share menu of other apps, so a link or image goes straight to a project. On any phone, the Upload button on a board opens the camera.</span>
+              <span>On a computer, open Moodloom in Chrome or Edge and press the install icon at the right of the address bar: it gets its own window and icon. On a phone, open Moodloom in your browser, log in, and choose “Add to Home Screen” (on an iPhone it’s under Share in Safari). On Android, Moodloom then shows up in the share menu of other apps, so a link or image goes straight to a project. On any phone, the Upload button on a board opens the camera.</span>
             </p>
           </Row>
 

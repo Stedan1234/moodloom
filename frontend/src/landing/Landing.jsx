@@ -80,16 +80,16 @@ function Story({ hero }) {
   const chapters = [
     <div key="0" className="l-hero">{hero}</div>,
     <div key="1">
-      <h2>It never arrives in order.</h2>
-      <p>A screenshot at midnight. A sign you photographed from the bus. A PDF from the first call. By the time you sit down to design, half of it is in a folder called “refs new”.</p>
+      <h2>It’s never in one place, is it?</h2>
+      <p>A screenshot at midnight. A sign you photographed from the bus. A PDF from the first call. Then you sit down to design, and half of it’s in a folder called “refs new”. The other half’s in a group chat.</p>
     </div>,
     <div key="2">
-      <h2>So give it one wall.</h2>
-      <p>Save from the browser, paste, drop, or send it from your phone. It goes straight to the project it’s for, and stays where you put it.</p>
+      <h2>So put it all on one wall.</h2>
+      <p>Save from the browser, paste, drop, or send it from your phone. It goes to the project it’s for. Add one line on why you kept it, and future you will be grateful.</p>
     </div>,
     <div key="3">
-      <h2>Then see what it has in common.</h2>
-      <p>These references came from everywhere. Moodloom reads the colours in every one, and shows you the few that keep coming back.</p>
+      <h2>Now step back and look.</h2>
+      <p>You’ve got a taste, even when it doesn’t feel like it. Moodloom reads the colours in everything you saved and shows you the few you keep going back to.</p>
       <ul className="l-shades">
         {[['#cdc3af', 'beige'], ['#344b58', 'muted blue'], ['#735233', 'brown'], ['#ca5b2e', 'orange']].map(([hex, name]) => <li key={hex}><i style={{ background: hex }} />{name}</li>)}
       </ul>
@@ -152,7 +152,7 @@ function GuideRun() {
     <section ref={root} className="l-run">
       <div className="l-run-in">
         <div className="l-run-head" ref={head}>
-          <h2>And leave with a brand guide.</h2>
+          <h2>Then hand over a brand guide.</h2>
           <p>Thirty-seven pages from the same project, set in its own typefaces and colours. Present it, share a link, or save the PDF.</p>
         </div>
         <div className="l-track" ref={track} tabIndex={0} aria-label="Pages from a finished brand guide">
@@ -245,8 +245,8 @@ export default function Landing({ onSession, next }) {
         <Story
           hero={
             <>
-              <h1>Everything for the project, already on the wall.</h1>
-              <p>Moodloom keeps a project’s references, notes and decisions together, from the first screenshot to the finished brand guide.</p>
+              <h1>You saved it for a reason. Keep the reason.</h1>
+              <p>You know that picture you saved three weeks ago and can’t remember why? Moodloom keeps your references, and what you were thinking, on one wall. Then it helps you turn them into a brand guide.</p>
               <div className="l-act">
                 {startButton}
                 <span className="hint">Opens straight away, no account needed. <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a> to keep your work and open it anywhere.</span>
@@ -258,9 +258,9 @@ export default function Landing({ onSession, next }) {
         <GuideRun />
         <Holds />
         <section className="l-word">
-          <h2>It holds the work. It doesn’t do it for you.</h2>
+          <h2>You’re still the designer.</h2>
           <div>
-            <p>The designing stays in Figma, Illustrator, Blender, on paper. Moodloom is for the thinking around it: what you collected, why, and what you decided.</p>
+            <p>The designing stays in Figma, Illustrator, Blender, on paper. Moodloom is for the bit before and around it: what you collected, why, and what you decided. So when a client asks “why this blue?”, you’ve got the answer.</p>
             <p>There’s AI if you want a second read. It works from your own references and says which ones. It never makes images, it’s off until you switch it on for a project, and anything it drafts is marked until you’ve checked it.</p>
           </div>
         </section>
