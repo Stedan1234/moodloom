@@ -104,7 +104,7 @@ const explainer = {
     const a0 = T('moodloom'), b0 = T('open'), c0 = T('lay'), d0 = T('then'), e0 = T('and', 3), f0 = T('on', 2);
     const scenes = [
       await scene('weld', a0, 'wall', [[a0, 0], [a0 + 0.7, 0.2], [b0, 6.6]]),
-      await scene('woad', b0, 'note', [[b0 - 0.2, ['open', -0.9]], [b0 + 0.6, 'open'], [b0 + 1.1, ['type', -0.8]], [T('in', 1), 'type'], [T('useful'), 'typed'], [c0 + 0.4, 'end']], V ? [[b0 + 1, [0.5, 0.5, 1]], [b0 + 2, [0.4, 0.55, 1.18]]] : [[b0 + 1, [0.5, 0.5, 1]], [b0 + 2.1, [0.86, 0.2, 1.75]]]),
+      await scene('woad', b0, 'note', [[b0 - 0.2, ['open', -0.9]], [b0 + 0.6, 'open'], [b0 + 1.1, ['type', -0.8]], [T('in', 1), 'type'], [T('useful'), 'typed'], [c0 + 0.4, 'end']], V ? [[b0 + 1, [0.5, 0.5, 1]], [b0 + 2, [0.4, 0.55, 1.18]]] : [[b0 + 1, [0.5, 0.5, 1]], [b0 + 2.1, [0.7, 0.25, 1.33]]]),
       await scene('moss', c0, 'colour', [[c0 - 0.3, ['go', -0.7]], [T('by'), 'go'], [T('put') + 0.4, ['go', 1.8]]], V ? [[0, [0.5, 0.46, 1.32]]] : [[0, [0.5, 0.45, 1.25]]]),
       { p: { inner: null }, t0: T('put') },
       await scene('cochineal', d0, 'direction', [[d0 - 0.2, 0], [T('the', 4), 'colours'], [T('share'), ['colours', 1.4]], [T('words') - 0.2, 'words'], [T('back') + 0.5, ['words', 3]]], V ? [[d0, [0.5, 0.45, 1]], [T('colours'), [0.5, 0.42, 1]], [T('words') + 0.2, [0.5, 0.42, 1]]] : [[d0, [0.55, 0.42, 1.08]], [T('words'), [0.55, 0.45, 1.12]]]),
@@ -177,7 +177,7 @@ const reveal = {
     const cuts = [];
     const frame = V ? { x: 70, y: 640, w: 940, h: 1000 } : { x: 700, y: 214, w: 1160, h: 652 };
     cuts.push(await clip(app, 'wall' + s, { ...frame, pointer: false, map: [[w0, 1], [w0 + step, 2.6]] }));
-    cuts.push(await clip(app, 'note' + s, { ...frame, pointer: false, map: [[w0 + step, ['type', 1.5]], [w0 + 2 * step, 'typed']], look: [[0, V ? [0.4, 0.55, 1.18] : [0.86, 0.2, 1.75]]] }));
+    cuts.push(await clip(app, 'note' + s, { ...frame, pointer: false, map: [[w0 + step, ['type', 1.5]], [w0 + 2 * step, 'typed']], look: [[0, V ? [0.4, 0.55, 1.18] : [0.7, 0.25, 1.33]]] }));
     cuts.push(await clip(app, 'pdf' + s, { ...frame, pointer: false, map: [[w0 + 2 * step, 'select'], [w0 + 3 * step, ['select', 1.9]]], look: [[0, V ? [0.5, 0.22, 1.35] : [0.36, 0.42, 1.3]]] }));
     const last = el(app, '', { width: frame.w + 'px', height: (frame.w * 9) / 16 + 'px', borderRadius: '16px', overflow: 'hidden' }); pic(last, PAGE(33), { width: '100%' });
     const Z = el(stage, 'panel', { background: 'var(--wall)' }), z0 = T('moodloom'), y2 = yarn(Z, V ? 980 : 760);
@@ -272,7 +272,7 @@ const intro = {
     const cuts = [
       [a0, await clip(A.inner, 'wall' + at.s, { ...f, map: [[a0, 0.4], [p0, 4.4]] })],
       [p0, await clip(A.inner, 'pdf' + at.s, { ...f, map: [[p0, 'select'], [b0, ['select', 1.2]]], look: [[0, V ? [0.5, 0.22, 1.3] : [0.36, 0.42, 1.3]]] })],
-      [b0, await clip(A.inner, 'note' + at.s, { ...f, map: [[b0, ['type', -0.2]], [T('it', 1), 'typed']], look: [[0, V ? [0.4, 0.55, 1.18] : [0.86, 0.2, 1.75]]] })],
+      [b0, await clip(A.inner, 'note' + at.s, { ...f, map: [[b0, ['type', -0.2]], [T('it', 1), 'typed']], look: [[0, V ? [0.4, 0.55, 1.18] : [0.7, 0.25, 1.33]]] })],
       [c0, await clip(A.inner, 'side' + at.s, { ...at.app, map: [[c0, ['side', 0.4]], [T('together'), ['grey', -0.5]], [T('see', 1), 'grey'], [T("doesn't") - 0.1, 'squint'], [d0 + 0.4, ['squint', 0.35]]], look: [[0, V ? [0.5, 0.42, 1] : [0.5, 0.5, 1]]] })],
     ];
     const G = pull(stage, 'var(--spruce)', 'weld', d0), table = deal(k, G.inner, [[1, d0 + 0.35, -3], [11, T('decided'), 2.5], [16, T('turn'), -2], [20, T('into'), 1.6]], V ? { cx: 540, cy: 1130, w: 980 } : { cx: 1300, cy: 560, w: 1060 });
@@ -470,7 +470,7 @@ const tester = {
     const E = scene('real', '#f1e8cf', 'moss'), sayE = say(E); step(E, 2, 'Fill the wall');
     await app(E, 'startW', [[cut.real, ['name', -0.6]], [find('client anything'), ['empty', 0.2]], [find('then start filling'), ['drop', -0.3]], [find('drop in'), ['drop', 0.9]], [find("don't tidy"), 'full'], [cut.line, 'end']].map(([t, m]) => [t, m === 'end' ? ['full', 2.4] : m]), [[0, [0.72, 0.2, 1.4]], [find('your app') + 0.4, [0.72, 0.2, 1.4]], [find('client anything') + 0.4, [0.5, 0.5, 1]]]);
     const F = scene('line', 'var(--wall)', 'cochineal'), sayF = say(F); step(F, 3, 'Say why');
-    await app(F, 'noteW', [[cut.line - 0.2, ['open', -0.9]], [cut.line + 0.7, 'open'], [find('and write'), ['type', -0.2]], [find('kept it') + 1.2, 'typed'], [cut.table + 0.3, 'end']], [[cut.line + 1, [0.5, 0.5, 1]], [find('and write') + 0.6, [0.86, 0.2, 1.7]]]);
+    await app(F, 'noteW', [[cut.line - 0.2, ['open', -0.9]], [cut.line + 0.7, 'open'], [find('and write'), ['type', -0.2]], [find('kept it') + 1.2, 'typed'], [cut.table + 0.3, 'end']], [[cut.line + 1, [0.5, 0.5, 1]], [find('and write') + 0.6, [0.7, 0.25, 1.33]]]);
     const G = scene('table', '#f1e8cf', 'weld'), sayG = say(G), side = find('or pick'); step(G, 4, 'Look at them together');
     await app(G, 'colourW', [[cut.table, 0], [find('line everything'), 'go'], [side, 99]].map(([t, m]) => [t, m === 99 ? ['go', 1.8] : m]), [[0, [0.5, 0.5, 1]]], { to: side });
     await app(G, 'sideW', [[side, ['picked', -1.6]], [find('side by'), ['side', -0.2]], [cut.ai + 0.4, ['side', 2.6]]], [[0, [0.5, 0.5, 1]]], { from: side });
