@@ -12,7 +12,7 @@ const WARP = 34
 const GAP = 0.27
 const DYES = ['#f0b90b', '#c4472e', '#2f5fa8', '#5e8b3a', '#b5578a', '#17332d', '#d9793a', '#6a5aa0']
 // The cloth ends up in the colours the references share.
-const [DEEP, RUST, BARK, SAIL] = ['#344b58', '#ca5b2e', '#735233', '#cdc3af']
+const [DEEP, RUST, BARK, SAIL] = ['#324651', '#a55334', '#523f32', '#cbc8bb']
 const STRIPE = [DEEP, DEEP, DEEP, SAIL, DEEP, DEEP, RUST, RUST, SAIL, BARK, SAIL, RUST, RUST, DEEP, DEEP]
 
 // name, aspect, where it floats before anyone sorts it: x, y, z, turn

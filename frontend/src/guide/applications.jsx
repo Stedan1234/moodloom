@@ -3,7 +3,7 @@ import { itemSrc, useGuide } from './parts'
 import { inspect } from './useLogo'
 import { picture, print } from './press'
 
-// The identity on real things. The things are 3D renders (public/mockups);
+// The identity on real things. The things are blank pictures in public/mockups;
 // what is printed on them is drawn here from the guide's own logo, colours,
 // type and pictures, so it changes the moment they do.
 
@@ -176,7 +176,7 @@ const SCENES = {
       paints: [t.paper],
       art: [
         { surface: 'a', mode: 'screen', canvas: post((s, y, d) => { s.fill(t.accent, 0, y, 620, d); s.headline(quote, 46, y + 50, 528, d - 100, { color: t.on(t.accent), max: 150, leading: 1.04 }) }) },
-        { surface: 'b', mode: 'screen', canvas: post((s, y, d) => { s.fill(t.second, 0, y, 620, d).photo(pics[2] || pics[0], 0, y, 620, d); if (!pics[0]) s.logo(logo, 90, y + 200, 440, 360, { ink: t.on(t.second) }) }) },
+        { surface: 'b', mode: 'screen', canvas: post((s, y, d) => { s.fill(t.second, 0, y, 620, d).photo(pics[1] || pics[0], 0, y, 620, d); if (!pics[0]) s.logo(logo, 90, y + 200, 440, 360, { ink: t.on(t.second) }) }) },
         { surface: 'c', mode: 'screen', canvas: post((s, y, d) => s.fill(t.lead, 0, y, 620, d).logo(mark, 120, y + 180, 380, d - 360, { ink: t.on(t.lead) })) },
       ],
     }
@@ -200,19 +200,16 @@ const SCENES = {
     const dark = t.ink
     const bag = sheet(840, 1190, k).logo(mark, 170, 250, 500, 480, { ink: dark })
     bag.text(name, 420, 800, { size: 52, face: k.fonts.display, color: dark, align: 'center', width: 760, rows: 2, leading: 1.1 })
-    const front = sheet(840, 1290, k, t.lead).logo(logo, 80, 100, 680, 270, { ink: t.on(t.lead) })
-    front.headline(line, 80, 470, 680, 280, { color: t.on(t.lead), max: 92, leading: 1.1 })
-    front.fill(t.accent, 0, 860, 840, 430)
-    if (pattern) front.photo(pattern, 0, 860, 840, 430)
-    const side = sheet(510, 1290, k, t.lead).fill(t.accent, 0, 860, 510, 430)
-    if (pattern) side.photo(pattern, 0, 860, 510, 430)
+    const front = sheet(840, 1190, k, t.lead).logo(logo, 80, 90, 680, 260, { ink: t.on(t.lead) })
+    front.headline(line, 80, 430, 680, 280, { color: t.on(t.lead), max: 92, leading: 1.1 })
+    front.fill(t.accent, 0, 800, 840, 390)
+    if (pattern) front.photo(pattern, 0, 800, 840, 390)
     return {
       scene: 'packaging',
       paints: [t.second === t.lead ? t.soft : t.second, t.lead, t.accent],
       art: [
         { surface: 'bag', canvas: bag.canvas, on: 0, mode: 'ink' },
         { surface: 'front', canvas: front.canvas, on: 2 },
-        { surface: 'side', canvas: side.canvas, on: 2 },
         { surface: 'sleeve', canvas: sheet(1100, 640, k).logo(mark, 390, 130, 320, 380, { ink: t.on(t.accent) }).canvas, on: 3 },
       ],
     }
@@ -224,8 +221,8 @@ const SCENES = {
       scene: 'shopfront',
       paints: [t.lead, t.accent, t.paper],
       art: [
-        { surface: 'fascia', canvas: sheet(2480, 200, k).logo(logo, 640, 22, 1200, 156, { ink: t.on(t.lead) }).canvas, on: 1 },
-        { surface: 'window', canvas: (() => { const s = sheet(1230, 300, k); s.headline(say, 40, 90, 1100, 120, { color: '#ffffff', max: 110, leading: 1.05 }); return s.canvas })(), on: 0, mode: 'screen' },
+        { surface: 'fascia', canvas: sheet(2480, 230, k).logo(logo, 640, 32, 1200, 166, { ink: t.on(t.lead) }).canvas, on: 1 },
+        { surface: 'window', canvas: (() => { const s = sheet(1230, 300, k); s.headline(say, 40, 90, 1100, 110, { color: '#ffffff', max: 92, leading: 1.05 }); return s.canvas })(), on: 0, mode: 'screen' },
         { surface: 'sign', canvas: sheet(420, 420, k).logo(mark, 80, 80, 260, 260, {}).canvas, on: 3 },
       ],
     }

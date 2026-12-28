@@ -1,5 +1,6 @@
 // The demo's pictures: what each one is called and why it was saved. The files
-// are in art/, modelled and rendered in the studio at the root of the repo (studio/).
+// are in art/: AI-generated photographs of blank things with the café's real artwork
+// printed on them by studio/photos/press.py.
 export const ART = [
   {
     file: 'harbour-poster.jpg', title: 'Harbour festival poster', cat: 0, tags: ['poster', 'serif type', 'warm'],

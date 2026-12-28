@@ -104,8 +104,11 @@ const explainer = {
     // the guide, then the real things
     const G = pull(stage, '#17332d', 'weld', e0), table = deal(k, G.inner, [[1, e0 + 0.35, -3], [11, T('logo'), 2.5], [16, T('colours', 1), -2], [8, T('voice'), 1.6]], V ? { cx: 540, cy: 1130, w: 980 } : { cx: 1300, cy: 560, w: 1060 });
     const R = pull(stage, '#000', 'weld', f0);
-    const bits = [full(k, R.inner, PAGE(33), 0, T('bag') - 0.08, V ? [0.79, 0.5, 1.15] : [0.62, 0.55, 1.5], V ? [0.79, 0.52, 1.32] : [0.6, 0.55, 1.6]), full(k, R.inner, PAGE(33), T('bag') - 0.08, T('shop') - 0.15, V ? [0.2, 0.5, 1.3] : [0.05, 0.5, 1.6], V ? [0.2, 0.52, 1.15] : [0.05, 0.5, 1.5]), full(k, R.inner, PAGE(34), T('shop') - 0.15, 99, V ? [0.3, 0.55, 1.1] : [0.35, 0.55, 1], V ? [0.5, 0.55, 1] : [0.35, 0.55, 1.08])];
+    const bits = [full(k, R.inner, PAGE(33), 0, T('bag') - 0.08, V ? [0.76, 0.3, 1.12] : [0.72, 0.6, 1.85], V ? [0.76, 0.4, 1.2] : [0.72, 0.6, 1.95]), full(k, R.inner, PAGE(33), T('bag') - 0.08, T('shop') - 0.15, V ? [0.243, 0.54, 1.25] : [0, 0.56, 2], V ? [0.243, 0.52, 1.12] : [0, 0.54, 1.85]), full(k, R.inner, PAGE(34), T('shop') - 0.15, 99, V ? [0.49, 0.56, 1.08] : [0.5, 0.5, 1], V ? [0.49, 0.62, 1.18] : [0.5, 0.5, 1.08])];
     veil(k, R.inner);
+    // Wide, the words sit where the box is: let that side fall into shadow.
+    const shade = !V && k.el(R.inner, '', { inset: 0, background: 'linear-gradient(90deg, #0b1512 26%, #0b151200 47%)' });
+    if (shade) bits.push((t) => { shade.style.opacity = t < T('bag') - 0.08 ? 1 : 0; });
     const z0 = T('moodloom', 1), Z = pull(stage, 'var(--wall)', 'weld', z0), end = ending(k, Z.inner, z0 + 0.1);
     const dark = [B.inner, G.inner, R.inner];
     const parts = [[M, 'ink', 0, B], [B.inner, 'paper', T('the'), scenes[0].p]];
@@ -280,7 +283,7 @@ const pdf = part(4, 'pdf', 16.9, 'madder', 'weld', [[4.1, 'paper'], [7.0, 'pluck
 const guide = part(5, 'guide', 17.9, 'moss', 'weld', [[0.05, 'paper'], ...Array.from({ length: 18 }, (_, i) => [1.0 + i * 0.16, 'paper', 0.35]), [6.2, 'paper'], [7.1, 'paper'], [7.9, 'paper'], [9.1, 'rope'], [11.1, 'pluck', 0], [11.7, 'pluck', 1], [12.4, 'pluck', 2], [13.5, 'paper']], async (k) => {
   const { T, place, S, spring, el, out } = k;
   const table = deal(k, S, [[1, 0, -3], [11, T('logo'), 2.5], [16, T('colours'), -2], [20, T('type'), 1.6]], { cx: 540, cy: 1130, w: 980 });
-  const R = el(S, 'panel'), bits = [full(k, R, PAGE(33), T('then') - 0.05, T('bag') - 0.08, [0.6, 0.5, 1], [0.79, 0.52, 1.3]), full(k, R, PAGE(33), T('bag') - 0.08, T('shop') - 0.12, [0.2, 0.5, 1.3], [0.2, 0.52, 1.15]), full(k, R, PAGE(34), T('shop') - 0.12, T('and') - 0.05, [0.3, 0.55, 1.1], [0.5, 0.55, 1])]; const v = veil(k, R);
+  const R = el(S, 'panel'), bits = [full(k, R, PAGE(33), T('then') - 0.05, T('bag') - 0.08, [0.62, 0.5, 1], [0.76, 0.4, 1.2]), full(k, R, PAGE(33), T('bag') - 0.08, T('shop') - 0.12, [0.243, 0.54, 1.25], [0.243, 0.52, 1.12]), full(k, R, PAGE(34), T('shop') - 0.12, T('and') - 0.05, [0.49, 0.56, 1.08], [0.49, 0.62, 1.18])]; const v = veil(k, R);
   const page = el(S, '', { width: '1000px', height: '562px', borderRadius: '14px', overflow: 'hidden', boxShadow: '0 40px 70px -20px #000b' }); k.pic(page, PAGE(36), { width: '100%' });
   // every page of it, faster than anyone could read
   const thick = el(S, '', { width: '980px', height: '551px', borderRadius: '14px', overflow: 'hidden', boxShadow: '0 30px 60px -18px #000a, 14px 16px 0 -4px #dfe2dc, 26px 30px 0 -8px #c9cec7' }), leaf = k.pic(thick, PAGE(1), { width: '100%' });

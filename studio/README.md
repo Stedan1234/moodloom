@@ -5,7 +5,10 @@ kept so any picture can be made again.
 
 - `artwork.cjs` draws the flat artwork (labels, posters, menus) into `art/`.
 - `kit.py` holds the materials, lights and objects: paper, kraft, timber, concrete, a coffee bag, a cup.
-- `pictures.py` renders the demo project's references.
+- `photos/` is where the demo project's pictures come from now: `blanks/` are AI-generated photographs of
+  empty things, `press.py` prints the café's artwork on them, and `blanks.py` turns three of them
+  (shop, packaging, street) into guide mockups.
+- `pictures.py` renders the older 3D versions of the same references.
 - `mockups.py` renders blank things for the guide's "In use" pages, with a
   paint map and the shape of each printable surface. `frontend/src/guide/press.js`
   prints a brand onto them in the browser.

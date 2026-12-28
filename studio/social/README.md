@@ -32,4 +32,4 @@ node render.mjs posts - work/posts               # add names to make only some
 
 Every film ends with "Follow along. It opens soon." Change `ask` in `ending()` in `films.js`, and `last()` in `posts.js`, once there is an address.
 
-The café in the pictures, Tide & Timber, is made up. The mockups are 3D renders.
+The café in the pictures, Tide & Timber, is made up. The photographs are AI-generated, with its real artwork printed on afterwards; the phones, laptop and stationery are 3D renders. Say so if anyone asks, and switch on the AI label when you post.

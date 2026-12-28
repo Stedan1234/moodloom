@@ -83,7 +83,7 @@ const singles = {
   'best-line-in-the-pdf': ['madder', () => app(at('pdfP', 'select', 1.9), 80, 560, 920, 900, { z: 1.12, fx: 0.04, r: -2 }) + h('The best line in the project is in the client’s PDF.', 80, 90, 940, '', { fontSize: 112 })],
   'dont-pick-a-palette': ['wall', () => ['#16323c', '#b5532d', '#e2a03a', '#f4ecdc'].map((c, i) => `<div style="${css({ left: [0, 460, 720, 910][i], top: 620, width: [460, 260, 190, 170][i], height: 730, background: c })}"></div>`).join('') + h('Don’t pick a palette. Find the one you’ve got.', 80, 90, 920) + p('These four were already in the references.', 80, 500, 900, { fontSize: 46, color: '#5c6762' })],
   'three-weeks-later': ['cochineal', () => print(ART('type-specimen'), 130, 380, 860, 680, 4, { filter: 'grayscale(1)' }) + slip('why did I save this', 80, 1090, -4, { fontSize: 54 }) + h('Three weeks later:', 80, 90, 920)],
-  'on-the-cup': ['weld', () => photo(33, 0, 0, 1080, 1350, 0.79, 0.44, 3.1) + `<div style="inset:0;background:linear-gradient(#0b1512cc,#0b151200 45%)"></div>` + h('It’s not a brand until it’s on the cup.', 80, 90, 920, '', { color: '#fcfcfa' })],
+  'on-the-cup': ['weld', () => photo(33, 0, 0, 1080, 1350, 0.76, 0.5, 3.05) + `<div style="inset:0;background:linear-gradient(#0b1512cc,#0b151200 45%)"></div>` + h('It’s not a brand until it’s on the cup.', 80, 90, 920, '', { color: '#fcfcfa' })],
   'opening-soon': ['wall', () => yarn(-60, 330, 1200) + `<div class="word" style="${css({ left: 80, top: 90 })}">moodloom</div>` + p('From loose references to a brand guide.', 86, 270, 900, { fontSize: 46, fontWeight: 600 }) + slip('Opening soon', 80, 1200, -2, { background: '#17332d', color: '#fcfcfa', fontSize: 46 })],
 };
 

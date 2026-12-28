@@ -1,6 +1,6 @@
 {
  "start": {
-  "seconds": 30.6,
+  "seconds": 31.3,
   "voice": true,
   "steps": [
    {
@@ -8,25 +8,25 @@
     "text": "A project starts with a name. Use the one you’d give the folder."
    },
    {
-    "t": 5.44,
+    "t": 5.63,
     "text": "Links go in the bar at the top. Paste one and Moodloom fetches its picture and title."
    },
    {
-    "t": 11.29,
+    "t": 11.48,
     "text": "Files can be dropped anywhere on the board, as many as you like."
    },
    {
-    "t": 16.11,
+    "t": 16.41,
     "text": "A screenshot you’ve copied pastes straight in with Ctrl or Cmd and V."
    },
    {
-    "t": 21.24,
+    "t": 21.54,
     "text": "Words count too. Add a line from an email or a call as a passage."
    }
   ]
  },
  "threads": {
-  "seconds": 37.1,
+  "seconds": 37.3,
   "voice": true,
   "steps": [
    {
@@ -46,17 +46,17 @@
     "text": "The arrows take you through the wall, so sorting a batch is quick."
    },
    {
-    "t": 25.28,
+    "t": 25.41,
     "text": "Choose a thread to see only that. Anything you add while it’s selected lands on it."
    },
    {
-    "t": 30.97,
+    "t": 31.1,
     "text": "Double-click a thread to call it what you’d call it."
    }
   ]
  },
  "table": {
-  "seconds": 34.2,
+  "seconds": 34.3,
   "voice": true,
   "steps": [
    {
@@ -76,7 +76,7 @@
     "text": "Drag anything anywhere. The arrangement is saved for everyone on the project."
    },
    {
-    "t": 19.37,
+    "t": 19.38,
     "text": "Hold Shift to pick several, then compare them side by side."
    },
    {
@@ -86,7 +86,7 @@
   ]
  },
  "brief": {
-  "seconds": 22.5,
+  "seconds": 22.6,
   "voice": true,
   "steps": [
    {
@@ -94,15 +94,15 @@
     "text": "Drop the client’s PDF on the wall and read it here."
    },
    {
-    "t": 4.12,
+    "t": 4.14,
     "text": "Select the sentence that matters and pin it. It keeps its page number."
    },
    {
-    "t": 10.99,
+    "t": 11.05,
     "text": "The brief has a page of its own, for what was asked, who it’s for and what it can’t be."
    },
    {
-    "t": 16.79,
+    "t": 16.85,
     "text": "Add the words you keep coming back to. Direction and the guide both read them."
    }
   ]
@@ -134,7 +134,7 @@
   ]
  },
  "sketch": {
-  "seconds": 30.5,
+  "seconds": 29.9,
   "voice": true,
   "steps": [
    {
@@ -146,17 +146,17 @@
     "text": "Draw with the pen. A tablet’s pressure works too."
    },
    {
-    "t": 16.43,
+    "t": 15.81,
     "text": "Write a note where it belongs."
    },
    {
-    "t": 22.45,
+    "t": 21.85,
     "text": "Worth keeping? Pin it, and it joins the other references."
    }
   ]
  },
  "guide": {
-  "seconds": 61.1,
+  "seconds": 68.3,
   "voice": true,
   "steps": [
    {
@@ -180,11 +180,11 @@
     "text": "Filled in, this one runs to thirty-odd pages. Read it through."
    },
    {
-    "t": 37.6,
+    "t": 44.75,
     "text": "Your logo, colours and pictures are printed onto 3D mockups, folds and shadows included."
    },
    {
-    "t": 49.21,
+    "t": 56.34,
     "text": "Present shows one page at a time for the meeting. Save as PDF is next to it, for afterwards."
    }
   ]
@@ -198,15 +198,15 @@
     "text": "Showing the client? Open Share and create a view link."
    },
    {
-    "t": 5.11,
+    "t": 5.08,
     "text": "Choose what it shows. Your notes stay out unless you add them."
    },
    {
-    "t": 9.6,
+    "t": 9.57,
     "text": "This is what they see. No account needed, and nothing they can change."
    },
    {
-    "t": 17.34,
+    "t": 17.31,
     "text": "Turn a link off in the same place and it stops working at once."
    }
   ]
