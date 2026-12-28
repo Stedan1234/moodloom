@@ -182,7 +182,7 @@ async function main() {
       typeScale: { base: 16, ratio: 1.33 },
       layout: { columns: 12, margin: 6, gutter: 2, note: 'Hang things from the left. Leave the right edge open, the way the harbour is.' },
       applications: { show: ['stationery', 'website', 'social', 'poster', 'packaging', 'signage'], line: 'The harbour, before anyone’s awake.', url: 'tideandtimber.example', person: 'Ama Quist', role: 'Roasts, mostly' },
-      imagery: { description: 'Still, wide, early. Natural light. Hands and objects more than faces.', itemIds: [ids['sea-horizon.jpg'], ids['cup-overhead.jpg'], ids['night-window.jpg']], avoid: 'Latte art close-ups. Anything with a filter on it.' },
+      imagery: { description: 'Still, wide, early. Natural light. Hands and objects more than faces.', itemIds: [ids['sea-horizon.jpg'], ids['cup-overhead.jpg'], ids['night-window.jpg']], avoid: 'Steam added afterwards. Anything with a filter on it.' },
       patterns: { description: 'A single hand-drawn wave line, repeated. Runs at one size only.', itemIds: [ids['wave-pattern.jpg'], ids['kelp-illustration.jpg']] },
       rules: [
         { kind: 'do', text: 'Leave kraft showing. The material is part of the brand.' },

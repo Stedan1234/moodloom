@@ -71,7 +71,19 @@ export async function assertCanStore(ownerId, extraBytes) {
 }
 
 export async function assertCanRunDirection(ownerId) {
+  const month = await pool.query(
+    `SELECT COUNT(*)::int AS n FROM usage_events WHERE kind = 'direction_note' AND created_at >= date_trunc('month', now())`
+  );
+  if (month.rows[0].n >= config.ai.monthlyRuns) {
+    throw new HttpError(503, 'AI writing has reached its limit for this month. It’s back on the 1st, and everything else still works.', 'AI_MONTH_USED');
+  }
   if (!config.plans.enforce) return;
+  // Anyone can start without an account, as often as they like, so a free
+  // allowance only means something once it belongs to an email address.
+  const owner = await pool.query('SELECT email FROM users WHERE id = $1', [ownerId]);
+  if (!owner.rows[0]?.email) {
+    throw new HttpError(403, 'Sign up to use AI writing. It’s free, and your boards come with you.', 'ACCOUNT_REQUIRED');
+  }
   const limits = limitsFor(await ownerPlan(ownerId));
   const usage = await getUsage(ownerId);
   if (usage.directionNotes >= limits.directionNotes) {

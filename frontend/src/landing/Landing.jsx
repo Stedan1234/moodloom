@@ -276,7 +276,7 @@ export default function Landing({ onSession, next }) {
         </section>
       </main>
       <footer className="l-foot">
-        <span>Moodloom, made by Stedan.</span>
+        <span>Moodloom, made by <a href="https://www.stedan.site" target="_blank" rel="noopener" className="underline">Stedan</a>.</span>
         <span className="flex gap-5">
           <a {...linkProps(`/login${onward}`)} className="underline">Log in</a>
           <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a>

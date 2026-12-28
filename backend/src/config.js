@@ -135,6 +135,9 @@ export const config = Object.freeze({
     embedder,
     clipModel: env.AI_CLIP_MODEL || 'Xenova/clip-vit-base-patch32',
     maxDirectionImages: int(env.AI_MAX_IMAGES, 10),
+    // A ceiling on the whole server's AI runs each calendar month, whatever
+    // plan people are on: the operator pays for every one. 0 turns AI writing off.
+    monthlyRuns: int(env.AI_MONTHLY_RUNS, 100),
   },
   plans: {
     // Off by default so a local or early install is never locked out by a

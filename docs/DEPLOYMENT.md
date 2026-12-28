@@ -26,6 +26,7 @@ The container has been built and run for real, behind HTTPS, with a new database
 | `ENFORCE_PLAN_LIMITS` | `true` once you want free-plan limits to apply |
 | `SMTP_*`, `MAIL_FROM` | from a mail provider (Resend, Postmark, Brevo), so password resets arrive |
 | `ANTHROPIC_API_KEY` | optional; turns on direction notes and guide drafting |
+| `AI_MONTHLY_RUNS` | optional; the most AI runs the whole server pays for in a month (100) |
 | `AI_MODEL`, `AI_EFFORT` | optional; which model writes and how hard it thinks |
 
 ## With Render

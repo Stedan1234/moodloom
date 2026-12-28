@@ -3,7 +3,7 @@
 process.env.TEST_ENFORCE_PLAN_LIMITS = 'true';
 const { test, after } = await import('node:test');
 const { default: assert } = await import('node:assert/strict');
-const { api, claimedUser, newProject, stop, pool } = await import('./helpers.js');
+const { api, claimedUser, newUser, newProject, stop, pool } = await import('./helpers.js');
 
 after(stop);
 
@@ -46,4 +46,20 @@ test('direction notes are metered per month against the owner', async () => {
   await pool.query("UPDATE usage_events SET created_at = now() - interval '40 days' WHERE user_id = $1", [userId]);
   const next = await api('POST', `/projects/${project.id}/ai/direction`, { token: user.token, body: {} });
   assert.equal(next.status, 400, 'past the plan check; now refused only for having no references');
+});
+
+test('AI writing needs an account, and stops for everyone at the monthly ceiling', async () => {
+  const run = async (token) => {
+    const project = await newProject(token);
+    await api('PATCH', `/projects/${project.id}`, { token, body: { aiEnabled: true } });
+    return api('POST', `/projects/${project.id}/ai/direction`, { token, body: {} });
+  };
+  assert.equal((await run(await newUser())).body.code, 'ACCOUNT_REQUIRED');
+
+  const [spender, other] = [await claimedUser(), await claimedUser()];
+  assert.equal((await run(other.token)).status, 400, 'allowed; refused only for having no references');
+  await pool.query("INSERT INTO usage_events (user_id, kind) SELECT id, 'direction_note' FROM users, generate_series(1, 100) WHERE email = $1", [spender.email]);
+  const res = await run(other.token);
+  assert.equal(res.status, 503);
+  assert.equal(res.body.code, 'AI_MONTH_USED');
 });
