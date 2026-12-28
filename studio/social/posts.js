@@ -25,9 +25,9 @@ const sets = {
   // 1. The idea the whole product rests on. No product until the end.
   'why-you-saved-it': { ground: 'weld', rope: 'spruce', y: 1212, slides: [
     () => print(ART('harbour-poster'), 470, 560, 560, 740, 5) + h('You won’t remember why you saved this.', 80, 90, 900),
-    () => h('On Tuesday it’s obvious.', 80, 90, 900, 'm') + print(ART('harbour-poster'), 210, 360, 660, 820, -2) + slip('it’s cropped by the edge', 60, 560, -4) + slip('only two colours', 700, 800, 3) + slip('no slogan', 120, 1040, 2),
+    () => h('On Tuesday it’s obvious.', 80, 90, 900, 'm') + print(ART('harbour-poster'), 210, 360, 660, 820, -2) + slip('it’s cropped by the edge', 50, 440, -4) + slip('only two colours', 700, 800, 3) + slip('no slogan', 120, 1040, 2),
     () => h('Three weeks later it’s a picture of a poster.', 80, 90, 920, 'm') + print(ART('harbour-poster'), 210, 440, 660, 800, 2, { filter: 'grayscale(1) contrast(.8) brightness(.95)' }),
-    () => h('So write one line, while you still know.', 80, 90, 920, 'm') + app(at('noteP', 'typed', 0.1), 80, 400, 920, 770, { z: 1.32, fy: 0.37 }),
+    () => h('So write one line, while you still know.', 80, 90, 920, 'm') + app(at('noteP', 'typed', 0.1), 80, 400, 920, 770, { z: 1, fy: 0.15 }),
     () => h('The line has to do some work.', 80, 90, 920, 'm') + slip('Nice type', 80, 420, -2, { fontSize: 44, opacity: 0.75, textDecoration: 'line-through' }) + note('The name runs off the edge. Confident without shouting.', 130, 520, 860, 1) + slip('Love this blue', 80, 830, 2, { fontSize: 44, opacity: 0.75, textDecoration: 'line-through' }) + note('Blue-green for the dark parts, instead of black.', 130, 930, 860, -1),
     () => h('Stuck? Finish one of these.', 80, 90, 920, 'm') + note('It works because…', 80, 400, 700, -2, { fontSize: 72 }) + note('We could use the…', 300, 640, 700, 1.5, { fontSize: 72 }) + note('But not the…', 120, 880, 560, -1, { fontSize: 72 }),
     last('Save this for the next time you save something.', 'Moodloom keeps the picture and the reason together. It opens soon. Follow along.'),
@@ -58,7 +58,7 @@ const sets = {
   // 4. The product, for people who've met one of the others.
   'meet-moodloom': { ground: 'spruce', rope: 'weld', y: 1212, slides: [
     () => app(at('wallP', null, 1), 230, 640, 800, 900, { r: 4 }) + h('Everything for the project, on one wall.', 80, 90, 920) + p('Meet Moodloom.', 80, 520, 800, { fontSize: 48, fontWeight: 600, color: '#f0b90b' }),
-    () => h('Save it with the reason.', 80, 90, 920, 'm') + app(at('noteP', 'typed', 0.1), 80, 390, 920, 780, { z: 1.32, fy: 0.37 }),
+    () => h('Save it with the reason.', 80, 90, 920, 'm') + app(at('noteP', 'typed', 0.1), 80, 390, 920, 780, { z: 1, fy: 0.15 }),
     () => h('Compare a few. Take the colour out. Squint.', 80, 90, 920, 'm') + app(at('sideP', 'grey', 1), 80, 390, 920, 780),
     () => h('Pin the client’s own words from the PDF.', 80, 90, 920, 'm') + app(at('pdfP', 'select', 1.9), 80, 390, 920, 780, { z: 1.12, fx: 0.04 }),
     () => h('See what the board keeps saying.', 80, 90, 920, 'm') + app(at('directionP', 'words', 1.9), 80, 390, 920, 780, { z: 1.05, fx: 0.02, fy: 0.03 }),

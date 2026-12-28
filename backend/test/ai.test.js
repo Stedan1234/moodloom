@@ -8,6 +8,7 @@ import { classicEmbedder } from '../src/services/ai/embedders/classic.js';
 import { cosine, diverseSubset, coverage, suggestGroups, suggestCategory } from '../src/services/ai/similarity.js';
 import { validateDirection, extractJson } from '../src/services/ai/direction.js';
 import { mockProvider } from '../src/services/ai/providers/mock.js';
+import { sharedPalette } from '../src/services/ai/digest.js';
 
 after(stop);
 
@@ -32,6 +33,22 @@ test('k-means is deterministic and separates obvious clusters', () => {
   assert.deepEqual(Array.from(a.counts).sort((x, y) => x - y), [30, 50]);
   assert.equal(kmeans(new Float32Array(0), 3, 4).k, 0);
   assert.equal(kmeans(Float32Array.from([1, 2, 3]), 3, 5).k, 1, 'k is capped at the number of points');
+});
+
+test('the colours a wall shares do not depend on the order things were pinned', () => {
+  const sw = (hex, pct) => ({ hex, pct });
+  const items = [
+    { palette: [sw('#14323c', 70), sw('#e8e4da', 30)] }, { palette: [sw('#17343f', 60), sw('#b5532f', 40)] },
+    { palette: [sw('#8a857d', 80), sw('#221d19', 20)] }, { palette: [sw('#6e4c2d', 65), sw('#ae5432', 35)] },
+    { palette: [sw('#e6e6df', 90), sw('#123440', 10)] }, { palette: [sw('#a4a49c', 55), sw('#b25030', 45)] },
+    { palette: [sw('#251f1a', 75), sw('#e0b050', 25)] }, { palette: [sw('#6d6f66', 50), sw('#deded8', 50)] },
+  ];
+  const first = sharedPalette(items);
+  assert.deepEqual(sharedPalette([...items].reverse()), first);
+  assert.deepEqual(sharedPalette([...items.slice(3), ...items.slice(0, 3)]), first);
+  for (const hex of ['#14323c', '#b5532f']) {
+    assert.ok(first.some((c) => deltaE2000(hexToLab(c.hex), hexToLab(hex)) < 12), `${hex} is on three of the pictures, got ${JSON.stringify(first)}`);
+  }
 });
 
 test('palette extraction recovers known colours and their shares', async () => {

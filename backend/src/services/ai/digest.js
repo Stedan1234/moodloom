@@ -6,7 +6,9 @@
 import { kmeans } from '../../lib/kmeans.js';
 import { hexToLab, labToRgb, rgbToHex, deltaE2000, describeColor } from '../../lib/color.js';
 
-function sharedPalette(items) {
+const HUE = 1.6;
+
+export function sharedPalette(items) {
   // Every swatch of every item becomes a weighted point: each item counts
   // once in total, split across its swatches by their share of the image.
   const points = [];
@@ -23,17 +25,30 @@ function sharedPalette(items) {
 
   // Weighted k-means by repetition: each point is repeated in proportion to
   // its weight (resolution of 5%), which is simple and exact enough here.
+  // Sorted first, so the answer never depends on the order things were pinned.
+  const order = points.map((p, i) => i).sort((i, j) => points[i][0] - points[j][0] || points[i][1] - points[j][1] || points[i][2] - points[j][2] || weights[i] - weights[j]);
   const expanded = [];
-  points.forEach((p, i) => {
+  for (const i of order) {
+    const [L, A, B] = points[i];
     const copies = Math.max(1, Math.round(weights[i] * 20));
-    for (let c = 0; c < copies; c++) expanded.push(p[0], p[1], p[2]);
-  });
-  const result = kmeans(Float32Array.from(expanded), 3, 8, { maxIterations: 30, seed: 5 });
+    // Hue counts for more than lightness here: a shadow and a highlight are
+    // one colour to a designer, a navy and a near-black are two.
+    for (let c = 0; c < copies; c++) expanded.push(L, A * HUE, B * HUE);
+  }
+  // One start can settle on a poor grouping, so take the tightest of several.
+  const flat = Float32Array.from(expanded);
+  let result = null;
+  for (let seed = 1; seed <= 16; seed++) {
+    const run = kmeans(flat, 3, 8, { maxIterations: 30, seed });
+    let spread = 0;
+    for (let i = 0; i < flat.length; i++) spread += (flat[i] - run.centroids[run.assignments[(i / 3) | 0] * 3 + (i % 3)]) ** 2;
+    if (!result || spread < result.spread - 1e-6) result = { ...run, spread };
+  }
 
   let clusters = [];
   for (let c = 0; c < result.k; c++) {
     if (result.counts[c] === 0) continue;
-    clusters.push({ lab: [result.centroids[c * 3], result.centroids[c * 3 + 1], result.centroids[c * 3 + 2]], count: result.counts[c] });
+    clusters.push({ lab: [result.centroids[c * 3], result.centroids[c * 3 + 1] / HUE, result.centroids[c * 3 + 2] / HUE], count: result.counts[c] });
   }
   for (;;) {
     let best = null;

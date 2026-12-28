@@ -56,9 +56,14 @@ p = lin(load('badge'))
 for (cx, cy, r), n in zip([(286, 504, 172), (763, 503, 172), (1241, 504, 172)], ['mark', 'mark-rust', 'mark-kelp']):
     p = put(p, art(n), box(cx - r * 1.077, cy - r * 1.077, r * 2.154, r * 2.154))
 save(p, 'badge-marks', (0, 172, 1536, 663), (1300, 560))
-p = lin(load('poster')); s = 960 / 555
-save(put(p, art('poster', .672), quad([(69 * s, 73 * s), (463 * s, 84 * s), (466.5 * s, 658 * s), (69 * s, 665 * s)])), 'harbour-poster', (0, 0, 960, 1280), (900, 1200))
-p = lin(load('menu'))
+# twice the size first, so the small type on the poster stays sharp, and the pins go back on top of the ink
+b = load('poster'); b = b.resize((b.width * 2, b.height * 2), Image.LANCZOS); p = lin(b)
+q = put(p, art('poster', .712), quad([(x * 2, y * 2) for x, y in [(334.6, 372.4), (617.6, 372.4), (617.6, 770), (334.6, 770)]]))
+y, x = np.mgrid[0:b.height, 0:b.width] / 2
+for cx, cy in [(345.6, 383.4), (606.4, 383.4), (606, 758.3), (346, 758.3)]:
+    m = np.clip(5 - np.hypot(x - cx, y - cy), 0, 1)[..., None]; q = q * (1 - m) + p * m
+save(q, 'harbour-poster', (292, 290, 1320, 1760), (900, 1200))
+p = lin(load('menu')); s = 960 / 555
 save(put(p, art('menu', .67), quad([(69 * s, 52 * s), (486 * s, 52 * s), (486 * s, 672.5 * s), (69 * s, 672.5 * s)])), 'menu-board', (0, 0, 960, 1280), (900, 1200))
 p = lin(load('labels')); s = 1536 / 700
 for x, n in zip([85.5, 272, 458], ['kenya', 'peru', 'sumatra']): p = put(p, art('label-' + n), box(x * s, 111 * s, 157.5 * s, 238.5 * s))
