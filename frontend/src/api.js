@@ -84,6 +84,10 @@ async function confirmSession() {
 
 async function readError(res) {
   const body = await res.json().catch(() => ({}))
+  // Something in front of the API answered, because the API itself isn't there.
+  if (!body.error && [502, 503, 504].includes(res.status)) {
+    return new ApiError(import.meta.env.DEV ? 'The backend isn’t running. Start it with “npm run dev” in the backend folder, then refresh.' : 'Moodloom can’t be reached right now. Your work is safe. Try again in a minute.', res.status, 'OFFLINE')
+  }
   return new ApiError(body.error || `Request failed (${res.status})`, res.status, body.code)
 }
 
