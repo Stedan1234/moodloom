@@ -269,3 +269,35 @@ CREATE TABLE IF NOT EXISTS share_answers (
   UNIQUE (item_id, visitor)
 );
 CREATE INDEX IF NOT EXISTS idx_share_answers_project ON share_answers(project_id);
+
+-- ───────────────────────── promos ─────────────────────────
+-- Free time on the paid plan, with an end date. `plan` stays what someone
+-- pays for (or was given for good); this sits on top and runs out by itself.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS promo_until TIMESTAMPTZ;
+-- Set at startup from OWNER_EMAILS.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_owner BOOLEAN NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS promo_codes (
+  id SERIAL PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  months INTEGER NOT NULL CHECK (months BETWEEN 1 AND 12),
+  max_uses INTEGER NOT NULL CHECK (max_uses > 0),
+  uses INTEGER NOT NULL DEFAULT 0,
+  expires_at TIMESTAMPTZ,
+  active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS promo_redemptions (
+  code_id INTEGER NOT NULL REFERENCES promo_codes(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (code_id, user_id)
+);
+
+-- ───────────────────────── backups ─────────────────────────
+CREATE TABLE IF NOT EXISTS backup_runs (
+  id SERIAL PRIMARY KEY,
+  ok BOOLEAN NOT NULL,
+  detail JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

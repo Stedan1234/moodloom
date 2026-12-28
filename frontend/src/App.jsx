@@ -9,6 +9,7 @@ import Enter from './pages/Enter'
 // Everything past the first two screens loads when it's needed.
 const Project = lazy(() => import('./pages/Project'))
 const Account = lazy(() => import('./pages/Account'))
+const Owner = lazy(() => import('./pages/Owner'))
 const Shared = lazy(() => import('./pages/Shared'))
 const Invite = lazy(() => import('./pages/Invite'))
 const Learn = lazy(() => import('./learn/Learn'))
@@ -52,6 +53,7 @@ function Screen({ path, query }) {
   }
   if ((m = match('/p/:id/:tab?', path))) return <Project key={`${m.id}-${sessionKey}`} projectId={m.id} tab={m.tab || 'board'} openItemId={query.get('item')} />
   if (match('/account', path)) return <Account key={sessionKey} onSession={refresh} />
+  if (match('/owner', path)) return <Owner key={sessionKey} />
   if (match('/share-target', path)) return <ShareTarget query={query} />
   if (path === '/') return <Home key={sessionKey} />
   return (

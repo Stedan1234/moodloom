@@ -13,6 +13,7 @@ import { verifyUrl } from './lib/storage.js';
 import { INLINE_EXTENSIONS } from './services/files.js';
 import { authRouter } from './routes/auth.js';
 import { accountRouter } from './routes/account.js';
+import { ownerRouter } from './routes/owner.js';
 import { projectsRouter } from './routes/projects.js';
 import { boardItemsRouter } from './routes/boardItems.js';
 import { categoriesRouter } from './routes/categories.js';
@@ -160,6 +161,7 @@ export function createApp() {
     accountRouter(req, res, next);
   });
   api.use('/account', accountRouter);
+  api.use('/owner', ownerRouter);
   api.use('/projects', projectsRouter);
   api.use('/projects/:projectId/items', boardItemsRouter);
   api.use('/projects/:projectId/categories', categoriesRouter);
@@ -181,7 +183,7 @@ export function createApp() {
       .replace('content="/og.jpg"', `content="${config.appUrl}/og.jpg"`);
     app.get('*', csp, (req, res) => {
       // A client's link or somebody's invitation has no place in a search engine.
-      if (/^\/(s|invite|reset|verify|p|account)(\/|$)/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      if (/^\/(s|invite|reset|verify|p|account|owner)(\/|$)/.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-cache');
       res.type('html').send(page);
     });

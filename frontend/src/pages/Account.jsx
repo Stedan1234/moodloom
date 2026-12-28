@@ -62,6 +62,25 @@ function Pairing() {
   )
 }
 
+function PromoCode({ onUsed }) {
+  const toast = useToast()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState(null)
+  return (
+    <form className="mt-6 max-w-md" onSubmit={async (e) => {
+      e.preventDefault()
+      setError(null)
+      try { await api.usePromo(code); setCode(''); toast('That worked. Enjoy it.'); onUsed() } catch (err) { setError(err.message) }
+    }}>
+      <div className="flex gap-2 items-end">
+        <Field label="Got a promo code?"><input className="field uppercase" value={code} maxLength={40} autoComplete="off" onChange={(e) => setCode(e.target.value)} /></Field>
+        <button className="btn btn-plain" disabled={!code.trim()}>Use it</button>
+      </div>
+      <div className="mt-2"><ErrorNote>{error}</ErrorNote></div>
+    </form>
+  )
+}
+
 export default function Account({ onSession }) {
   const toast = useToast()
   const account = useAsync(() => api.account(), [])
@@ -144,12 +163,19 @@ export default function Account({ onSession }) {
           </Row>
 
           <Row title="Plan and usage" hint={a.limitsEnforced ? null : 'Limits aren’t being enforced on this server.'}>
-            <p className="mb-4">You’re on the <strong>{a.planLabel}</strong> plan.</p>
+            {a.isOwner ? (
+              <p className="mb-4">This is your Moodloom, so there’s nothing to pay. <a {...linkProps('/owner')} className="underline">Open the owner page</a></p>
+            ) : a.promoUntil ? (
+              <p className="mb-4">You’ve got <strong>Pro, on us</strong> until {new Date(a.promoUntil).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. After that you’re back on the free plan, and everything you’ve made stays.</p>
+            ) : (
+              <p className="mb-4">You’re on the <strong>{a.planLabel}</strong> plan.</p>
+            )}
             <div className="space-y-4 max-w-md">
               <Meter label="Projects" used={a.usage.projects} limit={a.limits.projects} />
               <Meter label="Stored files" used={a.usage.storageBytes} limit={a.limits.storageBytes} format={formatBytes} />
-              <Meter label="Direction notes this month" used={a.usage.directionNotes} limit={a.limits.directionNotes} />
+              <Meter label="AI goes this month" used={a.usage.directionNotes} limit={a.limits.directionNotes} />
             </div>
+            {a.claimed && a.plan !== 'pro' && <PromoCode onUsed={account.reload} />}
           </Row>
 
           <Row title="Your data" hint="Everything you’ve put in is yours to take out.">

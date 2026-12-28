@@ -14,7 +14,17 @@ const GB = 1024 * MB;
 export const PLANS = {
   free: { label: 'Free', projects: 3, storageBytes: 500 * MB, directionNotes: 5, membersPerProject: 1, shareLinksPerProject: 1 },
   pro: { label: 'Pro', projects: null, storageBytes: 20 * GB, directionNotes: 200, membersPerProject: 15, shareLinksPerProject: null },
+  // Free time given away. Room to work, but fewer AI runs: those cost the
+  // operator money each time, whoever presses the button.
+  promo: { label: 'Pro, on us', projects: null, storageBytes: 2 * GB, directionNotes: 20, membersPerProject: 15, shareLinksPerProject: null },
 };
+
+/** The plan someone is on right now, from their users row. */
+export function planOf(user) {
+  if (!user) return 'free';
+  if (user.is_owner || user.plan === 'pro') return 'pro';
+  return user.promo_until && new Date(user.promo_until) > new Date() ? 'promo' : 'free';
+}
 
 export function limitsFor(plan) {
   return PLANS[plan] || PLANS.free;
@@ -43,8 +53,8 @@ export async function getUsage(userId) {
 }
 
 async function ownerPlan(ownerId) {
-  const result = await pool.query('SELECT plan FROM users WHERE id = $1', [ownerId]);
-  return result.rows[0]?.plan || 'free';
+  const result = await pool.query('SELECT plan, promo_until, is_owner FROM users WHERE id = $1', [ownerId]);
+  return planOf(result.rows[0]);
 }
 
 function over(message) {

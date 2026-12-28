@@ -15,6 +15,10 @@ From a place that holds references to one that carries them through to a finishe
 - **Eight short films** at `/learn`, recorded in the app itself, with a voice, captions and steps.
 - **Movement.** Cards open into the viewer, travel to new arrangements, and stay still for anyone who asked for less motion.
 - **Sign-up and log-in pages** of their own, at `/signup` and `/login`. Projects started without an account come along.
+- **Nightly backups** of the database and every file to a separate bucket, read back each time, with a command to restore them.
+- **Owner page** at `/owner`: give someone free time, make promo codes, see how the backups are doing.
+- **Promo codes** in Account. Free time ends by itself and nothing is deleted.
+- Moodloom keeps its own copy of a saved link's picture, so Instagram posts don't go blank when the address runs out.
 - A back-to-top button on long pages and boards.
 - Link previews when Moodloom is shared; client links stay out of search engines.
 

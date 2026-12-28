@@ -210,7 +210,7 @@ export default function Home() {
           <div className="sheet p-8 sm:p-12 max-w-2xl">
             <h2 className="text-2xl mb-2">What are you making?</h2>
             <p className="text-mute mb-1">
-              A client’s rebrand, your own shop, an app you’ve not told anyone about. Give it a name, even a rough one. It starts with four groupings you can rename, and everything you save for it lands on its own wall.
+              A client’s rebrand, your own shop, an event, your personal brand, an app you’ve not told anyone about. Give it a name, even a rough one. It starts with four groupings you can rename, and everything you save for it lands on its own wall.
             </p>
             <p className="text-mute">Type a name above and press Create. Or <a {...linkProps('/learn/start')} className="underline">watch it done first</a>, it takes half a minute.</p>
           </div>

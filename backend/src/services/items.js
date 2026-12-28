@@ -7,7 +7,7 @@ import { config } from '../config.js';
 import { enqueue } from '../lib/jobs.js';
 import { safeFetch } from '../lib/safeFetch.js';
 import * as storage from '../lib/storage.js';
-import { analyzeImage, makeThumbnail } from './analysis.js';
+import { analyzeImage, makePreviewCopy, makeThumbnail } from './analysis.js';
 import { embedImage, getEmbedder } from './ai/embedders/index.js';
 import { saveVector } from './ai/store.js';
 
@@ -50,6 +50,16 @@ export async function processItem(itemId) {
           await storage.save(update.thumbKey, thumb);
         }
       }
+      // A saved link's picture lives on someone else's server, and Instagram's
+      // addresses stop working after a while. Keep a copy (moving pictures
+      // stay as links, since a copy would freeze them).
+      if (!item.storage_key && !item.thumb_key) {
+        const copy = await makePreviewCopy(bytes);
+        if (copy) {
+          update.thumbKey = storage.newKey('webp');
+          await storage.save(update.thumbKey, copy);
+        }
+      }
 
       const embedded = await embedImage(bytes);
       if (embedded) {
@@ -67,13 +77,18 @@ export async function processItem(itemId) {
     console.error(`Could not analyse item ${itemId}: ${err.message}`);
   }
 
-  await pool.query(
+  // Tried once, whatever came of it, so a dead address isn't fetched for ever.
+  if (!item.storage_key && item.thumbnail_url) update.meta = { ...update.meta, previewKept: Boolean(update.thumbKey) };
+
+  const saved = await pool.query(
     `UPDATE board_items SET
        width = COALESCE($2, width), height = COALESCE($3, height),
        palette = COALESCE($4::jsonb, palette), meta = $5::jsonb, thumb_key = $6, analyzed_at = now()
      WHERE id = $1`,
     [item.id, update.width, update.height, update.palette ? JSON.stringify(update.palette) : null, JSON.stringify(update.meta), update.thumbKey]
   );
+  // Deleted while this was running: don't leave its copy behind.
+  if (saved.rowCount === 0 && update.thumbKey && update.thumbKey !== item.thumb_key) await storage.remove(update.thumbKey);
 }
 
 export function queueItem(itemId) {
@@ -90,6 +105,7 @@ export async function queueBacklog({ limit = 300 } = {}) {
     `SELECT i.id FROM board_items i
      LEFT JOIN item_embeddings e ON e.item_id = i.id
      WHERE i.analyzed_at IS NULL
+        OR (i.storage_key IS NULL AND i.thumb_key IS NULL AND i.thumbnail_url IS NOT NULL AND NOT (i.meta ? 'previewKept'))
         OR ($1::text IS NOT NULL AND i.palette IS NOT NULL AND (e.item_id IS NULL OR e.model <> $1))
      ORDER BY i.id DESC LIMIT $2`,
     [embedder ? embedder.name : null, limit]

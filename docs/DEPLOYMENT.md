@@ -111,8 +111,35 @@ The container applies the schema on every start, then serves.
 
 - **Extension:** pair it using your domain as the Moodloom address. To publish it in the Chrome Web Store you'll need a developer account (one-off fee) and a privacy policy URL.
 - **Phone:** open the site, log in, "Add to Home Screen". Android then offers Moodloom in the share menu.
-- **Backups:** switch on the database's automatic backups, and back up the uploads disk. A database without its files is half a backup.
+- **Backups:** see below. A database without its files is half a backup, so this copies both.
+- **Owner page:** sign up on the site, set `OWNER_EMAILS` to that address and restart. That account has no limits, and `/owner` lets it give people free time, make promo codes and check the backups.
 - **Monitoring:** point an uptime check at `/api/health`.
+
+## Backups
+
+Railway's own backups need its Pro plan (December 2026), so Moodloom makes its own. Give it an S3-compatible bucket and each night, soon after 2am UTC, it copies the whole database and any new files there, then reads the copy back and counts it. Database copies are kept for a week. A file someone deletes goes from the bucket a week later.
+
+On Railway: add a **Bucket** to the project, then set these on the Moodloom service, using the bucket's own name in place of `moodloom-backups`:
+
+```
+BACKUP_ENDPOINT=${{moodloom-backups.ENDPOINT}}
+BACKUP_BUCKET=${{moodloom-backups.BUCKET}}
+BACKUP_REGION=${{moodloom-backups.REGION}}
+BACKUP_ACCESS_KEY_ID=${{moodloom-backups.ACCESS_KEY_ID}}
+BACKUP_SECRET_ACCESS_KEY=${{moodloom-backups.SECRET_ACCESS_KEY}}
+```
+
+To put a backup back, point `DATABASE_URL` at a **new, empty** database and `UPLOADS_DIR` at the files folder, keep the same `BACKUP_*` settings, then:
+
+```bash
+npm run migrate
+npm run restore-backup                  # the newest
+npm run restore-backup -- 2026-12-28    # or one from that day
+```
+
+It refuses to touch a database that already has accounts in it. People log in with the same email and password. If `JWT_SECRET` changed, they log in once more.
+
+A bucket in the same Railway project covers a broken database or a bad update. It doesn't cover losing the Railway account, so before you launch keep a copy somewhere else too: any S3-compatible bucket works.
 
 ## Costs to expect
 

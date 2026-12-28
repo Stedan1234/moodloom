@@ -80,7 +80,7 @@ export async function userFromRequest(req) {
   if (!Number.isInteger(payload.userId) || payload.purpose) return { error: 'Invalid or expired token' };
 
   const result = await pool.query(
-    'SELECT id, email, email_verified_at, plan, token_version, display_name FROM users WHERE id = $1',
+    'SELECT id, email, email_verified_at, plan, promo_until, is_owner, token_version, display_name FROM users WHERE id = $1',
     [payload.userId]
   );
   const user = result.rows[0];

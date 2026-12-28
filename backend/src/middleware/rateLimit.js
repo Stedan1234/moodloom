@@ -28,6 +28,13 @@ export const authLimiter = limiter({
   message: 'Too many requests. Please wait a few minutes and try again.',
 });
 
+// Promo codes: a few honest typos, not a guessing machine.
+export const promoLimiter = limiter({
+  windowMs: 15 * MIN,
+  limit: 10,
+  message: 'That’s a lot of tries. Wait a few minutes, then check the code and try again.',
+});
+
 // Redeeming a pairing code: the endpoint a guessed code would be tried against.
 export const pairLimiter = limiter({
   windowMs: 5 * MIN,

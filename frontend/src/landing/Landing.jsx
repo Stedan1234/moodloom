@@ -201,6 +201,7 @@ const ASKS = [
   ['Isn’t this Pinterest?', 'Pinterest is for finding. This is for deciding. Your pictures sit beside the client’s PDF, the brief and your notes, and nobody else’s pins or ads get in.'],
   ['How does my work get into Figma?', 'Copy a page of the guide and paste it, or download every page as one file and drag it in. The words stay words and the shapes stay shapes, so you can edit them. There’s no live link between the two yet: change something here and you’d send it again.'],
   ['I’m not a designer. Is this for me?', 'Yes. If you’re starting a business or launching something, it’s a way to work out how it should look and sound before you spend money on it. The guide asks plain questions and you can fill it a bit at a time.'],
+  ['Can I use it for my personal brand?', 'Yes. The project is you. Save the people, posts, colours and photos that feel like where you want to go, and write why for each. You end up with a guide to how you look and sound, so your posts, your bio and your flyers all feel like the same person. It won’t post for you.'],
   ['Does it replace hiring a designer?', 'No. It gets you to the conversation sooner. You can make a decent guide for something small by yourself. When you do hire someone, the guide is a brief they can work from.'],
   ['How do I get things in?', 'Paste a link or a screenshot, drop in files, take a photo with your phone, or press the button in the browser extension.'],
   ['Can my client see it?', 'If you send them a link. You choose what’s on it, they don’t need an account, and you can turn it off. They can mark pictures “More like this” or “Not this”.'],
@@ -296,7 +297,7 @@ export default function Landing({ onSession, next, inside = false }) {
         <section className="l-word">
           <h2>Starting something? You don’t have to be a designer.</h2>
           <div>
-            <p>A bakery, an app, a market stall. You know what you like, you may not know how to say it. Collect what feels right, say why in your own words, and Moodloom helps you turn it into colours, type and a voice.</p>
+            <p>A bakery, an app, an event, your own name. You know what you like, you may not know how to say it. Collect what feels right, say why in your own words, and Moodloom helps you turn it into colours, type and a voice.</p>
             <p>If you can pay for a designer later, send them the link. They get your taste, your brief and your reasons on day one, so nobody’s guessing and less of your money goes on finding out what you meant.</p>
           </div>
         </section>

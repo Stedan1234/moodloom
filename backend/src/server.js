@@ -2,6 +2,8 @@ import { config } from './config.js';
 import { createApp } from './app.js';
 import { pool } from './db/pool.js';
 import { queueBacklog } from './services/items.js';
+import { startBackups } from './services/backup.js';
+import { syncOwners } from './services/promos.js';
 import { embedderStatus } from './services/ai/embedders/index.js';
 
 const app = createApp();
@@ -14,6 +16,9 @@ const server = app.listen(config.port, () => {
   );
   if (config.frontendDist) console.log(`  Serving the web app from ${config.frontendDist}`);
   if (config.rateLimitDisabled) console.warn('  WARNING: rate limiting is disabled (RATE_LIMIT_DISABLED). Never run a public server like this.');
+
+  syncOwners().catch((err) => console.error('Could not set the owner accounts:', err.message));
+  startBackups();
 
   queueBacklog()
     .then((n) => n > 0 && console.log(`  Analysing ${n} reference(s) in the background.`))

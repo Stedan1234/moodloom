@@ -222,6 +222,13 @@ export const api = {
   verifyEmail: (token) => request('/auth/verify-email', { method: 'POST', body: { token }, auth: false }),
   resendVerification: () => post('/auth/resend-verification'),
   deleteAccount: (password) => del('/account', { password, confirm: 'DELETE' }),
+  usePromo: (code) => post('/account/promo', { code }),
+  owner: () => get('/owner'),
+  ownerGrant: (email, months) => post('/owner/grants', { email, months }),
+  ownerEndGrant: (id) => request(`/owner/grants/${id}`, { method: 'DELETE' }),
+  ownerAddCode: (body) => post('/owner/codes', body),
+  ownerSetCode: (id, active) => patch(`/owner/codes/${id}`, { active }),
+  ownerBackup: () => post('/owner/backup'),
   exportAccount: () => download('/account/export', 'moodloom-export.zip'),
   pairingCode: () => post('/auth/pairing-code'),
 

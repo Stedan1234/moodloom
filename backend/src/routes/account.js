@@ -3,11 +3,12 @@ import bcrypt from 'bcryptjs';
 import { pool, withTransaction } from '../db/pool.js';
 import { config } from '../config.js';
 import { requireAuth, sendSession, clearSession } from '../middleware/auth.js';
-import { authLimiter } from '../middleware/rateLimit.js';
+import { authLimiter, promoLimiter } from '../middleware/rateLimit.js';
 import { HttpError } from '../lib/errors.js';
 import { parse, z, newPasswordSchema, text } from '../lib/validate.js';
 import * as storage from '../lib/storage.js';
-import { getUsage, limitsFor } from '../services/plans.js';
+import { getUsage, limitsFor, planOf } from '../services/plans.js';
+import { redeem } from '../services/promos.js';
 import { streamAccountExport } from '../services/exporter.js';
 import { embedderStatus } from '../services/ai/embedders/index.js';
 
@@ -17,14 +18,16 @@ accountRouter.use(requireAuth);
 // GET /account — who is signed in, their plan, and what they have used.
 accountRouter.get('/', async (req, res) => {
   const usage = await getUsage(req.userId);
-  const limits = limitsFor(req.user.plan);
+  const limits = limitsFor(planOf(req.user));
   res.json({
     email: req.user.email,
     displayName: req.user.display_name,
     claimed: Boolean(req.user.email),
     emailVerified: Boolean(req.user.email_verified_at),
-    plan: req.user.plan,
+    plan: planOf(req.user),
     planLabel: limits.label,
+    promoUntil: planOf(req.user) === 'promo' ? req.user.promo_until : null,
+    isOwner: req.user.is_owner,
     limitsEnforced: config.plans.enforce,
     limits,
     usage,
@@ -83,6 +86,14 @@ accountRouter.post('/logout-all', async (req, res) => {
   sendSession(req, res, updated.rows[0]);
 });
 
+// POST /account/promo — use a promo code.
+accountRouter.post('/promo', promoLimiter, async (req, res) => {
+  const { code } = parse(z.object({ code: text(40).min(1, 'Type the code first.') }), req.body);
+  if (!req.user.email) throw new HttpError(403, 'Save your account with an email first, so the free time stays with you.', 'ACCOUNT_REQUIRED');
+  if (planOf(req.user) === 'pro') throw new HttpError(400, 'You already have everything this code gives you.', 'NOT_NEEDED');
+  res.json({ promoUntil: await redeem(req.userId, code) });
+});
+
 // GET /account/export — everything the account owns, as one ZIP.
 accountRouter.get('/export', async (req, res) => {
   await streamAccountExport(req.userId, res);
@@ -98,7 +109,7 @@ accountRouter.delete('/', authLimiter, async (req, res) => {
   const keys = await withTransaction(async (client) => {
     const files = await client.query(
       `SELECT i.storage_key, i.thumb_key FROM board_items i JOIN projects p ON p.id = i.project_id
-       WHERE p.user_id = $1 AND i.storage_key IS NOT NULL`,
+       WHERE p.user_id = $1 AND (i.storage_key IS NOT NULL OR i.thumb_key IS NOT NULL)`,
       [req.userId]
     );
     await client.query('DELETE FROM users WHERE id = $1', [req.userId]);

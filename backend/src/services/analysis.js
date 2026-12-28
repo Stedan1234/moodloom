@@ -115,6 +115,18 @@ export async function makeThumbnail(buffer, { maxWidth = 720, always = false } =
     .toBuffer();
 }
 
+// Our own copy of a linked page's picture: big enough for the viewer, small
+// enough to keep. Null for anything animated.
+export async function makePreviewCopy(buffer, { maxSide = 1400 } = {}) {
+  const meta = await sharp(buffer, SHARP_OPTIONS).metadata();
+  if ((meta.pages || 1) > 1) return null;
+  return sharp(buffer, SHARP_OPTIONS)
+    .rotate()
+    .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer();
+}
+
 // A bounded JPEG for sending to a vision model: enough to judge style,
 // small enough to keep the request cheap.
 export async function toModelImage(buffer, { maxSide = 768 } = {}) {

@@ -118,6 +118,22 @@ export const config = Object.freeze({
   // Tests run with no outside network; this makes every outbound fetch for a
   // user-supplied URL return "nothing found" at once instead of timing out.
   remoteFetchDisabled: isTest && bool(env.REMOTE_FETCH_DISABLED, false),
+  // The people who run this server: free of plan limits, and able to open
+  // /owner. Read from the environment so no address is ever in the code.
+  ownerEmails: list(env.OWNER_EMAILS).map((e) => e.toLowerCase()),
+  // Off-server copies of the database and files (services/backup.js), in any
+  // S3-compatible bucket. Off until all four are set.
+  backup:
+    env.BACKUP_ENDPOINT && env.BACKUP_BUCKET && env.BACKUP_ACCESS_KEY_ID && env.BACKUP_SECRET_ACCESS_KEY
+      ? {
+          endpoint: stripSlash(env.BACKUP_ENDPOINT),
+          bucket: env.BACKUP_BUCKET,
+          region: env.BACKUP_REGION || 'auto',
+          accessKeyId: env.BACKUP_ACCESS_KEY_ID,
+          secretAccessKey: env.BACKUP_SECRET_ACCESS_KEY,
+          pathStyle: bool(env.BACKUP_PATH_STYLE, false),
+        }
+      : null,
   smtp: {
     host: env.SMTP_HOST || null,
     port: int(env.SMTP_PORT, 587),

@@ -124,7 +124,7 @@ projectsRouter.patch('/:projectId', projectAccess('editor'), async (req, res) =>
 // the rows; the stored files have to be removed by hand.
 projectsRouter.delete('/:projectId', projectAccess('owner'), async (req, res) => {
   const files = await pool.query(
-    'SELECT storage_key, thumb_key FROM board_items WHERE project_id = $1 AND storage_key IS NOT NULL',
+    'SELECT storage_key, thumb_key FROM board_items WHERE project_id = $1 AND (storage_key IS NOT NULL OR thumb_key IS NOT NULL)',
     [req.project.id]
   );
   await pool.query('DELETE FROM projects WHERE id = $1', [req.project.id]);
