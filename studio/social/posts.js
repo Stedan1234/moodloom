@@ -64,7 +64,7 @@ const sets = {
     () => h('See what the board keeps saying.', 80, 90, 920, 'm') + app(at('directionP', 'words', 1.9), 80, 390, 920, 780, { z: 1.05, fx: 0.02, fy: 0.03 }),
     () => h('Turn it into a brand guide.', 80, 90, 920, 'm') + page(1, 150, 430, 860, 4) + page(16, 90, 560, 880, -1.5) + page(33, 60, 690, 900, 2),
     () => h('Send one link. Turn it off when you’re done.', 80, 90, 920, 'm') + app(at('shareP', 'copied', 0.7), 80, 390, 920, 780, { fy: 0.2 }),
-    last('It opens soon.', 'Made by a designer, for designers. Follow along to get in first. The café in these pictures is made up.'),
+    last('It opens soon.', 'For anybody making something. Follow along to get in first. The café in these pictures is made up.'),
   ] },
   // 5. The mark is a picture of how it works.
   'how-the-mark-works': { ground: 'wall', rope: 'weld', y: 1212, slides: [

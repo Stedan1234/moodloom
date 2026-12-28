@@ -557,7 +557,7 @@ export default function Board({ project, projectId, items, categories, canEdit, 
 
             {view === 'table' && items.length > 0 && (
               <Suspense fallback={<div className="flex-1 grid place-items-center"><Spinner label="Clearing the table" /></div>}>
-                <Table projectId={projectId} items={items} visible={ordered} categories={categories} threadOf={threadOf} canEdit={canEdit} setItems={setItems} onOpen={openItem} />
+                <Table projectId={projectId} items={items} visible={ordered} categories={categories} threadOf={threadOf} canEdit={canEdit} setItems={setItems} setCategories={setCategories} onOpen={openItem} />
               </Suspense>
             )}
             <div className={`flex-1 overflow-y-auto scroll-thin px-3 sm:px-5 pt-2 pb-10 wall-dots ${settled ? 'is-settled' : ''} ${view === 'table' && items.length > 0 ? 'hidden' : ''}`}>

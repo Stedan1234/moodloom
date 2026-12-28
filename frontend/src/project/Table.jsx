@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AlignVerticalJustifyStart, Columns2, EyeOff, Group, Maximize, Minus, Palette, Plus, Shapes, Spline, Undo2, X } from 'lucide-react'
+import { AlignVerticalJustifyStart, Columns2, EyeOff, Group, Maximize, Minus, Palette, Plus, Scissors, Shapes, Spline, Undo2, X } from 'lucide-react'
 import { api } from '../api'
 import { useToast } from '../ui'
 import { itemLabel } from '../lib/util'
@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const MIN_ZOOM = 0.12
 const MAX_ZOOM = 2.5
 
-const Card = memo(function Card({ item, spot, selected, dim, held, thread, canEdit, onKey }) {
+const Card = memo(function Card({ item, spot, selected, dim, held, wanted, thread, canEdit, onKey }) {
   const family = useFontFace(item)
   return (
     <div
@@ -21,7 +21,7 @@ const Card = memo(function Card({ item, spot, selected, dim, held, thread, canEd
       data-card={item.id}
       aria-pressed={selected}
       aria-label={`${itemLabel(item)}. Press Enter to open, Space to select${canEdit ? ', arrow keys to move' : ''}.`}
-      className={`t-card ${selected ? 'is-on' : ''} ${held ? 'is-held' : ''}`}
+      className={`t-card ${selected ? 'is-on' : ''} ${held ? 'is-held' : ''} ${wanted ? 'is-wanted' : ''}`}
       style={{ transform: `translate(${spot.x}px, ${spot.y}px)`, width: spot.w, zIndex: (spot.z || 0) + (held ? 100000 : 1), opacity: dim ? 0.16 : 1 }}
       onKeyDown={(e) => onKey(e, item.id)}
     >
@@ -34,7 +34,12 @@ const Card = memo(function Card({ item, spot, selected, dim, held, thread, canEd
         )}
         {thread && <span className="t-pin" style={{ background: thread }} aria-hidden="true" />}
       </div>
-      {selected && canEdit && <span className="t-size" data-size={item.id} aria-hidden="true" />}
+      {selected && canEdit && (
+        <>
+          <span className="t-size" data-size={item.id} title="Pull to resize" aria-hidden="true" />
+          <span className="t-knob" data-yarn={item.id} title="Pull this onto another reference to join them" aria-hidden="true" />
+        </>
+      )}
     </div>
   )
 })
@@ -67,12 +72,23 @@ function Yarn({ items, spots, categories, threadOf }) {
     })
     return <path key={c.id} d={d.join(' ')} stroke={threadOf.get(c.id)} />
   })
-  return <svg className="t-yarn" aria-hidden="true">{strands}</svg>
+  return (
+    <svg className="t-yarn" aria-hidden="true">
+      {strands}
+    </svg>
+  )
+}
+function Pulled({ pull }) {
+  return (
+    <svg className="t-yarn t-pulled" aria-hidden="true">
+      <path d={`M${pull.x0} ${pull.y0}Q${(pull.x0 + pull.x) / 2} ${Math.max(pull.y0, pull.y) + 60} ${pull.x} ${pull.y}`} stroke={pull.colour || 'var(--color-weld)'} />
+    </svg>
+  )
 }
 
 // Every reference loose on one big surface, to push around, group by eye and
 // hold next to each other. The arrangement is saved for everyone on the project.
-export default function Table({ projectId, items, visible, categories, threadOf, canEdit, setItems, onOpen }) {
+export default function Table({ projectId, items, visible, categories, threadOf, canEdit, setItems, setCategories, onOpen }) {
   const toast = useToast()
   const root = useRef(null)
   const layer = useRef(null)
@@ -84,6 +100,8 @@ export default function Table({ projectId, items, visible, categories, threadOf,
   const [held, setHeld] = useState(null)
   const [box, setBox] = useState(null)
   const [yarn, setYarn] = useState(true)
+  const [pull, setPull] = useState(null)
+  const [naming, setNaming] = useState(null)
   const [squint, setSquint] = useState(false)
   const [comparing, setComparing] = useState(null)
   const [glide, setGlide] = useState(false)
@@ -159,6 +177,67 @@ export default function Table({ projectId, items, visible, categories, threadOf,
       commit(fresh.map((s) => s.id))
     }
   }, [items, categories, put, commit])
+
+  // ── yarn: joining references puts them on the same thread ──
+  const file = async (moves) => {
+    // moves: Map of item id → thread id (or null for loose)
+    const before = new Map([...moves.keys()].map((id) => [id, byId.get(id)?.category_id ?? null]))
+    const apply = (to) => setItems((prev) => (prev || []).map((i) => (to.has(i.id) ? { ...i, category_id: to.get(i.id) } : i)))
+    const send = (to) => Promise.all([...to].map(([id, categoryId]) => api.updateItem(projectId, id, { categoryId })))
+    apply(moves)
+    try {
+      await send(moves)
+    } catch (err) {
+      apply(before)
+      toast(err.message, 'error')
+      return null
+    }
+    return () => {
+      apply(before)
+      send(before).catch((err) => toast(err.message, 'error'))
+    }
+  }
+  // The last one named decides the thread, so what you pull goes to where you let go.
+  const join = async (ids) => {
+    const list = ids.map((id) => byId.get(id)).filter(Boolean)
+    const target = [...list].reverse().find((i) => i.category_id)?.category_id
+    setYarn(true)
+    if (!target) {
+      try {
+        const names = new Set(categories.map((c) => c.name))
+        let n = 1
+        while (names.has(`Thread ${n}`)) n++
+        const made = await api.createCategory(projectId, `Thread ${n}`, ids)
+        setCategories((prev) => [...prev, made])
+        setItems((prev) => (prev || []).map((i) => (ids.includes(i.id) ? { ...i, category_id: made.id } : i)))
+        setNaming({ id: made.id, name: '' })
+      } catch (err) {
+        toast(err.message, 'error')
+      }
+      return
+    }
+    const name = categories.find((c) => c.id === target)?.name || 'that thread'
+    const moves = new Map(list.filter((i) => i.category_id !== target).map((i) => [i.id, target]))
+    if (!moves.size) return toast(`They’re already joined, on “${name}”.`)
+    const back = await file(moves)
+    if (back) toast(`Joined, on “${name}”.`, 'ok', { label: 'Undo', run: back })
+  }
+  const loosen = async (ids) => {
+    const back = await file(new Map(ids.map((id) => [id, null])))
+    if (back) toast(ids.length > 1 ? 'Cut loose. They’re still on the board.' : 'Cut loose. It’s still on the board.', 'ok', { label: 'Undo', run: back })
+  }
+  const saveName = async (e) => {
+    e.preventDefault()
+    const { id, name } = naming
+    setNaming(null)
+    if (!name.trim()) return
+    try {
+      const updated = await api.updateCategory(projectId, id, { name: name.trim() })
+      setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)))
+    } catch (err) {
+      toast(err.message, 'error')
+    }
+  }
 
   // ── the camera ──
   const paint = useCallback(() => {
@@ -236,15 +315,24 @@ export default function Table({ projectId, items, visible, categories, threadOf,
       gesture.current = { kind: 'pinch', span: Math.hypot(a[0] - b[0], a[1] - b[1]), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }
       setHeld(null)
       setBox(null)
+      setPull(null)
       return
     }
     const sizer = e.target.closest('[data-size]')
+    const knob = e.target.closest('[data-yarn]')
     const card = e.target.closest('[data-card]')
     if (e.button === 1 || space.current) gesture.current = { kind: 'pan', at }
-    else if (sizer) {
+    else if (knob) {
+      const id = Number(knob.dataset.yarn)
+      const s = spotsRef.current.get(id)
+      const colour = threadOf.get(byId.get(id)?.category_id)
+      const [x, y] = toTable(at)
+      gesture.current = { kind: 'yarn', id, at }
+      setPull({ x0: s.x + s.w, y0: s.y + heightOf(byId.get(id), s.w), x, y, colour, over: null })
+    } else if (sizer) {
       const id = Number(sizer.dataset.size)
       remember()
-      gesture.current = { kind: 'size', id, from: toTable(at)[0], w: spotsRef.current.get(id).w }
+      gesture.current = { kind: 'size', id, from: toTable(at)[0], w: spotsRef.current.get(id).w, right: spotsRef.current.get(id).x + spotsRef.current.get(id).w }
     } else if (card) {
       const id = Number(card.dataset.card)
       const was = on.has(id)
@@ -295,7 +383,15 @@ export default function Table({ projectId, items, visible, categories, threadOf,
       g.last = at[0]
       root.current.style.setProperty('--lean', `${g.lean}deg`)
     } else if (g.kind === 'size') {
-      put([{ id: g.id, w: clamp(g.w + toTable(at)[0] - g.from, 90, 1400) }])
+      const w = clamp(g.w - toTable(at)[0] + g.from, 90, 1400)
+      put([{ id: g.id, w, x: g.right - w }])
+    } else if (g.kind === 'yarn') {
+      const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-card]')
+      const id = root.current.contains(under) ? Number(under.dataset.card) : null
+      g.over = id && id !== g.id && shown.has(id) ? id : null
+      if (Math.hypot(at[0] - g.at[0], at[1] - g.at[1]) > 5) g.moved = true
+      const [x, y] = toTable(at)
+      setPull((prev) => prev && { ...prev, x, y, over: g.over })
     } else if (g.kind === 'box') {
       const [x, y] = toTable(at)
       const b = { x: Math.min(x, g.start[0]), y: Math.min(y, g.start[1]), w: Math.abs(x - g.start[0]), h: Math.abs(y - g.start[1]) }
@@ -314,9 +410,14 @@ export default function Table({ projectId, items, visible, categories, threadOf,
     gesture.current = null
     setHeld(null)
     setBox(null)
+    setPull(null)
     root.current.style.setProperty('--lean', '0deg')
     if (!g || e.type === 'pointercancel') return
     if (g.kind === 'move') commit(g.ids)
+    if (g.kind === 'yarn') {
+      if (g.over) join([g.id, g.over])
+      else if (!g.moved) toast('Pull the yellow dot onto another reference to join them.')
+    }
     if (g.kind === 'size') commit([g.id])
     if (g.kind === 'press') {
       if (g.add && g.was) setOn(new Set([...on].filter((id) => id !== g.id)))
@@ -402,16 +503,24 @@ export default function Table({ projectId, items, visible, categories, threadOf,
       <div ref={layer} className="t-layer" style={{ filter: squint ? 'blur(14px)' : undefined }}>
         {yarn && <Yarn items={items.filter((i) => shown.has(i.id))} spots={spots} categories={categories} threadOf={threadOf} />}
         {items.map((item) => spots.has(item.id) && (
-          <Card key={item.id} item={item} spot={spots.get(item.id)} selected={on.has(item.id)} held={Boolean(held?.has(item.id))} dim={!shown.has(item.id)} thread={threadOf.get(item.category_id)} canEdit={canEdit} onKey={onKey} />
+          <Card key={item.id} item={item} spot={spots.get(item.id)} selected={on.has(item.id)} held={Boolean(held?.has(item.id))} wanted={pull?.over === item.id} dim={!shown.has(item.id)} thread={threadOf.get(item.category_id)} canEdit={canEdit} onKey={onKey} />
         ))}
+        {pull && <Pulled pull={pull} />}
         {box && <div className="t-box" style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }} />}
       </div>
 
       <div data-chrome className="t-bar">
-        {picked.length > 0 ? (
+        {naming ? (
+          <form key="naming" onSubmit={saveName} className="sheet !rounded-full p-1 flex items-center anim-rise max-w-full">
+            <label htmlFor="thread-name" className="text-sm text-mute pl-3 pr-2 whitespace-nowrap">Joined. What’s the thread called?</label>
+            <input id="thread-name" autoFocus maxLength={60} value={naming.name} onChange={(e) => setNaming({ ...naming, name: e.target.value })} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} placeholder="Warm colours" className="h-9 px-3 rounded-full bg-wall text-sm min-w-0 w-40" />
+            <button className={`${tool} !bg-weld ml-1`}>Save</button>
+          </form>
+        ) : picked.length > 0 ? (
           <div key="picked" className="sheet !rounded-full p-1 flex items-center anim-rise overflow-x-auto max-w-full" style={{ scrollbarWidth: 'none' }}>
             <span className="text-sm text-mute px-3 whitespace-nowrap">{picked.length} picked</span>
             {picked.length === 1 && <button className={tool} onClick={() => onOpen(picked[0].id)}>Open</button>}
+            {picked.length === 1 && canEdit && items.length > 1 && <span className="text-sm text-mute px-2 whitespace-nowrap hidden sm:inline">Pull the yellow dot onto another one to join them</span>}
             {picked.length > 1 && (
               <button className={`${tool} !bg-weld`} onClick={() => setComparing(picked.slice(0, 6))} title={picked.length > 6 ? 'Compares the first six' : undefined}>
                 <Columns2 size={15} /> Side by side
@@ -419,10 +528,12 @@ export default function Table({ projectId, items, visible, categories, threadOf,
             )}
             {picked.length > 1 && canEdit && (
               <>
+                <button className={tool} onClick={() => join(picked.map((i) => i.id))} title="Put them on the same thread"><Spline size={15} /> Join</button>
                 <button className={tool} onClick={() => relay(lineUp(picked, spotsRef.current))}><AlignVerticalJustifyStart size={15} /> Line up</button>
                 <button className={tool} onClick={() => relay(gather(picked, spotsRef.current))}><Group size={15} /> Gather</button>
               </>
             )}
+            {canEdit && picked.some((i) => i.category_id) && <button className={tool} onClick={() => loosen(picked.filter((i) => i.category_id).map((i) => i.id))} title="Take it off its thread"><Scissors size={15} /> Cut loose</button>}
             <button className={tool} onClick={() => setOn(new Set())} aria-label="Let go of the selection"><X size={15} /></button>
           </div>
         ) : (

@@ -279,7 +279,7 @@ const intro = {
     const cup = el(G.inner, 'panel'), real = full(k, cup, PAGE(33), T('brand') - 0.05, 99, V ? [0.76, 0.3, 1.12] : [0.72, 0.6, 1.85], V ? [0.76, 0.4, 1.2] : [0.72, 0.6, 1.95]), dim = veil(k, cup);
     if (!V) el(cup, '', { inset: 0, background: 'linear-gradient(90deg, #0b1512 26%, #0b151200 47%)' });
     // the person
-    const Y = pull(stage, 'var(--weld)', 'spruce', s0), who = el(Y.inner, 'slip', { font: `650 ${V ? 40 : 36}px/1.2 Inst` }, 'Stedan Ampofo. Designer, Accra.'), tw = V ? 940 : 1000, many = strip(k, Y.inner, tw, 84), one = el(Y.inner, '', { width: '430px', height: '84px', background: 'var(--spruce)', color: 'var(--paper)', borderRadius: '18px 18px 0 0', font: '650 38px/84px Inst', textAlign: 'center' }, 'One wall');
+    const Y = pull(stage, 'var(--weld)', 'spruce', s0), who = el(Y.inner, 'slip', { font: `650 ${V ? 40 : 36}px/1.2 Inst` }, 'Stedan Ampofo. Product engineer, Accra.'), tw = V ? 940 : 1000, many = strip(k, Y.inner, tw, 84), one = el(Y.inner, '', { width: '430px', height: '84px', background: 'var(--spruce)', color: 'var(--paper)', borderRadius: '18px 18px 0 0', font: '650 38px/84px Inst', textAlign: 'center' }, 'One wall');
     const rule = el(Y.inner, '', { width: tw + 'px', height: '10px', background: 'var(--ink)', borderRadius: '5px' }), tx = V ? 70 : 80, ty = V ? 660 : 720;
     const Z = pull(stage, 'var(--wall)', 'weld', z0), end = ending(k, Z.inner, z0 + 0.1, { line: 'One wall for everything you saved, and why.' });
     const cap = (p, from, to, tone = 'ink') => captions(p, words, { ...at.say, lead: LEAD, from, to, tone });

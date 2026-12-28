@@ -312,7 +312,7 @@ export default function Landing({ onSession, next, inside = false }) {
           <div>
             <p>I save everything. Pinterest, YouTube, Instagram, another tab, and another tab. Then I’d sit down to design and my ideas were spread across all of them. It got so messy, I didn’t even want to open the laptop.</p>
             <p>So I built the place I needed. One wall for each project, with the reason next to every picture. If you’ve got too many tabs open right now, it’s for you too.</p>
-            <p className="l-by">Stedan Ampofo, designer, Accra</p>
+            <p className="l-by">Stedan Ampofo, product engineer, Accra</p>
           </div>
         </section>
         <Asks />

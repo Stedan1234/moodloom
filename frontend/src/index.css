@@ -220,9 +220,14 @@ textarea.field { resize: vertical; min-height: 5.2rem; line-height: 1.5; }
 .t-card.is-held .t-paper { transform: scale(1.035) rotate(var(--lean)); box-shadow: 0 30px 50px rgb(22 32 29 / 0.28); transition-duration: .12s; }
 .t-card.is-on .t-paper, .t-card:focus-visible .t-paper { outline: calc(2.5px / var(--k)) solid var(--color-spruce); outline-offset: calc(3px / var(--k)); }
 .t-pin { position: absolute; left: 50%; top: -5px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; box-shadow: inset -2px -2px 3px rgb(0 0 0 / 0.25), 0 2px 3px rgb(22 32 29 / 0.35); }
-.t-size { position: absolute; right: calc(-11px / var(--k)); bottom: calc(-11px / var(--k)); width: calc(18px / var(--k)); height: calc(18px / var(--k)); border-radius: 50%; background: var(--color-weld); border: calc(2.5px / var(--k)) solid var(--color-spruce); cursor: nwse-resize; }
+.t-size { position: absolute; left: calc(-9px / var(--k)); bottom: calc(-9px / var(--k)); width: calc(13px / var(--k)); height: calc(13px / var(--k)); border-radius: calc(3px / var(--k)); background: var(--color-paper); border: calc(2.5px / var(--k)) solid var(--color-spruce); cursor: nesw-resize; }
+.t-knob { position: absolute; right: calc(-13px / var(--k)); bottom: calc(-13px / var(--k)); width: calc(22px / var(--k)); height: calc(22px / var(--k)); border-radius: 50%; background: var(--color-weld); border: calc(2.5px / var(--k)) solid var(--color-spruce); cursor: crosshair; transition: scale .2s; }
+.t-knob:hover { scale: 1.25; }
+.t-size::after, .t-knob::after { content: ''; position: absolute; inset: calc(-11px / var(--k)); }
+.t-card.is-wanted .t-paper { outline: calc(4px / var(--k)) solid var(--color-weld); outline-offset: calc(3px / var(--k)); transform: scale(1.03); }
 .t-yarn { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 0; }
 .t-yarn path { fill: none; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 3px 2px rgb(22 32 29 / 0.25)); }
+.t-yarn.t-pulled { z-index: 200000; }
 .t-box { position: absolute; left: 0; top: 0; border: calc(2px / var(--k)) dashed var(--color-spruce); background: rgb(240 185 11 / 0.12); border-radius: 4px; z-index: 200001; }
 .t-bar { position: absolute; left: 12px; right: 12px; bottom: 14px; display: flex; justify-content: center; pointer-events: none; }
 .t-bar > * { pointer-events: auto; box-shadow: var(--shadow-lift); }
