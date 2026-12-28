@@ -69,7 +69,17 @@ These steps come from Railway's documentation. They haven't been run on a Railwa
 8. Before you share the address: add `SMTP_*` and `MAIL_FROM`, or nobody can reset a password. Add `ANTHROPIC_API_KEY` if you want AI on.
 9. For your own domain, add it under **Networking**, then set `APP_URL` and `PUBLIC_BASE_URL` to it.
 
-Why not Vercel, where the portfolio lives: it runs short functions and has no disk for uploads, so Moodloom would need rewriting. Why not Render's free plan: it goes to sleep after 15 quiet minutes and takes about a minute to come back.
+### Why not Vercel?
+
+Vercel is a good host, and the portfolio belongs there. Moodloom is a different kind of app: one server that stays running, with a database and a disk for people's files.
+
+- **Files.** Vercel runs short functions with no lasting disk, and a request can carry 4.5 MB by default. Moodloom takes much bigger uploads and keeps them on disk, so the upload code would need rewriting to use separate file storage.
+- **Database.** It would come from another company, with its own account and limits.
+- **Money.** Vercel's free plan is for personal, non-commercial use. Once Moodloom earns anything it needs Pro, which is $20 a month (December 2026).
+
+Putting only the web pages on Vercel and the server on Railway works, but it's two things to run and doesn't stop the server sleeping.
+
+Why not Render's free plan: it goes to sleep after 15 quiet minutes, takes about a minute to come back, and deletes its free database after 30 days (plus 14 to upgrade).
 
 ## With Render
 

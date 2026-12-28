@@ -429,7 +429,7 @@ const link = part(6, 'link', 14, 'cochineal', 'weld', [[4.1, 'rope'], [4.6, 'cli
 // with the app beside him. Wide only.
 const TL = 3.7;
 const tester = {
-  voice: 'tester', lead: TL, seconds: 167.6,
+  voice: 'tester', lead: TL, seconds: 168.2,
   sounds: (words) => {
     const T = timer(words, TL), at = [T('first'), T('and', 5), T('okay'), T('now'), T('then', 2), T('now', 1), T('okay', 1), T('next'), T("there's"), T('and', 14), T('so', 3), T("i've", 1), T("that's", 3)];
     return [[0.3, 'thud', 0.5], [2.1, 'pop'], ...at.map((t) => [t - 0.15, 'rope', 0.8]), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [T('pinterest') + i * 0.3, 'paper', 0.5]), [T('where', 1), 'pop'], [T('what', 6), 'pop'], [T('and', 17), 'pop']];

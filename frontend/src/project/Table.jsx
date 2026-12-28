@@ -512,7 +512,7 @@ export default function Table({ projectId, items, visible, categories, threadOf,
       <div data-chrome className="t-bar">
         {naming ? (
           <form key="naming" onSubmit={saveName} className="sheet !rounded-full p-1 flex items-center anim-rise max-w-full">
-            <label htmlFor="thread-name" className="text-sm text-mute pl-3 pr-2 whitespace-nowrap">Joined. What’s the thread called?</label>
+            <label htmlFor="thread-name" className="text-sm text-mute pl-3 pr-2 whitespace-nowrap"><span className="hidden sm:inline">Joined. </span>What’s it called?</label>
             <input id="thread-name" autoFocus maxLength={60} value={naming.name} onChange={(e) => setNaming({ ...naming, name: e.target.value })} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} placeholder="Warm colours" className="h-9 px-3 rounded-full bg-wall text-sm min-w-0 w-40" />
             <button className={`${tool} !bg-weld ml-1`}>Save</button>
           </form>
