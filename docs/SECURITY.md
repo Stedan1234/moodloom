@@ -28,7 +28,7 @@ What Moodloom protects, how, and what is knowingly left for later. Written to be
 
 ## Checked, and how
 
-- 84 automated API tests, including cross-account access, role enforcement, upload refusals, SSRF targets, cookie sessions, expiring file addresses, rate limits and every kind of answer from the AI provider.
+- 88 automated API tests, including cross-account access, role enforcement, upload refusals, SSRF targets, cookie sessions, expiring file addresses, rate limits and every kind of answer from the AI provider.
 - The production container run behind HTTPS with a fresh database, and the whole product used through it in a browser on desktop and phone sizes: no Content-Security-Policy violations.
 - `npm audit`: 0 known vulnerabilities in backend and frontend at the time of writing; CI fails on high-severity findings.
 

@@ -141,3 +141,35 @@ test('workspace notes, canvas and brand kit save and load', async () => {
   assert.equal(saved.body.data.surprise, undefined, 'unknown fields are not stored');
   assert.equal((await api('PUT', `${p}/brand`, { token, body: { data: { colors: [{ hex: 'red' }] } } })).status, 400);
 });
+
+test('two people saving the same document: the second is told, not lost', async () => {
+  const token = await newUser();
+  const p = `/projects/${(await newProject(token)).id}`;
+  for (const [path, body, other] of [
+    ['workspace', { content: '<p>one</p>' }, { content: '<p>two</p>' }],
+    ['canvas', { scene: { elements: [{ id: 'a' }] } }, { scene: { elements: [{ id: 'b' }] } }],
+    ['brand', { data: { name: 'One' } }, { data: { name: 'Two' } }],
+  ]) {
+    const first = await api('PUT', `${p}/${path}`, { token, body: { ...body, base: null } });
+    assert.equal(first.status, 200, path);
+    // Both opened this version. One saves; the other, starting from the same one, is refused.
+    const base = first.body.updated_at;
+    await new Promise((r) => setTimeout(r, 5));
+    const second = await api('PUT', `${p}/${path}`, { token, body: { ...other, base } });
+    assert.equal(second.status, 200, path);
+    const late = await api('PUT', `${p}/${path}`, { token, body: { ...body, base } });
+    assert.equal(late.status, 409, path);
+    assert.equal(late.body.code, 'CHANGED_ELSEWHERE');
+    assert.equal((await api('PUT', `${p}/${path}`, { token, body: { ...body, base: null } })).status, 409, path);
+    assert.equal((await api('PUT', `${p}/${path}`, { token, body: { ...body, base: 'yesterday' } })).status, 400, path);
+    assert.equal((await api('PUT', `${p}/${path}`, { token, body: { ...body, base: second.body.updated_at } })).status, 200, path);
+  }
+});
+
+test('two people can fill in different parts of the brief', async () => {
+  const token = await newUser();
+  const p = `/projects/${(await newProject(token)).id}`;
+  await api('PATCH', p, { token, body: { brief: { client: 'Acme' } } });
+  await api('PATCH', p, { token, body: { brief: { goals: 'Be found' } } });
+  assert.deepEqual((await api('GET', p, { token })).body.brief, { client: 'Acme', goals: 'Be found' });
+});

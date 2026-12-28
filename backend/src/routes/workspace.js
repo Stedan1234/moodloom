@@ -3,6 +3,7 @@ import { pool } from '../db/pool.js';
 import { requireAuth } from '../middleware/auth.js';
 import { projectAccess, touchProject } from '../middleware/project.js';
 import { parse, z } from '../lib/validate.js';
+import { baseSchema, saveVersioned } from '../lib/versioned.js';
 
 // mergeParams: mounted at /projects/:projectId/workspace
 export const workspaceRouter = Router({ mergeParams: true });
@@ -21,16 +22,11 @@ workspaceRouter.get('/', projectAccess('viewer'), async (req, res) => {
 // rendered back through the editor's own schema (which drops scripts and
 // unknown markup), in the app and on shared pages alike.
 workspaceRouter.put('/', projectAccess('editor'), async (req, res) => {
-  const { content } = parse(
-    z.object({ content: z.string({ error: 'content (string) is required' }).max(MAX_NOTES_CHARS, 'These notes are too long to save') }),
+  const { content, base } = parse(
+    z.object({ content: z.string({ error: 'content (string) is required' }).max(MAX_NOTES_CHARS, 'These notes are too long to save'), base: baseSchema }),
     req.body
   );
-  const result = await pool.query(
-    `INSERT INTO workspace_notes (project_id, content, updated_at) VALUES ($1, $2, now())
-     ON CONFLICT (project_id) DO UPDATE SET content = $2, updated_at = now()
-     RETURNING content, updated_at`,
-    [req.project.id, content]
-  );
+  const saved = await saveVersioned('workspace_notes', req.project.id, content, base);
   await touchProject(req.project.id);
-  res.json(result.rows[0]);
+  res.json(saved);
 });

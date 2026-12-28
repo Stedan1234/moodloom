@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { projectAccess, touchProject } from '../middleware/project.js';
 import { aiLimiter } from '../middleware/rateLimit.js';
 import { parse, z, text, hexColor } from '../lib/validate.js';
+import { baseSchema, saveVersioned } from '../lib/versioned.js';
 import { assertCanRunDirection, recordUsage } from '../services/plans.js';
 import { assertAiAllowed } from '../services/ai/direction.js';
 import { draftFromProject, writeBrandDraft } from '../services/ai/brandDraft.js';
@@ -125,12 +126,7 @@ brandKitRouter.get('/', projectAccess('viewer'), async (req, res) => {
 
 brandKitRouter.put('/', projectAccess('editor'), async (req, res) => {
   const data = parse(brandKitSchema, req.body?.data);
-  const result = await pool.query(
-    `INSERT INTO brand_kits (project_id, data, updated_at) VALUES ($1, $2, now())
-     ON CONFLICT (project_id) DO UPDATE SET data = $2, updated_at = now()
-     RETURNING data, updated_at`,
-    [req.project.id, JSON.stringify(data)]
-  );
+  const saved = await saveVersioned('brand_kits', req.project.id, JSON.stringify(data), parse(z.object({ base: baseSchema }), { base: req.body.base }).base);
   await touchProject(req.project.id);
-  res.json(result.rows[0]);
+  res.json(saved);
 });

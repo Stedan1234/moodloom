@@ -86,7 +86,8 @@ def put(x, at, gain, pan=0.0):
 
 # The bed: slow, sparse, a pattern of eight over four chords.
 voice = sys.argv[3] != '-'
-if voice:
+# Off unless asked for: most people add a track in the app they post from.
+if voice and os.environ.get('STRINGS'):
     beat = 60 / 92 / 2; chords = [[0, 2, 4, 3], [0, 1, 4, 5], [1, 3, 5, 6], [0, 2, 3, 5]]; t = 0.0; i = 0
     end = info['seconds'] - 1.2
     while t < end:
@@ -97,6 +98,7 @@ if voice:
         t += beat; i += 1
 for s in info['sounds']:
     at, kind = s[0], s[1]; pan = float(rng.uniform(-.3, .3))
+    if kind in ('pluck', 'chord') and voice and not os.environ.get('STRINGS'): continue
     if kind == 'pluck': put(pluck(SCALE[s[2]], 3), at, LEVEL['pluck'], pan * .5)
     elif kind == 'chord':
         for k, d in ((0, 0), (1, .03), (2, .06), (4, .1)): put(pluck(SCALE[k], 4.5), at + d, LEVEL['chord'] * .6, (k - 2) * .15)

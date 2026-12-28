@@ -65,15 +65,13 @@
 .l-end h2 { max-width: 13em; font-size: clamp(2.5rem, 6.4vw, 5.8rem); position: relative; }
 .l-end p { color: rgb(252 252 250 / 0.75); }
 .l-link { text-decoration: underline; text-underline-offset: 0.25em; text-decoration-color: var(--color-weld); text-decoration-thickness: 2px; }
-.l-mark { width: clamp(7rem, 17vw, 15rem); margin-left: -0.06em; }
-@media (prefers-reduced-motion: reduce) { .l-warp { display: none; } }
+.l-mark { width: clamp(7rem, 17vw, 15rem); margin-left: -0.06em; overflow: visible; }
 @media (prefers-reduced-motion: no-preference) {
   .l-mark .l-warp path, .l-mark .l-weft { stroke-dasharray: 1.2; stroke-dashoffset: 1.2; }
   .l-mark .l-over { opacity: 0; }
   .l-mark.is-on .l-warp path { transition: stroke-dashoffset 0.8s cubic-bezier(0.6, 0, 0.2, 1); stroke-dashoffset: 0; }
   .l-mark.is-on .l-warp path:nth-child(2) { transition-delay: 0.12s; } .l-mark.is-on .l-warp path:nth-child(3) { transition-delay: 0.24s; }
   .l-mark.is-on .l-weft { transition: stroke-dashoffset 1.3s 0.8s cubic-bezier(0.5, 0, 0.2, 1); stroke-dashoffset: 0; }
-  .l-mark.is-on .l-warp { opacity: 0; transition: opacity 0.15s 1.75s; }
   .l-mark.is-on .l-over { opacity: 1; transition: opacity 0.15s 1.7s; }
 }
 .l-foot { background: var(--color-spruce); color: rgb(252 252 250 / 0.75); padding: 1.2rem clamp(1.1rem, 4vw, 3.4rem) 5.4rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; font-size: 0.92rem; }

@@ -1,6 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Eye, PencilLine, Pipette, Plus, Trash2, WandSparkles, X } from 'lucide-react'
 import { api } from '../api'
+import { mergeKeys } from '../lib/merge'
+import { useElsewhere } from '../lib/elsewhere'
 import { navigate } from '../router'
 import { ErrorNote, Modal, Spinner, useToast } from '../ui'
 import { itemLabel } from '../lib/util'
@@ -274,6 +276,8 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
   const [drafting, setDrafting] = useState(false)
   const timer = useRef(null)
   const latest = useRef(null)
+  const synced = useRef({})
+  const waiting = useRef(false)
   const preview = useRef(null)
   const itemCount = useRef(items.length)
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items])
@@ -288,6 +292,7 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
       .then((res) => {
         if (!live) return
         latest.current = res.data || {}
+        synced.current = latest.current
         setKit(latest.current)
         if (canEdit && itemCount.current > 0 && isKitEmpty(res.data)) setDrafting(true)
       })
@@ -301,15 +306,36 @@ export default function BrandKit({ project, projectId, items, canEdit }) {
   const flush = useRef(() => {})
   useEffect(() => () => flush.current(), [])
 
+  async function takeTheirs() {
+    const theirs = (await api.brand(projectId)).data || {}
+    const both = mergeKeys(synced.current, latest.current, theirs)
+    synced.current = theirs
+    latest.current = both
+    setKit(both)
+  }
+  useElsewhere(projectId, 'brand', () => latest.current && !waiting.current && !document.activeElement?.closest('input, textarea'), takeTheirs)
+
   function save(next) {
     latest.current = next
+    waiting.current = true
     setKit(next)
     setStatus('saving')
     clearTimeout(timer.current)
     const send = async () => {
       flush.current = () => {}
       try {
-        await api.saveBrand(projectId, clean(next))
+        const put = async () => {
+          const sent = latest.current
+          await api.saveBrand(projectId, clean(sent))
+          synced.current = sent
+          waiting.current = latest.current !== sent
+        }
+        await put().catch(async (err) => {
+          if (err.code !== 'CHANGED_ELSEWHERE') throw err
+          await takeTheirs()
+          await put()
+          toast('Someone else changed the guide too. Both sets of changes are in.')
+        })
         setStatus('saved')
         setError(null)
       } catch (err) {

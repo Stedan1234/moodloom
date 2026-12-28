@@ -107,3 +107,7 @@ Threads: `GET/POST /projects/:id/categories`, `PATCH/DELETE /projects/:id/catego
 ## Other
 
 `GET /api/health` → `{ ok: true }` when the database answers. Uploaded files are served from `/uploads/<key>?e=<expiry>&s=<signature>`. Don't store these addresses: they expire. Ask for the reference again to get a new one.
+
+## Saving notes, the sketch and the guide
+
+`PUT …/workspace`, `…/canvas` and `…/brand` each take an optional `base`: the `updated_at` you last read, or `null` if there was nothing. If someone else has saved since, the answer is `409 CHANGED_ELSEWHERE` and nothing is overwritten: read it again, put the two together, and save. Without `base` the save always goes through. `PATCH /projects/:id` changes only the brief fields you send.

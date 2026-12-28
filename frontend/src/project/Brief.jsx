@@ -23,29 +23,41 @@ const FIELDS = [
 // The written brief. It sits one tab from the board on purpose: references
 // only mean something against what was actually asked for. It is also what
 // a direction note is checked against.
-export default function Brief({ project, projectId, canEdit, changeProject }) {
+export default function Brief({ project, projectId, canEdit, changeProject, onSaved }) {
   const [brief, setBrief] = useState(project.brief || {})
   const [status, setStatus] = useState('idle')
   const [keyword, setKeyword] = useState('')
   const timer = useRef(null)
   const latest = useRef(brief)
-
-  useEffect(() => () => clearTimeout(timer.current), [])
+  // Only the fields touched here are sent, so someone else can fill in the others.
+  const waiting = useRef({})
+  const send = useRef(null)
+  useEffect(() => {
+    send.current = async () => {
+      clearTimeout(timer.current)
+      const batch = waiting.current
+      if (!Object.keys(batch).length) return
+      waiting.current = {}
+      try {
+        onSaved(await api.updateProject(projectId, { brief: batch }))
+        setStatus('saved')
+      } catch {
+        waiting.current = { ...batch, ...waiting.current }
+        setStatus('error')
+      }
+    }
+  })
+  // Leaving the tab with an edit still waiting sends it straight away.
+  useEffect(() => () => send.current(), [])
 
   function update(changes) {
     const next = { ...latest.current, ...changes }
     latest.current = next
     setBrief(next)
     setStatus('saving')
+    waiting.current = { ...waiting.current, ...changes }
     clearTimeout(timer.current)
-    timer.current = setTimeout(async () => {
-      try {
-        await api.updateProject(projectId, { brief: next })
-        setStatus('saved')
-      } catch {
-        setStatus('error')
-      }
-    }, 700)
+    timer.current = setTimeout(() => send.current(), 700)
   }
 
   const keywords = brief.keywords || []

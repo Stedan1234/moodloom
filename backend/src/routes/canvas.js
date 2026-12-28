@@ -4,6 +4,8 @@ import { config } from '../config.js';
 import { requireAuth } from '../middleware/auth.js';
 import { projectAccess, touchProject } from '../middleware/project.js';
 import { HttpError } from '../lib/errors.js';
+import { parse, z } from '../lib/validate.js';
+import { baseSchema, saveVersioned } from '../lib/versioned.js';
 
 // The sketch canvas: one Excalidraw scene per project, stored as its JSON
 // text. The server treats it as an opaque document; it is only ever handed
@@ -44,12 +46,7 @@ canvasRouter.put('/', projectAccess('editor'), async (req, res) => {
   if (Buffer.byteLength(serialised) > config.limits.canvasBytes) {
     throw new HttpError(413, 'That sketch is too large to save. Remove a few large images from it.', 'FILE_TOO_LARGE');
   }
-  const result = await pool.query(
-    `INSERT INTO canvases (project_id, scene, updated_at) VALUES ($1, $2, now())
-     ON CONFLICT (project_id) DO UPDATE SET scene = $2, updated_at = now()
-     RETURNING updated_at`,
-    [req.project.id, serialised]
-  );
+  const saved = await saveVersioned('canvases', req.project.id, serialised, parse(z.object({ base: baseSchema }), { base: req.body.base }).base);
   await touchProject(req.project.id);
-  res.json({ ok: true, updated_at: result.rows[0].updated_at });
+  res.json({ ok: true, updated_at: saved.updated_at });
 });

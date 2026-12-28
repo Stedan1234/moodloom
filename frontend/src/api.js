@@ -113,6 +113,34 @@ const get = (path) => request(path)
 const post = (path, body) => request(path, { method: 'POST', body: body ?? {} })
 const patch = (path, body) => request(path, { method: 'PATCH', body })
 const put = (path, body) => request(path, { method: 'PUT', body })
+
+// Notes, sketch and guide: each is one document with a version. Reads and
+// saves of the same one wait their turn, so a save always starts from the
+// version the last one left. If someone else saved in between, the save fails
+// with CHANGED_ELSEWHERE; reading it again moves on to their version.
+const versions = new Map()
+const turns = new Map()
+function inTurn(path, work) {
+  const next = (turns.get(path) || Promise.resolve()).catch(() => {}).then(work)
+  turns.set(path, next)
+  return next
+}
+const readDoc = (path) => inTurn(path, async () => {
+  const doc = await get(path)
+  versions.set(path, doc.updated_at)
+  return doc
+})
+const saveDoc = (path, body) => inTurn(path, async () => {
+  const saved = await put(path, versions.has(path) ? { ...body, base: versions.get(path) } : body)
+  versions.set(path, saved.updated_at)
+  return saved
+})
+// Has someone else saved it since? Null if not. Doesn't move the version on:
+// only readDoc does, once the caller has nothing unsaved to lose.
+const changedDoc = async (path) => {
+  const doc = await get(path)
+  return doc.updated_at !== versions.get(path)
+}
 // Someone answering through a view link has no account. This random id is only
 // so their own answers are still marked when they come back.
 function visitorId() {
@@ -238,13 +266,14 @@ export const api = {
   deleteCategory: (pid, id) => del(`/projects/${pid}/categories/${id}`),
 
   // notes, sketch, brand kit
-  notes: (pid) => get(`/projects/${pid}/workspace`),
-  saveNotes: (pid, content) => put(`/projects/${pid}/workspace`, { content }),
-  sketch: (pid) => get(`/projects/${pid}/canvas`),
-  saveSketch: (pid, scene) => put(`/projects/${pid}/canvas`, { scene }),
-  brand: (pid) => get(`/projects/${pid}/brand`),
+  notes: (pid) => readDoc(`/projects/${pid}/workspace`),
+  changedElsewhere: (pid, doc) => changedDoc(`/projects/${pid}/${doc}`),
+  saveNotes: (pid, content) => saveDoc(`/projects/${pid}/workspace`, { content }),
+  sketch: (pid) => readDoc(`/projects/${pid}/canvas`),
+  saveSketch: (pid, scene) => saveDoc(`/projects/${pid}/canvas`, { scene }),
+  brand: (pid) => readDoc(`/projects/${pid}/brand`),
   draftBrand: (pid, ai) => post(`/projects/${pid}/brand/draft`, { ai: Boolean(ai) }),
-  saveBrand: (pid, data) => put(`/projects/${pid}/brand`, { data }),
+  saveBrand: (pid, data) => saveDoc(`/projects/${pid}/brand`, { data }),
 
   // direction
   aiStatus: (pid) => get(`/projects/${pid}/ai/status`),

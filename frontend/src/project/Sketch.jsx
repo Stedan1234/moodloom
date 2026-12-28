@@ -3,6 +3,8 @@ import { getStroke } from 'perfect-freehand'
 import { Circle, Eraser, Frame, Hand, Highlighter, ImagePlus, Minus, MousePointer2, MoveUpRight, PenLine, Pin, Plus, Redo2, Square, Trash2, Type, Undo2 } from 'lucide-react'
 import { api } from '../api'
 import { Modal, useToast } from '../ui'
+import { mergeById } from '../lib/merge'
+import { useElsewhere } from '../lib/elsewhere'
 import { itemLabel } from '../lib/util'
 
 // A sketch pad for thinking with a pen, next to the references. Deliberately
@@ -203,6 +205,7 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
   const pinch = useRef(null)
   const saveTimer = useRef(null)
   const dirty = useRef(false)
+  const synced = useRef([])
   const raf = useRef(0)
   const selected = useRef(null)
   // Undo keeps whole snapshots, so it restores deletions and moves, not only the last stroke.
@@ -297,6 +300,7 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
         if (!live) return
         elements.current = (data.scene?.elements || []).filter((el) => TYPES.includes(el?.type))
         lastSnapshot.current = elements.current
+        synced.current = elements.current
         setStatus('idle')
         bump((n) => n + 1)
         render()
@@ -340,19 +344,39 @@ export default function Sketch({ projectId, items, canEdit, loadItems }) {
     return () => ro.disconnect()
   }, [render])
 
+  const takeTheirs = useCallback(async () => {
+    const theirs = ((await api.sketch(projectId)).scene?.elements || []).filter((el) => TYPES.includes(el?.type))
+    elements.current = mergeById(synced.current, elements.current, theirs)
+    synced.current = theirs
+    lastSnapshot.current = elements.current
+    bump((n) => n + 1)
+    render()
+  }, [projectId, render])
+  useElsewhere(projectId, 'canvas', () => !dirty.current && !drawing.current && !moving.current, takeTheirs)
+
   const save = useCallback(async () => {
     if (!dirty.current) return
     dirty.current = false
     setStatus('saving')
+    const send = async () => {
+      const sent = elements.current
+      await api.saveSketch(projectId, { elements: sent, appState: { viewBackgroundColor: '#fcfcfa' }, files: {} })
+      synced.current = sent
+    }
     try {
-      await api.saveSketch(projectId, { elements: elements.current, appState: { viewBackgroundColor: '#fcfcfa' }, files: {} })
+      await send().catch(async (err) => {
+        if (err.code !== 'CHANGED_ELSEWHERE') throw err
+        // Someone else has been drawing too: put both drawings together.
+        await takeTheirs()
+        await send()
+      })
       setStatus(dirty.current ? 'saving' : 'saved')
     } catch (err) {
       dirty.current = true
       setStatus('error')
       if (err.status === 413) toast(err.message, 'error')
     }
-  }, [projectId, toast])
+  }, [projectId, toast, takeTheirs])
 
   const changed = useCallback(
     (fromHistory = false) => {

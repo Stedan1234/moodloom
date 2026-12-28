@@ -6,6 +6,7 @@ import Highlight from '@tiptap/extension-highlight'
 import Placeholder from '@tiptap/extension-placeholder'
 import { Bold, ChevronsLeft, Heading1, Heading2, Highlighter, Italic, List, ListOrdered, Minus, Redo2, Strikethrough, TextQuote, Underline, Undo2 } from 'lucide-react'
 import { api } from '../api'
+import { useElsewhere } from '../lib/elsewhere'
 import { THREADS } from '../lib/util'
 
 // Notes written before rich text existed are plain text. Anything that
@@ -114,6 +115,10 @@ export default function Notes({ projectId, canEdit, wide, onClose }) {
   const timer = useRef(null)
   const loaded = useRef(false)
   const pending = useRef(null)
+  // What someone else saved while this copy had unsaved writing in it. Nothing
+  // more is sent until the writer has chosen what to keep.
+  const [clash, setClash] = useState(null)
+  const theirs = useRef(null)
 
   const editor = useEditor({
     extensions: [...EXTENSIONS, Placeholder.configure({ placeholder: 'What is this project about? What did the client actually say? What are you noticing on the wall?' })],
@@ -126,7 +131,7 @@ export default function Notes({ projectId, canEdit, wide, onClose }) {
       clearTimeout(timer.current)
       const html = e.isEmpty ? '' : e.getHTML()
       pending.current = html
-      timer.current = setTimeout(() => save(html), 700)
+      if (theirs.current === null) timer.current = setTimeout(() => save(html), 700)
     },
   })
 
@@ -135,10 +140,32 @@ export default function Notes({ projectId, canEdit, wide, onClose }) {
       await api.saveNotes(projectId, html)
       if (pending.current === html) pending.current = null
       setStatus('saved')
-    } catch {
-      setStatus('error')
+    } catch (err) {
+      if (err.code !== 'CHANGED_ELSEWHERE') return setStatus('error')
+      try {
+        theirs.current = (await api.notes(projectId)).content
+        setClash(theirs.current)
+        setStatus('idle')
+      } catch {
+        setStatus('error')
+      }
     }
   }
+
+  const together = (mine) => `${toEditorContent(theirs.current)}<hr>${mine}`
+  function settle(both) {
+    editor.commands.setContent(both ? together(editor.getHTML()) : toEditorContent(theirs.current), { emitUpdate: false })
+    theirs.current = null
+    setClash(null)
+    pending.current = both ? editor.getHTML() : null
+    if (both) save(pending.current)
+    else setStatus('saved')
+  }
+
+  useElsewhere(projectId, 'workspace', () => loaded.current && pending.current === null && !editor?.isFocused, async () => {
+    const { content } = await api.notes(projectId)
+    if (pending.current === null) editor?.commands.setContent(toEditorContent(content), { emitUpdate: false })
+  })
 
   useEffect(() => {
     if (!editor) return
@@ -156,7 +183,7 @@ export default function Notes({ projectId, canEdit, wide, onClose }) {
       live = false
       // Leaving with an edit still waiting: send it now rather than lose it.
       clearTimeout(timer.current)
-      if (pending.current !== null) api.saveNotes(projectId, pending.current).catch(() => {})
+      if (pending.current !== null) api.saveNotes(projectId, theirs.current === null ? pending.current : together(pending.current)).catch(() => {})
     }
   }, [projectId, editor])
 
@@ -175,6 +202,15 @@ export default function Notes({ projectId, canEdit, wide, onClose }) {
           {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : status === 'error' ? 'Not saved. Check your connection; the next edit tries again.' : ''}
         </span>
       </div>
+      {clash !== null && (
+        <div role="alert" className="mx-4 mb-2 p-3 rounded-lg bg-weld/20 text-sm">
+          <p className="mb-2">Someone else changed these notes while you were writing.</p>
+          <div className="flex gap-2">
+            <button className="btn btn-primary" onClick={() => settle(true)}>Keep both</button>
+            <button className="btn btn-quiet" onClick={() => settle(false)}>Use theirs</button>
+          </div>
+        </div>
+      )}
       {editor && canEdit && <Toolbar editor={editor} />}
       <div className="flex-1 min-h-0 overflow-y-auto scroll-thin cursor-text" onClick={() => canEdit && !editor?.isFocused && editor?.chain().focus().run()}>
         <div className={`px-4 py-4 min-h-full ${wide ? 'max-w-[46rem] mx-auto text-[1.02rem]' : ''}`}>

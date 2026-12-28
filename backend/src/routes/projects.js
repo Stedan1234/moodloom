@@ -89,7 +89,8 @@ projectsRouter.get('/:projectId', projectAccess('viewer'), async (req, res) => {
 
 // PATCH /projects/:projectId — rename, edit the brief, move the stage, or
 // switch AI on/off. Editors can change the working fields; the name and the
-// AI consent switch are the owner's.
+// AI consent switch are the owner's. Only the brief fields that are sent
+// change, so two people can fill in different ones at once.
 projectsRouter.patch('/:projectId', projectAccess('editor'), async (req, res) => {
   const body = parse(
     z.object({
@@ -108,7 +109,7 @@ projectsRouter.patch('/:projectId', projectAccess('editor'), async (req, res) =>
   const result = await pool.query(
     `UPDATE projects SET
        name = COALESCE($1, name),
-       brief = COALESCE($2::jsonb, brief),
+       brief = COALESCE(brief, '{}'::jsonb) || COALESCE($2::jsonb, '{}'::jsonb),
        stage = COALESCE($3, stage),
        ai_enabled = COALESCE($4, ai_enabled),
        updated_at = now()

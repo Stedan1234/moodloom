@@ -226,7 +226,7 @@ export default function Project({ projectId, tab, openItemId }) {
             }
           >
             {tab === 'board' && <Board {...shared} openItemId={openItemId} />}
-            {tab === 'brief' && <Brief {...shared} />}
+            {tab === 'brief' && <Brief {...shared} onSaved={setProject} />}
             {tab === 'direction' && <Direction {...shared} />}
             {tab === 'sketch' && <Sketch {...shared} />}
             {tab === 'brand' && <BrandKit {...shared} />}
