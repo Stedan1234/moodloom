@@ -69,6 +69,13 @@ These steps come from Railway's documentation. They haven't been run on a Railwa
 8. Before you share the address: add `SMTP_*` and `MAIL_FROM`, or nobody can reset a password. Add `ANTHROPIC_API_KEY` if you want AI on.
 9. For your own domain, add it under **Networking**, then set `APP_URL` and `PUBLIC_BASE_URL` to it.
 
+### If the first deploy fails
+
+- **"No package.json", or it wants to "deploy the backend folder".** It's building `main`, which is older and has no `Dockerfile`. Set the branch to `v3` and leave the root directory empty. The backend folder alone would run without the web pages.
+- **"Pre-deploy command failed".** Clear the pre-deploy, build and start commands. The container prepares the database by itself each time it starts.
+- **It can't reach the database.** The `DATABASE_URL` in `backend/.env` says `localhost`, which means your own computer. Railway needs its own database (step 3) and `${{Postgres.DATABASE_URL}}`, typed exactly like that. `Postgres` is the name of the database box on the canvas; if yours has another name, use that.
+- **"must be an https:// URL".** Remove any `APP_URL`, `PUBLIC_BASE_URL` or `ALLOWED_ORIGINS` copied from `.env`, and generate the domain (step 5).
+
 ### Why not Vercel?
 
 Vercel is a good host, and the portfolio belongs there. Moodloom is a different kind of app: one server that stays running, with a database and a disk for people's files.
