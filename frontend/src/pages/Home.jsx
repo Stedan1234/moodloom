@@ -146,7 +146,7 @@ export default function Home() {
     <div className="min-h-screen">
       <ToTop />
       <header className="flex items-center justify-between gap-3 px-5 sm:px-10 py-4">
-        <Wordmark />
+        <a {...linkProps('/welcome')} className="no-underline text-ink" title="The front page"><Wordmark /></a>
         <div className="flex items-center gap-1.5">
           <button className="btn btn-plain" onClick={() => setSearching(true)}>
             <Search size={16} />
@@ -212,7 +212,7 @@ export default function Home() {
             <p className="text-mute mb-1">
               Give it the name you’d give the folder. It starts with four groupings you can rename, and everything you save for it lands on its own wall.
             </p>
-            <p className="text-mute">Type a name above and press Create. Or <a {...linkProps('/learn/start')}>watch it done first</a>, it takes half a minute.</p>
+            <p className="text-mute">Type a name above and press Create. Or <a {...linkProps('/learn/start')} className="underline">watch it done first</a>, it takes half a minute.</p>
           </div>
         )}
 
@@ -232,6 +232,7 @@ export default function Home() {
             </a>
           ))}
         </div>
+        <p className="mt-12 text-sm text-mute"><a {...linkProps('/welcome')} className="underline">See the front page</a></p>
       </main>
 
       {searching && <SearchPanel onClose={() => setSearching(false)} />}

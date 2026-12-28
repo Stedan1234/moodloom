@@ -239,7 +239,7 @@ function BigMark() {
   )
 }
 
-export default function Landing({ onSession, next }) {
+export default function Landing({ onSession, next, inside = false }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -256,8 +256,8 @@ export default function Landing({ onSession, next }) {
       setBusy(false)
     }
   }
-  const onward = next ? `?next=${encodeURIComponent(next)}` : ''
-  const startButton = <button className="btn btn-weld l-start" onClick={start} disabled={busy}>{busy ? 'Setting up…' : 'Start a board'}</button>
+  const onward = next && next !== '/' ? `?next=${encodeURIComponent(next)}` : ''
+  const startButton = inside ? <a {...linkProps('/')} className="btn btn-weld l-start">Go to your walls</a> : <button className="btn btn-weld l-start" onClick={start} disabled={busy}>{busy ? 'Setting up…' : 'Start a board'}</button>
 
   return (
     <div className="landing">
@@ -265,8 +265,14 @@ export default function Landing({ onSession, next }) {
         <Wordmark />
         <nav>
           <a {...linkProps('/learn')} className="btn btn-quiet l-how">How it works</a>
-          <a {...linkProps(`/login${onward}`)} className="btn btn-quiet">Log in</a>
-          <a {...linkProps(`/signup${onward}`)} className="btn btn-primary">Sign up</a>
+          {inside ? (
+            <a {...linkProps('/')} className="btn btn-primary">Your walls</a>
+          ) : (
+            <>
+              <a {...linkProps(`/login${onward}`)} className="btn btn-quiet">Log in</a>
+              <a {...linkProps(`/signup${onward}`)} className="btn btn-primary">Sign up</a>
+            </>
+          )}
         </nav>
       </header>
       <main>
@@ -277,7 +283,7 @@ export default function Landing({ onSession, next }) {
               <p>You know that picture you saved three weeks ago and can’t remember why? Moodloom keeps your references, and what you were thinking, on one wall. Then it helps you turn them into a brand guide.</p>
               <div className="l-act">
                 {startButton}
-                <span className="hint">Opens straight away, no account needed. <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a> to keep your work and open it anywhere.</span>
+                {!inside && <span className="hint">Opens straight away, no account needed. <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a> to keep your work and open it anywhere.</span>}
               </div>
               <ErrorNote>{error}</ErrorNote>
             </>
@@ -308,15 +314,21 @@ export default function Landing({ onSession, next }) {
             {startButton}
             <a {...linkProps('/learn')} className="l-link">Watch how it works</a>
           </div>
-          <p>Free to start. No card.</p>
+          {!inside && <p>Free to start. No card.</p>}
           <ErrorNote>{error}</ErrorNote>
         </section>
       </main>
       <footer className="l-foot">
         <span>Moodloom, made by <a href="https://www.stedan.site" target="_blank" rel="noopener" className="underline">Stedan</a>.</span>
         <span className="flex gap-5">
-          <a {...linkProps(`/login${onward}`)} className="underline">Log in</a>
-          <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a>
+          {inside ? (
+            <a {...linkProps('/')} className="underline">Your walls</a>
+          ) : (
+            <>
+              <a {...linkProps(`/login${onward}`)} className="underline">Log in</a>
+              <a {...linkProps(`/signup${onward}`)} className="underline">Sign up</a>
+            </>
+          )}
         </span>
       </footer>
       <ToTop />

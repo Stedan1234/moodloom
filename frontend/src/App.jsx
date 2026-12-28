@@ -41,6 +41,9 @@ function Screen({ path, query }) {
   if (match('/signup', path)) return <Enter key="signup" mode="signup" next={query.get('next')} onSession={refresh} />
   if (match('/login', path)) return <Enter key="login" mode="login" next={query.get('next')} onSession={refresh} />
 
+  // The front page stays reachable once you're signed in.
+  if (match('/welcome', path)) return <Landing key={sessionKey} onSession={refresh} next="/" inside={api.hasSession()} />
+
   if (!api.hasSession()) {
     // Deep links (a project, a share from the phone) land on the welcome
     // screen first; after starting or logging in they carry on to where
