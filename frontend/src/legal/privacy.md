@@ -86,7 +86,7 @@ We use one cookie. It keeps you logged in for up to 90 days, and Moodloom needs 
 - **Turn AI off** in any project you own.
 - **Ask us** what we hold about you, ask us to correct or delete it, or object to how we use it. Write to [contact email]. We’ll reply within 21 days.
 
-If you’re not happy with our answer, you can complain to Ghana’s [Data Protection Commission](https://dataprotection.org.gh), or to the data protection authority where you live.
+If you’re not happy with our answer, you can complain to Ghana’s [Data Protection Commission](https://dpc.gov.gh), or to the data protection authority where you live.
 
 ## Children
 
