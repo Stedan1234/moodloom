@@ -111,7 +111,7 @@ The container applies the schema on every start, then serves.
 ## After it's up
 
 - **Extension:** pair it using your domain as the Moodloom address. To publish it in the Chrome Web Store you'll need a developer account (one-off fee) and a privacy policy URL.
-- **Phone:** open the site, log in, "Add to Home Screen". Android then offers Moodloom in the share menu. An iPhone needs the shortcut under Account. It has the site’s address inside it, so after changing address, make a new shortcut and update `frontend/src/lib/iphone.js`.
+- **Phone:** open the site, log in, "Add to Home Screen". Android then offers Moodloom in the share menu. An iPhone or iPad needs the shortcut under Account. It has the site’s address inside it, so after changing address, make a new shortcut and update `frontend/src/lib/iphone.js`.
 - **Backups:** see below. A database without its files is half a backup, so this copies both.
 - **Owner page:** sign up on the site, set `OWNER_EMAILS` to that address and restart. That account has no limits, and `/owner` lets it give people free time, make promo codes and check the backups.
 - **Monitoring:** point an uptime check at `/api/health`.

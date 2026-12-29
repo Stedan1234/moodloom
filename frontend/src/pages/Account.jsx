@@ -159,16 +159,16 @@ export default function Account({ onSession }) {
           <Row title="Install it">
             <p className="flex gap-3">
               <Smartphone size={20} className="shrink-0 mt-0.5 text-mute" />
-              <span>On a computer, open Moodloom in Chrome or Edge and press the install icon at the right of the address bar: it gets its own window and icon. On a phone, open Moodloom in your browser, log in, and choose “Add to Home Screen” (on an iPhone it’s under Share in Safari). On Android, Moodloom then shows up in the share menu of other apps, so a link or image goes straight to a project. On any phone, the Upload button on a board opens the camera.</span>
+              <span>On a computer, open Moodloom in Chrome or Edge and press the install icon at the right of the address bar: it gets its own window and icon. On a phone or tablet, open Moodloom in your browser, log in, and choose “Add to Home Screen” (on an iPhone or iPad it’s under Share in Safari). On Android, Moodloom then shows up in the share menu of other apps, so a link or image goes straight to a project. On any phone or tablet, the Upload button on a board opens the camera.</span>
             </p>
           </Row>
 
-          <Row title="Save from your iPhone" hint="Set it up once. After that, a post on Instagram goes straight to a project.">
+          <Row title="Save from your iPhone or iPad" hint="It works the same way on both. Set it up once. After that, a post on Instagram goes straight to a project.">
             <div>
-              <a className="btn btn-plain" href={IPHONE_SHORTCUT} target="_blank" rel="noreferrer"><Smartphone size={16} /> Get the iPhone shortcut</a>
+              <a className="btn btn-plain" href={IPHONE_SHORTCUT} target="_blank" rel="noreferrer"><Smartphone size={16} /> Get the shortcut</a>
               <ol className="list-decimal pl-5 mt-4 space-y-2">
-                <li>Open this page on your iPhone, press the button, and add the shortcut.</li>
-                <li>Log in to Moodloom in the browser your iPhone opens links in.</li>
+                <li>Open this page on your iPhone or iPad, press the button, and add the shortcut.</li>
+                <li>Log in to Moodloom in the browser your iPhone or iPad opens links in.</li>
                 <li>In Instagram or any other app, press Share, then “Share to…” if you see it. Scroll down past the apps and choose <strong>Moodloom</strong>.</li>
               </ol>
               <p className="hint mt-3">To keep it near the top, press Edit Actions at the bottom of that list and add Moodloom to your favourites. The shortcut only passes the link on. It never sees your password.</p>
