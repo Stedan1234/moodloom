@@ -38,13 +38,25 @@ test('a project export is a ZIP with the references, notes and files in it', asy
   assert.match(res.headers.get('content-disposition'), /^attachment; filename="[^"/\\:]+\.zip"/);
   assert.equal(res.buffer.subarray(0, 2).toString(), 'PK');
   const names = res.buffer.toString('latin1');
-  for (const expected of ['README.txt', 'project.json', 'references.json', 'references.md', 'notes.html', 'sketch.excalidraw', 'files/swatch.png']) {
+  for (const expected of ['README.txt', 'project.json', 'references.json', 'references.md', 'open-me-first.html', 'notes.html', 'sketch.excalidraw', 'files/swatch.png']) {
     assert.ok(names.includes(expected), `archive should contain ${expected}`);
   }
   assert.ok(!names.includes('Export / me'), 'the folder name inside the archive has no path characters');
 
   const all = await api('GET', '/account/export', { token, raw: true });
   assert.equal(all.buffer.subarray(0, 2).toString(), 'PK');
+});
+
+test('an export with no notes has no blank notes page, but still opens to the board', async () => {
+  const token = await newUser();
+  const project = await newProject(token, 'Quiet');
+  const p = `/projects/${project.id}`;
+  for (const content of [null, '<p></p>', '<p>&nbsp;</p>\n']) {
+    if (content) await api('PUT', `${p}/workspace`, { token, body: { content } });
+    const names = (await api('GET', `${p}/export`, { token, raw: true })).buffer.toString('latin1');
+    assert.ok(!names.includes('Quiet/notes.html'), `no notes file for ${content}`);
+    assert.ok(names.includes('Quiet/open-me-first.html'));
+  }
 });
 
 test('deleting an account needs confirmation and the password, and removes everything', async () => {

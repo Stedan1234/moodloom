@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { api } from '../api'
+import { navigate } from '../router'
+import { useToast } from '../ui'
 
 const STAGES = [
   ['brief', 'Brief', 'What’s being asked for'],
@@ -9,6 +11,15 @@ const STAGES = [
   ['refine', 'Refining', 'Narrowing to one'],
   ['deliver', 'Delivered', 'Handed over'],
 ]
+
+// What to do at each stage, and the section that does it.
+const NOW = {
+  brief: { text: 'Write down what was asked for. Fill in what you know below, and come back when you learn more.' },
+  research: { text: 'Save anything that fits the brief, and say why you saved it.', go: ['', 'Go to the board'] },
+  concepts: { text: 'See what your references have in common, then draw a few different answers.', go: ['/direction', 'Read the direction'], also: ['/sketch', 'Open the sketch page'] },
+  refine: { text: 'Choose one direction. Set its colours, type and rules in the guide, and drop what doesn’t fit.', go: ['/brand', 'Open the guide'] },
+  deliver: { text: 'Hand over the guide, and keep a copy of everything.', go: ['/brand', 'Open the guide'], zip: true },
+}
 
 const FIELDS = [
   ['client', 'Who it’s for', 'The client, or yourself', false],
@@ -66,6 +77,17 @@ export default function Brief({ project, projectId, canEdit, changeProject, onSa
     if (words.length) update({ keywords: [...new Set([...keywords, ...words])].slice(0, 24) })
     setKeyword('')
   }
+  const toast = useToast()
+  async function download() {
+    toast('Preparing the download…')
+    try {
+      await send.current() // the last few words typed belong in it too
+      await api.exportProject(projectId)
+    } catch (err) {
+      toast(err.message, 'error')
+    }
+  }
+  const now = NOW[project.stage] || NOW.brief
   const stageIndex = STAGES.findIndex(([id]) => id === project.stage)
 
   return (
@@ -80,7 +102,8 @@ export default function Brief({ project, projectId, canEdit, changeProject, onSa
         <p className="text-mute mb-8 max-w-xl">What was actually asked for. Fill in what you know; a half-written brief still beats one that lives in an email thread.</p>
 
         {/* Where the project is. A real sequence, so it's drawn as one thread. */}
-        <ol className="flex mb-10" aria-label="Project stage">
+        <h3 className="label !mb-3">Where is this project now?</h3>
+        <ol className="flex mb-5" aria-label="Project stage">
           {STAGES.map(([id, label, hintText], i) => {
             const done = i < stageIndex
             const current = i === stageIndex
@@ -103,6 +126,19 @@ export default function Brief({ project, projectId, canEdit, changeProject, onSa
             )
           })}
         </ol>
+        <div className="stage-now bg-paper border border-line rounded-lg px-4 py-3.5 mb-10" aria-live="polite">
+          <p key={project.stage} className="tab-in">
+            <strong className="font-semibold">{STAGES[Math.max(0, stageIndex)][1]}.</strong> {now.text}
+          </p>
+          {(now.go || now.zip) && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {now.go && <button className="btn btn-primary btn-sm" onClick={() => navigate(`/p/${projectId}${now.go[0]}`)}>{now.go[1]}</button>}
+              {now.also && <button className="btn btn-plain btn-sm" onClick={() => navigate(`/p/${projectId}${now.also[0]}`)}>{now.also[1]}</button>}
+              {now.zip && <button className="btn btn-plain btn-sm" onClick={download}>Download it all as a ZIP</button>}
+            </div>
+          )}
+          <p className="hint mt-3">The stage marks how far you’ve got. The brief below stays the same, and you can go back at any time.</p>
+        </div>
 
         <div className="sheet p-5 sm:p-7 space-y-6">
           {FIELDS.map(([key, label, placeholder, long]) => (
