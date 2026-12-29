@@ -100,6 +100,11 @@ export function AuthForm({ mode, setMode, onDone, allowSave = true }) {
           <button className="btn btn-primary w-full" disabled={busy}>
             {busy ? 'One moment…' : ACTIONS[mode]}
           </button>
+          {making && (
+            <p className="hint">
+              By making an account you agree to the <a href="/terms" target="_blank" className="underline">terms</a>. The <a href="/privacy" target="_blank" className="underline">privacy page</a> says what we keep and why.
+            </p>
+          )}
           <div className="flex justify-between text-sm text-mute pt-1">
             {mode === 'login' ? (
               <>

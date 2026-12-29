@@ -1,10 +1,10 @@
 # Privacy
 
-Last updated: [date it goes live]
+Last updated: 29 December 2026
 
 This page says what Moodloom keeps about you, why, who else handles it, and how to get it back or have it deleted.
 
-Moodloom is run by Stedan Ampofo, based in Accra, Ghana. For anything about your data, write to [contact email].
+Moodloom is run by Stedan Ampofo, based in Accra, Ghana. For anything about your data, write to [moodloomapp@gmail.com](mailto:moodloomapp@gmail.com).
 
 ## The short version
 
@@ -84,7 +84,7 @@ We use one cookie. It keeps you logged in for up to 90 days, and Moodloom needs 
 - **Correct things** by editing them in Moodloom.
 - **Delete** a reference, a project or your whole account.
 - **Turn AI off** in any project you own.
-- **Ask us** what we hold about you, ask us to correct or delete it, or object to how we use it. Write to [contact email]. We’ll reply within 21 days.
+- **Ask us** what we hold about you, ask us to correct or delete it, or object to how we use it. Write to [moodloomapp@gmail.com](mailto:moodloomapp@gmail.com). We’ll reply within 21 days.
 
 If you’re not happy with our answer, you can complain to Ghana’s [Data Protection Commission](https://dpc.gov.gh), or to the data protection authority where you live.
 

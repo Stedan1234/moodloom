@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { linkProps } from '../router'
 import { Wordmark } from '../ui'
 import privacy from '../legal/privacy.md?raw'
@@ -11,7 +10,7 @@ function inline(text) {
   return text.split(/(\*\*.+?\*\*|\[[^\]]+\]\([^)]+\))/).map((part, i) => {
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/)
     if (link) {
-      const props = link[2].startsWith('/') ? linkProps(link[2]) : { href: link[2], target: '_blank', rel: 'noopener' }
+      const props = link[2].startsWith('/') ? linkProps(link[2]) : link[2].startsWith('mailto:') ? { href: link[2] } : { href: link[2], target: '_blank', rel: 'noopener' }
       return <a key={i} {...props}>{link[1]}</a>
     }
     return part.startsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : part
@@ -26,7 +25,6 @@ function block(text, i) {
 }
 
 export default function Legal({ page }) {
-  useEffect(() => window.scrollTo(0, 0), [page])
   const other = page === 'privacy' ? 'terms' : 'privacy'
   return (
     <div className="legal">

@@ -198,6 +198,7 @@ export default function Account({ onSession }) {
               <button className="btn btn-plain" onClick={logout}><LogOut size={16} /> Log out of this browser</button>
             </div>
             <button className="mt-6 text-sm text-madder underline" onClick={() => setDeleting(true)}>Delete this account and everything in it</button>
+            <p className="hint mt-4">What we keep and why is on the <a href="/privacy" className="underline">privacy page</a>. The rules are in the <a href="/terms" className="underline">terms</a>.</p>
           </Row>
         </div>
       </main>

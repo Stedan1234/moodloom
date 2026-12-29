@@ -33,6 +33,7 @@ function Story({ hero }) {
     let loom
     let gone = false
     const read = () => {
+      if (!root.current) return // one last scroll on the way out
       const box = root.current.getBoundingClientRect()
       const v = clamp(-box.top / window.innerHeight, 0, 4)
       if (loom) loom.chapter = v
@@ -122,6 +123,7 @@ function GuideRun() {
     const wide = window.matchMedia('(min-width: 860px)')
     const pages = [...track.current.children]
     const read = () => {
+      if (!root.current) return
       if (!wide.matches || calm()) {
         track.current.style.transform = ''
         head.current.style.opacity = ''
@@ -330,7 +332,9 @@ export default function Landing({ onSession, next, inside = false }) {
       </main>
       <footer className="l-foot">
         <span>Moodloom, made by <a href="https://www.stedan.site" target="_blank" rel="noopener" className="underline">Stedan</a>.</span>
-        <span className="flex gap-5">
+        <span className="flex flex-wrap gap-x-5 gap-y-2">
+          <a {...linkProps('/privacy')} className="underline">Privacy</a>
+          <a {...linkProps('/terms')} className="underline">Terms</a>
           {inside ? (
             <a {...linkProps('/')} className="underline">Your walls</a>
           ) : (

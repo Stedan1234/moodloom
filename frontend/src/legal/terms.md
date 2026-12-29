@@ -1,10 +1,10 @@
 # Terms
 
-Last updated: [date it goes live]
+Last updated: 29 December 2026
 
 These are the rules for using Moodloom. By making an account or using it, you agree to them. If you don’t agree, please don’t use it.
 
-Moodloom is run by Stedan Ampofo, based in Accra, Ghana. You can write to [contact email].
+Moodloom is run by Stedan Ampofo, based in Accra, Ghana. You can write to [moodloomapp@gmail.com](mailto:moodloomapp@gmail.com).
 
 ## Your work is yours
 
@@ -18,7 +18,7 @@ We won’t use your work in our own marketing unless you say yes first.
 
 A moodboard is often full of things other people made. Saving something as a reference doesn’t give you the right to publish it, sell it, or put it in finished work. Check what you’re allowed to use, and ask the person who made it if you’re not sure.
 
-If you think something on Moodloom uses your work without permission, write to [contact email] with a link to it and tell us what’s yours. We’ll look into it, and remove it where we should.
+If you think something on Moodloom uses your work without permission, write to [moodloomapp@gmail.com](mailto:moodloomapp@gmail.com) with a link to it and tell us what’s yours. We’ll look into it, and remove it where we should.
 
 ## Your account
 

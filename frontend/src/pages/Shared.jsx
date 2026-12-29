@@ -175,7 +175,10 @@ export default function Shared({ token }) {
 
       <footer className="no-print px-5 sm:px-10 py-6 flex items-center justify-between text-sm text-mute border-t border-line">
         <a {...linkProps('/')} className="no-underline"><Wordmark size={20} /></a>
-        <a {...linkProps('/')} className="underline">Make a board of your own</a>
+        <span className="flex flex-wrap justify-end gap-x-5 gap-y-1">
+          <a href="/privacy" className="underline">Privacy</a>
+          <a {...linkProps('/')} className="underline">Make a board of your own</a>
+        </span>
       </footer>
 
       <Suspense fallback={null}>
