@@ -11,6 +11,7 @@ import { getUsage, limitsFor, planOf } from '../services/plans.js';
 import { redeem } from '../services/promos.js';
 import { streamAccountExport } from '../services/exporter.js';
 import { embedderStatus } from '../services/ai/embedders/index.js';
+import { mailOn } from '../services/mailer.js';
 
 export const accountRouter = Router();
 accountRouter.use(requireAuth);
@@ -24,6 +25,7 @@ accountRouter.get('/', async (req, res) => {
     displayName: req.user.display_name,
     claimed: Boolean(req.user.email),
     emailVerified: Boolean(req.user.email_verified_at),
+    mailOn,
     plan: planOf(req.user),
     planLabel: limits.label,
     promoUntil: planOf(req.user) === 'promo' ? req.user.promo_until : null,

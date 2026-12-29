@@ -8,6 +8,8 @@ import { HttpError } from '../lib/errors.js';
 import { parse, z, emailSchema, idParam } from '../lib/validate.js';
 import { PLANS, planOf } from '../services/plans.js';
 import { endGrant, grant, normalizeCode } from '../services/promos.js';
+import { compose, mailOn, sendMail } from '../services/mailer.js';
+import { resetLimiter } from '../middleware/rateLimit.js';
 import { lastRuns, runBackup } from '../services/backup.js';
 
 export const ownerRouter = Router();
@@ -51,6 +53,7 @@ ownerRouter.get('/', async (req, res) => {
     codes: codes.rows,
     ai: { used: ai.rows[0].n, limit: config.ai.monthlyRuns },
     backup: { on: Boolean(config.backup), ...runs },
+    mail: { on: mailOn },
   });
 });
 
@@ -101,4 +104,20 @@ ownerRouter.post('/backup', async (req, res) => {
   // Copying can outlast a request, so answer now; the page asks how it went.
   runBackup().catch(() => {});
   res.status(202).json({ ok: true });
+});
+
+// Sends the owner a message and waits, so a wrong key or an unverified domain
+// shows up here instead of when someone is locked out.
+ownerRouter.post('/test-email', resetLimiter, async (req, res) => {
+  if (!mailOn && !config.isTest) throw new HttpError(400, 'No email service is set up on this server.', 'MAIL_OFF');
+  try {
+    await sendMail({
+      to: req.user.email,
+      subject: 'Moodloom can send emails',
+      ...compose({ heading: 'It works', lines: ['This is the test you asked for from the owner page. Password resets will arrive the same way.'] }),
+    });
+  } catch (err) {
+    throw new HttpError(502, err.message, 'MAIL_FAILED');
+  }
+  res.json({ ok: true, to: req.user.email });
 });

@@ -6,7 +6,7 @@ import { pool } from '../db/pool.js';
 import { config } from '../config.js';
 import { signToken, requireAuth, sendSession, clearSession, isWebClient, userFromRequest } from '../middleware/auth.js';
 import { authLimiter, pairLimiter, resetLimiter } from '../middleware/rateLimit.js';
-import { sendMail } from '../services/mailer.js';
+import { compose, requireMail, sendMail } from '../services/mailer.js';
 import { HttpError } from '../lib/errors.js';
 import { parse, z, emailSchema, newPasswordSchema } from '../lib/validate.js';
 
@@ -56,26 +56,22 @@ const VERIFY_TTL = '3d';
 
 // The link carries a signed statement ("this account, this address"), so
 // there is nothing to store, and changing the address voids older links.
-async function sendVerification(user, email) {
+// Sent in the background: nobody waits on the mail service to get into the app.
+function sendVerification(user, email) {
   const token = jwt.sign({ purpose: 'verify-email', uid: user.id, email }, config.jwtSecret, { expiresIn: VERIFY_TTL, algorithm: 'HS256' });
-  try {
-    await sendMail({
-      to: email,
-      subject: 'Confirm your email for Moodloom',
-      text:
-        `This address was used to save a Moodloom account.\n\n` +
-        `Open this link to confirm it's yours (valid for 3 days):\n` +
-        `${config.appUrl}/verify?token=${token}\n\n` +
-        `If that wasn't you, ignore this email.`,
-    });
-  } catch (err) {
-    console.error('Failed to send confirmation email:', err.message);
-  }
+  const message = compose({
+    heading: 'Confirm your email',
+    lines: ['This address was used to make a Moodloom account. Press the button to confirm it’s yours.'],
+    action: { label: 'Confirm my email', url: `${config.appUrl}/verify?token=${token}` },
+    after: ['The link works for 3 days. If that wasn’t you, ignore this email.'],
+  });
+  sendMail({ to: email, subject: 'Confirm your email for Moodloom', ...message }).catch((err) => console.error('Failed to send confirmation email:', err.message));
 }
 
 authRouter.post('/resend-verification', requireAuth, resetLimiter, async (req, res) => {
   if (!req.user.email) throw new HttpError(400, 'Save your account with an email first.', 'CLAIM_REQUIRED');
-  if (!req.user.email_verified_at) await sendVerification(req.user, req.user.email);
+  requireMail();
+  if (!req.user.email_verified_at) sendVerification(req.user, req.user.email);
   res.json({ ok: true });
 });
 
@@ -113,7 +109,7 @@ authRouter.post('/claim', requireAuth, authLimiter, async (req, res) => {
     if (err.code === '23505') throw new HttpError(409, 'An account with this email already exists', 'EMAIL_TAKEN');
     throw err;
   }
-  await sendVerification(req.user, email);
+  sendVerification(req.user, email);
   res.json({ ok: true, email });
 });
 
@@ -143,7 +139,7 @@ authRouter.post('/signup', authLimiter, async (req, res) => {
     if (err.code === '23505') throw new HttpError(409, 'There’s already an account with this email. Log in instead.', 'EMAIL_TAKEN');
     throw err;
   }
-  await sendVerification(user, email);
+  sendVerification(user, email);
   sendSession(req, res, user, 201);
 });
 
@@ -175,29 +171,35 @@ const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 authRouter.post('/forgot-password', resetLimiter, async (req, res) => {
   const { email } = parse(z.object({ email: emailSchema }), req.body);
 
-  const result = await pool.query('SELECT id FROM users WHERE email = $1 AND password_hash IS NOT NULL', [email]);
+  requireMail();
+
+  const result = await pool.query(
+    `SELECT id, EXISTS (SELECT 1 FROM password_reset_tokens t WHERE t.user_id = users.id AND t.used_at IS NULL AND t.created_at > now() - interval '1 minute') AS just_sent
+     FROM users WHERE email = $1 AND password_hash IS NOT NULL`,
+    [email]
+  );
   const user = result.rows[0];
-  if (user) {
+  // Pressed twice in a minute: the first link is on its way and still works.
+  if (user && !user.just_sent) {
     const token = crypto.randomBytes(32).toString('hex');
     await pool.query('DELETE FROM password_reset_tokens WHERE user_id = $1', [user.id]);
     await pool.query(
       'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
       [user.id, hashToken(token), new Date(Date.now() + RESET_TTL_MS)]
     );
-    try {
-      await sendMail({
-        to: email,
-        subject: 'Reset your Moodloom password',
-        text:
-          `Someone asked to reset the password for this Moodloom account.\n\n` +
-          `Open this link to choose a new password (valid for 1 hour, one use):\n` +
-          `${config.appUrl}/reset?token=${token}\n\n` +
-          `If that wasn't you, ignore this email and your password stays the same.`,
-      });
-    } catch (err) {
-      // Don't leak delivery failures to the caller (it would reveal the account exists).
+    const message = compose({
+      heading: 'Choose a new password',
+      lines: ['Someone asked to reset the password for this Moodloom account. If it was you, press the button.'],
+      action: { label: 'Choose a new password', url: `${config.appUrl}/reset?token=${token}` },
+      after: ['The link works once and lasts an hour. If that wasn’t you, ignore this email and your password stays the same.'],
+    });
+    // Not waited for, and failures only logged: either would tell the person
+    // asking that this address has an account.
+    sendMail({ to: email, subject: 'Reset your Moodloom password', ...message }).catch(async (err) => {
       console.error('Failed to send reset email:', err.message);
-    }
+      // Nothing arrived, so asking again shouldn't have to wait.
+      await pool.query('DELETE FROM password_reset_tokens WHERE token_hash = $1', [hashToken(token)]).catch(() => {});
+    });
   }
   res.json({ ok: true, message: 'If an account exists for that email, a reset link is on its way.' });
 });

@@ -228,6 +228,7 @@ export const api = {
   ownerEndGrant: (id) => request(`/owner/grants/${id}`, { method: 'DELETE' }),
   ownerAddCode: (body) => post('/owner/codes', body),
   ownerSetCode: (id, active) => patch(`/owner/codes/${id}`, { active }),
+  ownerTestEmail: () => post('/owner/test-email'),
   ownerBackup: () => post('/owner/backup'),
   exportAccount: () => download('/account/export', 'moodloom-export.zip'),
   pairingCode: () => post('/auth/pairing-code'),

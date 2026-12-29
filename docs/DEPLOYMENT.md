@@ -24,7 +24,8 @@ The container has been built and run for real, behind HTTPS, with a new database
 | `UPLOADS_DIR` | the disk's mount path, e.g. `/data/uploads` |
 | `TRUST_PROXY` | `1` on hosts that put a proxy in front (Render, Railway, Fly) |
 | `ENFORCE_PLAN_LIMITS` | `true` once you want free-plan limits to apply |
-| `SMTP_*`, `MAIL_FROM` | from a mail provider (Resend, Postmark, Brevo), so password resets arrive |
+| `RESEND_API_KEY`, `MAIL_FROM` | so password resets arrive. See “Email” below. `SMTP_*` works too, where the host allows it |
+| `MAIL_REPLY_TO` | optional; where replies go |
 | `ANTHROPIC_API_KEY` | optional; turns on direction notes and guide drafting |
 | `AI_MONTHLY_RUNS` | optional; the most AI runs the whole server pays for in a month (100) |
 | `AI_MODEL`, `AI_EFFORT` | optional; which model writes and how hard it thinks |
@@ -36,7 +37,7 @@ Good for a couple of weeks of testers. Follow the steps under "With Railway" bel
 - **Step 1:** don't choose Hobby. A new account gets a one-off $5 of credit for up to 30 days, with no card. After that, the Free plan includes $5 of use a month. That's what Railway's pricing pages said in December 2026; check them before you count on it.
 - **Step 4:** add `AI_MONTHLY_RUNS=60`. It caps AI writing for everybody together, so testers can’t run up your Anthropic bill. With `ENFORCE_PLAN_LIMITS=true` each tester also has to save their account before using AI, and gets five goes a month. Set a monthly limit in the Anthropic console too. The key goes in Railway's **Variables**, nowhere else.
 - **Step 6:** turn **serverless** on for the Moodloom service. It sleeps when nobody's using it, which saves the credit. The first visit after a quiet spell is slow.
-- **Step 8:** skip email. Tell testers to keep their password somewhere, because reset emails won't arrive.
+- **Step 8:** email works here too, through Resend. Until it's set up, tell testers to keep their password somewhere.
 - **Step 9:** skip it. The Free plan has no custom domains, so you share the `something.up.railway.app` address.
 
 What the Free plan limits: one project, three services (you need two), 0.5 GB of memory each (Moodloom has used up to about 210 MB) and 0.5 GB of uploads. Add `MAX_VIDEO_MB=15` and `MAX_FILE_MB=15` so one video doesn't fill it.
@@ -66,7 +67,7 @@ These steps come from Railway's documentation. They haven't been run on a Railwa
 5. **Settings → Networking → Generate domain**, port 3001. The app reads that address by itself.
 6. **Settings → Deploy**: health check path `/api/health`, region **EU West (Amsterdam)**, one replica, and leave **serverless** (app sleeping) off. Put the database in the same region.
 7. Deploy. Open `/api/health`: it should say `"ok":true`. Then sign up, add a picture, redeploy, and check the picture is still there. That last step proves the volume works.
-8. Before you share the address: add `SMTP_*` and `MAIL_FROM`, or nobody can reset a password. Add `ANTHROPIC_API_KEY` if you want AI on.
+8. Before you share the address: set up email (below), or nobody can reset a password. Railway blocks `SMTP_*` below its Pro plan, so use Resend. Add `ANTHROPIC_API_KEY` if you want AI on.
 9. For your own domain, add it under **Networking**, then set `APP_URL` and `PUBLIC_BASE_URL` to it.
 
 ### If the first deploy fails
@@ -93,7 +94,7 @@ Why not Render's free plan: it goes to sleep after 15 quiet minutes, takes about
 1. Push the repository to GitHub.
 2. In Render: **New → Blueprint**, pick the repository. `render.yaml` describes the service, database and disk.
 3. It asks for `ANTHROPIC_API_KEY`: paste yours, or leave it empty and add it later. The first deploy uses the address Render gives it. When you add your own domain, set `APP_URL` and `PUBLIC_BASE_URL` to it.
-4. Open `/api/health`. Fill in the `SMTP_*` settings, or nobody can reset a password. Then open the site, start a board, save your account.
+4. Open `/api/health`. Set up email (below), or nobody can reset a password. Then open the site, start a board, save your account.
 
 ## With Docker anywhere
 
@@ -114,6 +115,18 @@ The container applies the schema on every start, then serves.
 - **Backups:** see below. A database without its files is half a backup, so this copies both.
 - **Owner page:** sign up on the site, set `OWNER_EMAILS` to that address and restart. That account has no limits, and `/owner` lets it give people free time, make promo codes and check the backups.
 - **Monitoring:** point an uptime check at `/api/health`.
+
+## Email
+
+Moodloom sends two emails: password resets and "confirm your email". Without a service it says it can't send them, and nobody can reset a password.
+
+1. Make an account at resend.com. The free plan covers 100 emails a day and 3,000 a month (checked December 2026).
+2. **Domains → Add domain.** Use a part of a domain you own, such as `mail.your-domain`, so your ordinary email isn't touched. Copy the DNS records it shows into wherever that domain's DNS is run, and wait for "Verified".
+3. **API keys → Create**, with permission to send only. Put it in the host's variables as `RESEND_API_KEY`, and nowhere else.
+4. Set `MAIL_FROM` to an address on that domain, such as `Moodloom <hello@mail.your-domain>`. The server won't start with a key and no `MAIL_FROM`.
+5. Open `/owner` and press **Send me a test**. If something's wrong, it shows Resend's reason.
+
+After a change of domain, verify the new one and change `MAIL_FROM`.
 
 ## Backups
 

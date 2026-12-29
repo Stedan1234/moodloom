@@ -20,6 +20,7 @@ From a place that holds references to one that carries them through to a finishe
 - **Promo codes** in Account. Free time ends by itself and nothing is deleted.
 - Moodloom keeps its own copy of a saved link's picture, so Instagram posts don't go blank when the address runs out.
 - **Save from an iPhone’s Share menu**, with a shortcut to add from Account.
+- **Emails that arrive** on hosts that block mail servers, through Resend, with a test button on the owner page. Without an email service, Moodloom says so instead of promising a link, and reset links stay out of a live server's logs.
 - A back-to-top button on long pages and boards.
 - Link previews when Moodloom is shared; client links stay out of search engines.
 

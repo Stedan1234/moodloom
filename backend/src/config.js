@@ -91,6 +91,9 @@ if (llmProvider === 'anthropic' && !env.ANTHROPIC_API_KEY) {
 if (llmProvider === 'mock' && isProd) {
   throw new Error('AI_LLM_PROVIDER=mock is for tests and demos only, not production.');
 }
+if (env.RESEND_API_KEY && !env.MAIL_FROM) {
+  throw new Error('RESEND_API_KEY needs MAIL_FROM too, an address on the domain you verified, e.g. Moodloom <hello@mail.example.com>.');
+}
 const embedder = (env.AI_EMBEDDER || 'classic').toLowerCase();
 if (!['classic', 'clip', 'off'].includes(embedder)) {
   throw new Error(`AI_EMBEDDER must be classic, clip or off (got "${embedder}").`);
@@ -134,13 +137,17 @@ export const config = Object.freeze({
           pathStyle: bool(env.BACKUP_PATH_STYLE, false),
         }
       : null,
-  smtp: {
-    host: env.SMTP_HOST || null,
-    port: int(env.SMTP_PORT, 587),
-    secure: bool(env.SMTP_SECURE, false),
-    user: env.SMTP_USER || null,
-    pass: env.SMTP_PASS || null,
+  mail: {
+    resendKey: env.RESEND_API_KEY || null,
     from: env.MAIL_FROM || 'Moodloom <no-reply@localhost>',
+    replyTo: env.MAIL_REPLY_TO || null,
+    smtp: {
+      host: env.SMTP_HOST || null,
+      port: int(env.SMTP_PORT, 587),
+      secure: bool(env.SMTP_SECURE, false),
+      user: env.SMTP_USER || null,
+      pass: env.SMTP_PASS || null,
+    },
   },
   ai: {
     llmProvider,

@@ -24,6 +24,7 @@ const defaults = {
   ENFORCE_PLAN_LIMITS: 'false',
   MAX_IMAGE_MB: '1',
   SMTP_HOST: '',
+  RESEND_API_KEY: '',
   FRONTEND_DIST: '',
   TRUST_PROXY: '',
 };

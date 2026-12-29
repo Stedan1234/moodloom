@@ -64,7 +64,7 @@ After pulling an update, press the reload arrow on the extension's card in `chro
 | Demo project with drawn references | `cd backend && npm run demo:seed`, then log in as `demo@moodloom.test` / `moodloom-demo` |
 | Direction notes (AI) | Put a key from console.anthropic.com in `ANTHROPIC_API_KEY`, restart the API, then switch it on per project under **Direction** |
 | Search by description (CLIP) | `npm install @huggingface/transformers` in `backend/`, set `AI_EMBEDDER=clip`. Downloads about 350 MB on first use. Not yet tested end to end. |
-| Real password-reset emails | Fill in the `SMTP_*` settings. Without them the reset link is printed in the API's console. |
+| Real password-reset emails | Fill in `RESEND_API_KEY` and `MAIL_FROM`, or the `SMTP_*` settings. Without them the reset link is printed in the API's console. |
 | Forgot your own local password | `npm run reset-password -- you@example.com NewPassword123` |
 | Give an account the Pro plan | `npm run set-plan -- you@example.com pro` |
 

@@ -116,9 +116,9 @@ export default function Account({ onSession }) {
             {a.claimed ? (
               <div className="mb-4">
                 <p>Signed in as <strong>{a.email}</strong></p>
-                {!a.emailVerified && (
+                {!a.emailVerified && a.mailOn && (
                   <p className="hint mt-1">
-                    That address isn’t confirmed yet. Open the link we emailed you, or{' '}
+                    That address isn’t confirmed yet. Open the link in our email, or{' '}
                     <button className="underline" onClick={async () => { try { await api.resendVerification(); toast('Sent. The link works for three days.') } catch (err) { toast(err.message, 'error') } }}>send a new one</button>.
                   </p>
                 )}

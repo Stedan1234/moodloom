@@ -159,6 +159,11 @@ export default function Owner() {
             </>
           )}
         </Section>
+        <Section title="Email" hint="Password resets and “confirm your email” go out by email.">
+          {d.mail.on
+            ? <button className="btn btn-plain" onClick={() => act(async () => { const r = await api.ownerTestEmail(); toast(`Sent to ${r.to}. Check spam too.`) })}>Send me a test</button>
+            : <p>No email service is set up, so nobody can reset a password by themselves yet.</p>}
+        </Section>
       </main>
     </div>
   )
