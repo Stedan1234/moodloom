@@ -200,7 +200,7 @@ export default function Learn({ id }) {
           <h2>Not in the films</h2>
           <dl>
             <div><dt>Saving from the browser</dt><dd>The extension adds a button to the toolbar and a line to the right-click menu. Either sends the page or picture you’re on to the project you choose. Pair it from Account.</dd></div>
-            <div><dt>On your phone</dt><dd>Open Moodloom in the phone’s browser and add it to the home screen. On Android it then shows up when you share something from another app. The camera button on a board takes a photo straight onto it.</dd></div>
+            <div><dt>On your phone</dt><dd>Open Moodloom in the phone’s browser and add it to the home screen. On Android it then shows up when you share something from another app. On an iPhone, <a {...linkProps('/account')} className="underline">get the shortcut from Account</a> and it does the same. The camera button on a board takes a photo straight onto it.</dd></div>
             <div><dt>Films and motion</dt><dd>YouTube, Vimeo, TikTok and Instagram links play on the wall. Open a YouTube or Vimeo reference to set the second it should start at. Lottie files play and scrub.</dd></div>
             <div><dt>3D</dt><dd>Drop in a GLB and turn it. Clay takes the materials off so you can judge the form.</dd></div>
             <div><dt>Working with someone</dt><dd>Share makes an invitation link that lets one person in, to view or to edit. Each reference has its own comments.</dd></div>

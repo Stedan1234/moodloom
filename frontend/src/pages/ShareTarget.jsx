@@ -5,7 +5,8 @@ import { ErrorNote, Spinner, useAsync, Wordmark } from '../ui'
 
 const LAST_KEY = 'moodloom_last_project'
 
-// Where Android lands after "Share → Moodloom" from another app. The shared
+// Where a phone lands after "Share → Moodloom" from another app (Android by
+// itself, an iPhone through the shortcut in lib/iphone.js). The shared
 // link arrives in the address; this screen asks which project it's for and
 // saves it there. (Apps put the link in `url` or, often, inside `text`.)
 export default function ShareTarget({ query }) {
