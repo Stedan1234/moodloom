@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { navigate } from '../router'
-import { ErrorNote, Field, Wordmark } from '../ui'
+import { ErrorNote, Field, Wordmark, useToast } from '../ui'
 
 // Opened from the emailed reset link. On success the browser is signed in
 // and sent to the projects page, which also drops the one-time token from
 // the address bar.
 export default function Reset({ token, onSession }) {
+  const toast = useToast()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState(token ? null : 'This reset link is incomplete. Open the link from the email again, or ask for a new one.')
@@ -19,6 +20,7 @@ export default function Reset({ token, onSession }) {
     setBusy(true)
     try {
       await api.resetPassword(token, password)
+      toast('Password changed. You’re logged in.')
       onSession()
       navigate('/', { replace: true })
     } catch (err) {

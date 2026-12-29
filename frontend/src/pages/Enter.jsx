@@ -46,7 +46,6 @@ export default function Enter({ mode: page, next, onSession }) {
                 <AuthForm
                   mode={mode}
                   setMode={(m) => (m === 'login' && page === 'signup' ? navigate(`/login${onward}`) : setMode(m))}
-                  onClose={() => (page === 'login' ? setMode('login') : navigate('/login'))}
                   onDone={done}
                   allowSave={false}
                 />

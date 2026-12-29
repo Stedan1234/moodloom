@@ -15,12 +15,12 @@ export default function AuthDialog({ mode: initialMode = 'login', onClose, onDon
   const [mode, setMode] = useState(initialMode)
   return (
     <Modal title={TITLES[mode]} onClose={onClose}>
-      <AuthForm mode={mode} setMode={setMode} onClose={onClose} onDone={onDone} allowSave={allowSave} />
+      <AuthForm mode={mode} setMode={setMode} onDone={onDone} allowSave={allowSave} />
     </Modal>
   )
 }
 
-export function AuthForm({ mode, setMode, onClose, onDone, allowSave = true }) {
+export function AuthForm({ mode, setMode, onDone, allowSave = true }) {
   const making = mode === 'save' || mode === 'signup'
   const [show, setShow] = useState(false)
   const [email, setEmail] = useState('')
@@ -60,9 +60,9 @@ export function AuthForm({ mode, setMode, onClose, onDone, allowSave = true }) {
       {sent ? (
         <div className="space-y-4">
           <p>{sent}</p>
-          <p className="hint">The link works once and lasts an hour. Check spam if it hasn’t arrived in a few minutes.</p>
-          <button className="btn btn-primary w-full" onClick={onClose}>
-            Done
+          <p className="hint">Open it and choose a new password, and you’ll be logged in there. To carry on here, log in with the new password. The link works once and lasts an hour. Check spam if it hasn’t arrived in a few minutes.</p>
+          <button className="btn btn-primary w-full" onClick={() => { setSent(null); setPassword(''); setMode('login') }}>
+            Back to log in
           </button>
         </div>
       ) : (
