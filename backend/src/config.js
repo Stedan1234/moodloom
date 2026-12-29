@@ -173,6 +173,7 @@ export const config = Object.freeze({
     documentBytes: int(env.MAX_DOCUMENT_MB, 30) * MB,
     videoBytes: int(env.MAX_VIDEO_MB, 60) * MB,
     fileBytes: int(env.MAX_FILE_MB, 60) * MB,
+    importBytes: int(env.MAX_IMPORT_MB, 300) * MB,
     canvasBytes: 12 * MB,
     remoteImageBytes: 12 * MB,
     itemsPerProject: 2000,

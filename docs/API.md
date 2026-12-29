@@ -39,6 +39,7 @@ Roles on a project: **owner**, **editor**, **viewer**. "Editor+" below means edi
 | `GET /projects/:id` | viewer+ | |
 | `PATCH /projects/:id` | owner | `{ name?, brief?, stage?, aiEnabled? }` `stage` is `brief`, `research`, `concepts`, `refine` or `deliver`. |
 | `DELETE /projects/:id` | owner | |
+| `POST /projects/import` | any | New projects from a ZIP Moodloom made (field `file`). Replies with what was made and what was left out. |
 | `GET /projects/:id/export` | viewer+ | ZIP: one page to open first, files, notes, brief, brand kit, an index. |
 | `GET /search?q=` | any | References matching a term across every project you can see. |
 

@@ -236,6 +236,11 @@ export const api = {
   // projects
   projects: () => get('/projects'),
   createProject: (name) => post('/projects', { name }),
+  importProjects: (file) => {
+    const form = new FormData()
+    form.append('file', file, file.name)
+    return request('/projects/import', { method: 'POST', form })
+  },
   project: (id) => get(`/projects/${id}`),
   updateProject: (id, changes) => patch(`/projects/${id}`, changes),
   deleteProject: (id) => del(`/projects/${id}`),

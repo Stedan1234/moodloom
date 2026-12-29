@@ -23,7 +23,7 @@ One Node process serves the API, the uploaded files and (in production) the buil
 | `db/` | `schema.sql` (idempotent), `migrate.js` (repairs old data, applies schema, backfills), `pool.js`. |
 | `middleware/` | `auth.js` (JWT with a per-user token version), `project.js` (loads the project and the caller's role), `rateLimit.js`. |
 | `routes/` | One file per resource: auth, account, projects, boardItems, categories, workspace, canvas, brandKit, ai, sharing. |
-| `services/` | Work that isn't HTTP: `files.js` (what is this upload?), `analysis.js` (palette), `items.js` (the analysis job), `mediaDetector.js`, `exporter.js` (ZIP), `plans.js`, `serialize.js` (the one place rows become API objects), `ai/`. |
+| `services/` | Work that isn't HTTP: `files.js` (what is this upload?), `analysis.js` (palette), `items.js` (the analysis job), `mediaDetector.js`, `exporter.js` (ZIP out), `importer.js` (ZIP in), `plans.js`, `serialize.js` (the one place rows become API objects), `ai/`. |
 | `lib/` | Small dependencies-free helpers: colour maths, k-means, guarded fetch, validation, storage keys, the job queue. |
 
 ### Data model

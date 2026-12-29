@@ -7,6 +7,7 @@ import { config } from '../config.js';
 import { enqueue } from '../lib/jobs.js';
 import { safeFetch } from '../lib/safeFetch.js';
 import * as storage from '../lib/storage.js';
+import { fetchPagePreview } from './pagePreview.js';
 import { analyzeImage, makePreviewCopy, makeThumbnail } from './analysis.js';
 import { embedImage, getEmbedder } from './ai/embedders/index.js';
 import { saveVector } from './ai/store.js';
@@ -19,7 +20,8 @@ async function loadImageBytes(item) {
     if (item.media_type !== 'image' || item.mime_type === 'image/svg+xml') return null;
     return storage.read(item.storage_key);
   }
-  if (!item.thumbnail_url) return null;
+  // A project brought in from a ZIP carries its links' pictures with it.
+  if (!item.thumbnail_url) return item.thumb_key ? storage.read(item.thumb_key) : null;
   const res = await safeFetch(item.thumbnail_url, { maxBytes: config.limits.remoteImageBytes, accept: 'image/*' });
   if (!res?.ok || !res.contentType.startsWith('image/') || res.contentType.includes('svg')) return null;
   return res.body;
@@ -89,6 +91,15 @@ export async function processItem(itemId) {
   );
   // Deleted while this was running: don't leave its copy behind.
   if (saved.rowCount === 0 && update.thumbKey && update.thumbKey !== item.thumb_key) await storage.remove(update.thumbKey);
+}
+
+// For links added in bulk: find the page's title and picture first.
+export async function previewThenQueue(itemId, url) {
+  const preview = await fetchPagePreview(url);
+  if (preview.ogImage || preview.ogTitle) {
+    await pool.query('UPDATE board_items SET thumbnail_url = COALESCE(thumbnail_url, $2), title = COALESCE(title, $3) WHERE id = $1', [itemId, preview.ogImage || null, preview.ogTitle || null]);
+  }
+  queueItem(itemId);
 }
 
 export function queueItem(itemId) {

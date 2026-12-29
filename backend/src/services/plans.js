@@ -61,12 +61,12 @@ function over(message) {
   return new HttpError(402, message, 'PLAN_LIMIT');
 }
 
-export async function assertCanCreateProject(userId) {
+export async function assertCanCreateProject(userId, howMany = 1) {
   if (!config.plans.enforce) return;
   const limits = limitsFor(await ownerPlan(userId));
   if (limits.projects === null) return;
   const usage = await getUsage(userId);
-  if (usage.projects >= limits.projects) {
+  if (usage.projects + howMany > limits.projects) {
     throw over(`The ${limits.label} plan holds ${limits.projects} projects. Archive one or upgrade to add more.`);
   }
 }

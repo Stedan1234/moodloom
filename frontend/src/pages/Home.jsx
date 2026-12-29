@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { CirclePlay, Plus, Search, UserRound, X } from 'lucide-react'
+import { CirclePlay, FileUp, Plus, Search, UserRound, X } from 'lucide-react'
 import { api } from '../api'
 import { linkProps, navigate } from '../router'
 import { ErrorNote, Spinner, useAsync, useToast, ToTop, Wordmark } from '../ui'
 import { itemLabel, KIND_LABEL, timeAgo } from '../lib/util'
 import AuthDialog from '../AuthDialog'
+import BringIn from '../BringIn'
 
 function greeting() {
   const h = new Date().getHours()
@@ -115,6 +116,7 @@ export default function Home() {
   const [error, setError] = useState(null)
   const [searching, setSearching] = useState(false)
   const [auth, setAuth] = useState(null)
+  const [bringing, setBringing] = useState(false)
 
   useEffect(() => {
     const key = (e) => {
@@ -188,7 +190,8 @@ export default function Home() {
               Your <span className="swipe">walls</span>
             </h1>
           </div>
-          <form onSubmit={create} className="flex gap-2 w-full sm:w-auto">
+          <div className="w-full sm:w-auto">
+          <form onSubmit={create} className="flex gap-2">
             <input
               className="field sm:w-72"
               placeholder="Name a new project"
@@ -201,6 +204,10 @@ export default function Home() {
               <Plus size={17} /> Create
             </button>
           </form>
+          <button className="mt-2 text-sm text-mute hover:text-ink underline inline-flex items-center gap-1.5" onClick={() => setBringing(true)}>
+            <FileUp size={14} /> Bring in a project from a ZIP
+          </button>
+          </div>
         </div>
         <div className="mb-5 max-w-md"><ErrorNote>{error || projects.error?.message}</ErrorNote></div>
 
@@ -235,6 +242,7 @@ export default function Home() {
         <p className="mt-12 text-sm text-mute"><a {...linkProps('/welcome')} className="underline">See the front page</a></p>
       </main>
 
+      {bringing && <BringIn onClose={() => setBringing(false)} onDone={projects.reload} />}
       {searching && <SearchPanel onClose={() => setSearching(false)} />}
       {auth && (
         <AuthDialog

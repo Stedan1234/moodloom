@@ -10,8 +10,9 @@
 //   references.md          the same, readable, with links
 //   notes.html             the workspace notes, if any were written
 //   brand-kit.json         the brand kit, if started
-//   sketch.excalidraw      the sketch canvas (opens at excalidraw.com)
-//   direction-notes.md     AI direction notes, with what they were based on
+//   sketch.json            the sketch
+//   direction-notes.md     AI direction notes, with what they were based on (and .json)
+// services/importer.js reads all of this back in, so change the two together.
 //   files/                 the uploaded files themselves
 //   pictures/              small pictures of saved links and other files
 import { ZipArchive } from 'archiver';
@@ -40,10 +41,13 @@ references.json     every reference on the board (data)
 references.md       the same list, readable, with links
 notes.html          the workspace notes, if any were written
 brand-kit.json      the brand kit, if one was started
-sketch.excalidraw   the sketch canvas; open it at https://excalidraw.com
+sketch.json         the sketch, if there is one; it opens in Moodloom
 direction-notes.md  AI-written direction notes, if any, with their sources
 files/              files that were uploaded to the board
 pictures/           small pictures of the links and files on the board
+
+To put this project into another Moodloom account, keep the ZIP as it is and
+choose "Bring in a project" on your projects page.
 
 References captured from the web are listed by link; only files that were
 uploaded to Moodloom are included as files.
@@ -131,7 +135,7 @@ async function addProject(archive, projectId, folder) {
     pool.query('SELECT data FROM brand_kits WHERE project_id = $1', [projectId]),
     pool.query('SELECT scene FROM canvases WHERE project_id = $1', [projectId]),
     pool.query(
-      'SELECT content, model, prompt_version, source_item_ids, created_at FROM direction_notes WHERE project_id = $1 ORDER BY created_at',
+      'SELECT content, model, prompt_version, source_item_ids, category_id, created_at FROM direction_notes WHERE project_id = $1 ORDER BY created_at',
       [projectId]
     ),
   ]);
@@ -175,9 +179,16 @@ async function addProject(archive, projectId, folder) {
       file,
       palette: item.palette,
       added: item.created_at,
+      file_name: item.file_name,
+      picture,
+      preview: !item.is_upload && /^https?:/i.test(row.thumbnail_url || '') ? row.thumbnail_url : null,
+      found_on: item.meta.foundOn || null,
+      player: item.meta.provider ? { provider: item.meta.provider, videoId: item.meta.videoId, start: item.meta.start } : null,
+      quoted_from: item.media_type === 'quote' && (item.meta.fromItemId || item.meta.fromTitle) ? { id: item.meta.fromItemId, title: item.meta.fromTitle, page: item.meta.page } : null,
+      spot: item.spot,
     });
     const heading = item.title || (item.media_type === 'quote' ? 'Quote' : item.file_name || item.source_url || `Reference ${item.id}`);
-    cards.push({ ...exported.at(-1), heading, picture });
+    cards.push({ ...exported.at(-1), heading });
     lines.push(`## ${heading}`);
     lines.push(`- Kind: ${item.media_type}${categoryName.get(item.category_id) ? ` · ${categoryName.get(item.category_id)}` : ''}`);
     if (!item.is_upload && item.source_url) lines.push(`- Link: ${item.source_url}`);
@@ -199,7 +210,7 @@ async function addProject(archive, projectId, folder) {
   add('open-me-first.html', overview(p, cards, notesHtml));
 
   if (brand.rows[0]) add('brand-kit.json', JSON.stringify(brand.rows[0].data, null, 2));
-  if (canvas.rows[0]) add('sketch.excalidraw', canvas.rows[0].scene);
+  if (canvas.rows[0]) add('sketch.json', canvas.rows[0].scene);
 
   if (directions.rows.length) {
     const md = [`# ${p.name}: direction notes`, ''];
@@ -215,6 +226,7 @@ async function addProject(archive, projectId, folder) {
       md.push(`_Written by ${d.model} (${d.prompt_version}) from reference ids ${d.source_item_ids.join(', ')}._`, '');
     }
     add('direction-notes.md', md.join('\n'));
+    add('direction-notes.json', JSON.stringify(directions.rows.map(({ category_id, ...d }) => ({ ...d, category: categoryName.get(category_id) || null })), null, 2));
   }
 }
 

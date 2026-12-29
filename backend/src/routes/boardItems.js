@@ -17,7 +17,7 @@ import { fetchPagePreview } from '../services/pagePreview.js';
 import { classifyUpload, cleanFileName, maxUploadBytes } from '../services/files.js';
 import { imageSize, makeThumbnail } from '../services/analysis.js';
 import { ITEM_COLUMNS, serializeItem } from '../services/serialize.js';
-import { queueItem } from '../services/items.js';
+import { previewThenQueue, queueItem } from '../services/items.js';
 import { enqueue } from '../lib/jobs.js';
 import { assertCanStore } from '../services/plans.js';
 import { loadProjectVectors } from '../services/ai/store.js';
@@ -266,13 +266,7 @@ boardItemsRouter.post('/import', projectAccess('editor'), uploadLimiter, async (
     const id = inserted.rows[0].id;
     added.push(id);
     if (detected.wantsPreview) {
-      enqueue(`preview for imported item ${id}`, async () => {
-        const preview = await fetchPagePreview(link.url);
-        if (preview.ogImage || preview.ogTitle) {
-          await pool.query('UPDATE board_items SET thumbnail_url = COALESCE(thumbnail_url, $2), title = COALESCE(title, $3) WHERE id = $1', [id, preview.ogImage || null, preview.ogTitle || null]);
-        }
-        queueItem(id);
-      });
+      enqueue(`preview for imported item ${id}`, () => previewThenQueue(id, link.url));
     } else {
       queueItem(id);
     }

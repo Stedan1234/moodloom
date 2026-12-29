@@ -1,31 +1,29 @@
 import { Router } from 'express';
+import multer from 'multer';
+import crypto from 'crypto';
+import path from 'path';
+import fs from 'fs';
+import fsp from 'fs/promises';
 import { pool, withTransaction } from '../db/pool.js';
+import { config } from '../config.js';
 import { requireAuth } from '../middleware/auth.js';
 import { projectAccess } from '../middleware/project.js';
 import { STARTER_CATEGORY_NAMES } from '../db/starterCategories.js';
-import { parse, z, requiredText, text } from '../lib/validate.js';
+import { uploadLimiter } from '../middleware/rateLimit.js';
+import { HttpError } from '../lib/errors.js';
+import { STAGES, briefSchema } from '../lib/brief.js';
+import { enqueue } from '../lib/jobs.js';
+import { parse, z, requiredText } from '../lib/validate.js';
 import * as storage from '../lib/storage.js';
 import { publicUrl } from '../lib/storage.js';
 import { serializeProject } from '../services/serialize.js';
 import { assertCanCreateProject } from '../services/plans.js';
 import { streamProjectExport } from '../services/exporter.js';
+import { importZip } from '../services/importer.js';
+import { previewThenQueue, queueItem } from '../services/items.js';
 
 export const projectsRouter = Router();
 projectsRouter.use(requireAuth);
-
-export const STAGES = ['brief', 'research', 'concepts', 'refine', 'deliver'];
-
-const briefSchema = z.object({
-  client: text(200).optional(),
-  summary: text(2000).optional(),
-  audience: text(2000).optional(),
-  goals: text(2000).optional(),
-  deliverables: text(2000).optional(),
-  constraints: text(2000).optional(),
-  tone: text(600).optional(),
-  deadline: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-01-31'), z.literal('')]).optional(),
-  keywords: z.array(text(40)).max(24).optional(),
-});
 
 // GET /projects — every project the caller owns or has been added to, with
 // enough for a card: item count and a few preview images.
@@ -81,6 +79,54 @@ projectsRouter.post('/', async (req, res) => {
   });
   res.status(201).json(serializeProject(project, 'owner'));
 });
+
+// Waits in the same hidden folder as any upload while it's being read.
+const TEMP_DIR = path.join(config.uploadsDir, '.incoming');
+fs.mkdirSync(TEMP_DIR, { recursive: true });
+const receiveZip = multer({
+  storage: multer.diskStorage({ destination: TEMP_DIR, filename: (req, file, cb) => cb(null, crypto.randomUUID()) }),
+  limits: { fileSize: config.limits.importBytes, files: 1, fields: 0 },
+}).single('file');
+
+// Say no before the whole thing has been sent, if it can't fit.
+async function roomForZip(req, res, next) {
+  const size = Number(req.get('content-length')) || 0;
+  if (size > config.limits.importBytes + 1048576) throw tooLarge();
+  const disk = await fsp.statfs(config.uploadsDir);
+  if (disk.bavail * disk.bsize < size + 50 * 1048576) throw new HttpError(507, 'There isn’t enough space on the server for that right now.', 'NO_SPACE');
+  next();
+}
+const tooLarge = () => new HttpError(413, `That ZIP is too large (${Math.round(config.limits.importBytes / 1048576)}MB max). Download your projects one at a time and bring them in separately.`, 'FILE_TOO_LARGE');
+
+/**
+ * POST /projects/import — new projects from a ZIP that Moodloom made.
+ * multipart/form-data, field "file". Replies with what was made and, for each
+ * project, what had to be left out and why.
+ */
+projectsRouter.post(
+  '/import',
+  uploadLimiter,
+  roomForZip,
+  (req, res, next) =>
+    receiveZip(req, res, (err) => {
+      if (err instanceof multer.MulterError) return next(err.code === 'LIMIT_FILE_SIZE' ? tooLarge() : new HttpError(400, 'That upload could not be read.', 'BAD_UPLOAD'));
+      next(err);
+    }),
+  async (req, res) => {
+    if (!req.file) throw new HttpError(400, 'Choose a ZIP to bring in.', 'BAD_UPLOAD');
+    try {
+      const { projects, failed } = await importZip(req.file.path, { userId: req.userId, tempDir: TEMP_DIR });
+      for (const p of projects) {
+        const waiting = new Set(p.toPreview.map((t) => t.id));
+        for (const link of p.toPreview) enqueue(`preview for item ${link.id}`, () => previewThenQueue(link.id, link.url));
+        for (const id of p.itemIds) if (!waiting.has(id)) queueItem(id);
+      }
+      res.status(201).json({ projects: projects.map(({ id, name, items, skipped }) => ({ id, name, items, skipped })), failed });
+    } finally {
+      await fsp.unlink(req.file.path).catch(() => {});
+    }
+  }
+);
 
 // GET /projects/:projectId
 projectsRouter.get('/:projectId', projectAccess('viewer'), async (req, res) => {
